@@ -1087,3 +1087,9 @@ test('Умови докупівлі: на Bybit драбини лімітних 
   const L = ladder(gm, 2, F);
   assert.deepEqual(L.map((x) => x.price), [1.96, 1.862]); assert.deepEqual(L.map((x) => x.qty), [20.4, 42.9]); // 40 і 80 USDT (обсяги 1 : 2 : 4 від 20)
 });
+
+test('Підтяжка сітки: на Bybit лімітної драбини немає, докупівлі моделі — ринкові', () => {
+  const gp = botConfig({ pair: 'TON/USDT', tf: 1, d: 1, fut: 1, lev: 3, orders: 3, base: 20, step: 0.02, mult: 1.5, tp: 0.012, sl: 0.08, pu: 0.005 });
+  assert.deepEqual(ladder(gp, 2, F), []);
+  assert.equal(actionsFor([{ kind: 'dca', t: T, notional: 30, n: 2 }], BOT, true, gp)[0].kind, 'dca');
+});

@@ -12,7 +12,7 @@
 // Захист від повторних ордерів: кожен ордер має незмінний ідентифікатор (orderLinkId / newClientOrderId),
 // перед відправкою перевіряється, чи такий ордер уже є; дії спершу зберігаються в стані бота
 // (з перевіркою, що інший запуск не змінив його), і лише потім ідуть на біржу.
-import { lv, ocOn, rnd } from "./engine.js";
+import { lv, mktDca, ocOn, rnd } from "./engine.js";
 import { eventText } from "./core.js";
 import { tfMs } from "./engine.js";
 import { floorStep } from "./sign.js";
@@ -36,7 +36,7 @@ export const linkId = (botId, t, kind) => linkBase(botId, t) + kind;
 
 /* події рушія → дії на біржі */
 export function actionsFor(events, botId, native, g = null) {
-  const out = [], mk = !!(g && ocOn(g)); // бот з умовами докупівлі: докупівлі на біржі — ринковими ордерами й у рідному режимі
+  const out = [], mk = !!(g && mktDca(g)); // бот з умовами докупівлі: докупівлі на біржі — ринковими ордерами й у рідному режимі
   for (const ev of events) {
     if (ev.kind === "open") out.push({ id: linkId(botId, ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.bf > 1 ? { bf: ev.bf } : {}), tries: 0 });
     else if (ev.kind === "dca") { if (!native || mk) out.push({ id: linkId(botId, ev.t, "a" + ev.n), kind: "dca", t: ev.t, notional: ev.notional, tries: 0 }); }
@@ -53,7 +53,7 @@ export function actionsFor(events, botId, native, g = null) {
 export function ladder(g, px, F) {
   // бот з умовами докупівлі: лімітних ордерів на біржі немає — докупівлі ринковими, коли модель їх зарахує (рівні наступних
   // ордерів залежать від фактичної ціни ордера з умовами, тож заздалегідь їх не виставити)
-  if (ocOn(g)) return [];
+  if (mktDca(g)) return [];
   const R = lv(g, px, F ? { step: F.step, minQty: F.minQty, minN: F.minN } : null);
   return R.L.slice(1).map((x, i) => ({ k: i + 1, price: F && F.tick ? rnd(x.p, F.tick, g.d > 0 ? "ceil" : "floor") : x.p, qty: F && F.step ? floorStep(x.s / x.p, F.step) : x.s / x.p })).filter((x) => x.qty > 0);
 }
@@ -189,7 +189,7 @@ export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
     if (liveN(g) < Infinity) fl.lt = lt; // наступні рівні докладе topUp, щойно модель зарахує докупівлю
     fl.lb = base; fl.e0 = e0; fl.ex = p.entry; // e0 — база драбини (для відновлення після паузи), ex — ціна входу на біржі
     const gd = await guard(ex, { g, symbol, botId, fl }, p, F);
-    return msg + (ocOn(g) ? " · докупівлі — ринковими ордерами, коли виконаються умови" : ` · на біржі: ${n} лімітн. докупівель${liveN(g) < Infinity && top < (g.orders || 1) - 1 ? ` (з ${(g.orders || 1) - 1}; решта — по одній після виконання)` : ""}`) + `${gd ? " · " + gd.msg.replace("Bybit Demo: ", "") : ""}`;
+    return msg + (mktDca(g) ? " · докупівлі — ринковими ордерами (умови ордерів / підтяжка сітки)" : ` · на біржі: ${n} лімітн. докупівель${liveN(g) < Infinity && top < (g.orders || 1) - 1 ? ` (з ${(g.orders || 1) - 1}; решта — по одній після виконання)` : ""}`) + `${gd ? " · " + gd.msg.replace("Bybit Demo: ", "") : ""}`;
   }
   if (a.kind === "dca") {
     const o = await once(ex, symbol, a.id, () => marketNotional(ex, symbol, side, a.notional, a.id));

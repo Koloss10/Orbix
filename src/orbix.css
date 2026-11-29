@@ -339,3 +339,22 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .cs .csx{align-self:flex-end;color:var(--dn)}
 .cs .csgx{margin-left:auto;min-height:32px;padding:4px 10px;color:var(--dn)}
 .cs button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* режими сітки: простий (пресети, перекриття, мартингейл) і свій (таблиця ордерів) */
+#fg:not([data-gm="s"]) .gms{display:none}
+#fg:not([data-gm="o"]) .gmo{display:none}
+#fg[data-gm="s"] label:has(#fs),#fg[data-gm="s"] label:has(#fx),#fg[data-gm="s"] label:has(#fm),
+#fg[data-gm="o"] label:has(#fs),#fg[data-gm="o"] label:has(#fx),#fg[data-gm="o"] label:has(#fm),#fg[data-gm="o"] label:has(#fo){display:none}
+.gpre{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.gpb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--ln);border-radius:12px;background:var(--pan2);color:var(--tx);padding:10px 12px;cursor:pointer}
+.gpb b{font:700 13px 'Space Grotesk',Inter,sans-serif}.gpb span{font-size:11px;color:var(--mu)}
+.gpb:hover,.gpb:focus-visible{border-color:var(--ac);outline:none}
+.gmo{display:flex;flex-direction:column;gap:8px}
+.gtb{display:flex;flex-direction:column;gap:6px}
+.gtr{display:grid;grid-template-columns:28px 1fr 1fr 34px;gap:6px;align-items:end;padding:8px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}
+.gtr label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mu);min-width:0}
+.gtr input{min-width:0;width:100%;margin:0}
+.gtn{font:700 13px 'Space Grotesk',Inter,sans-serif;color:var(--ac);align-self:center}
+.gte{grid-column:2/4;font-size:11px}
+.gtx{grid-row:1;grid-column:4;min-height:36px;border:1px solid var(--ln);border-radius:10px;background:none;color:var(--dn);font:700 15px Inter,sans-serif;cursor:pointer}
+.gsum{font-size:12px}.gsum.dn{color:var(--dn)}
+.gad{align-self:flex-start;border:1px dashed var(--ac);border-radius:10px;background:none;color:var(--ac);padding:8px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
