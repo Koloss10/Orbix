@@ -40,7 +40,7 @@ const L=[[g.flx?g.fe:[],'Умови входу'],[g.flx&&!g.d?g.fes:[],'Умов
 for(const[cs,w]of L){const e=csBad(g,cs,w);if(e)return e}
 if(Array.isArray(g.oc))for(let k=1;k<g.oc.length;k++)if(csIsNew(g.oc[k])){const e=csBad(g,g.oc[k],`Ордер ${k+1}`);if(e)return e}return''}
 /* заповнення й перемикачі розділів: режим (прості / гнучкі) і напрямок (для набору Short нейтрального бота) */
-function flxMode(){const f=$('#fg');if(!f)return;f.dataset.flx=$('#fflx').value;f.dataset.d=$('#fdr').value}
-function flxFill(g){$('#fflx').value=g.flx?1:0;csDraw($('#cs-fe'),g.fe);csDraw($('#cs-fes'),g.fes);csDraw($('#cs-fx'),g.fx);csDraw($('#cs-fsl'),g.fsl);flxMode()}
+function flxMode(){const f=$('#fg');if(!f)return;f.dataset.flx=$('#fflx').value;f.dataset.d=$('#fdr').value;f.dataset.mg=$('#fmg').value}
+function flxFill(g){$('#fmg').value=g.mg==='c'?'c':'i';$('#fflx').value=g.flx?1:0;csDraw($('#cs-fe'),g.fe);csDraw($('#cs-fes'),g.fes);csDraw($('#cs-fx'),g.fx);csDraw($('#cs-fsl'),g.fsl);flxMode()}
 ['#cs-fe','#cs-fes','#cs-fx','#cs-fsl'].forEach(s=>{const e=$(s);csDraw(e,[]);csWire(e,()=>pv())});
-$('#fflx').addEventListener('change',flxMode);$('#fdr').addEventListener('change',flxMode);flxMode();
+$('#fflx').addEventListener('change',flxMode);$('#fmg').addEventListener('change',flxMode);$('#fdr').addEventListener('change',flxMode);flxMode();

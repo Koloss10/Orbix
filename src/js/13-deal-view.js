@@ -7,11 +7,11 @@ const vwOk=v=>VWS.some(([k])=>k===v)?v:'ladder';
 function dealPlan(g,p,px){const d=dOf(g,p)<0?-1:1;g=gOf(g,p);const L=g.lev||1,ft=g.ftk!=null?g.ftk:g.fee||0,bf=p.bf||1,avg=p.cost/p.q;
 const pnl0=p.real+d*(p.q*px-p.cost)-ft*p.q*px,pnl=Math.abs(pnl0)<.005?0:pnl0,margin=p.cost/L;
 const done=(p.f||[]).filter(e=>e.k==='e').slice(0,p.n).map((e,i)=>({k:i+1,p:e.p})); // після закриття в беззбиток — лише ордери, що лишились
-const lim=a=>{const s=a*(1-d*g.sl),q=L>1?a*(1-d*Math.max(1/L-.005,0)):0;return q&&(d>0?q>s:q<s)?q:s};
+const lim=a=>{const s=a*(1-d*g.sl),q=liqPx(g,a,1,0,0,p.bf||1,d);return q&&(d>0?q>s:q<s)?q:s};
 const rest=[];let q=p.q,cost=p.cost,prev=p.last||avg;
 if(!p.t1&&!p.dx)for(let k=p.n;k<(g.orders||1);k++){const pr=prev*(1-d*stepAt(g,k)),n=g.base*L*bf*volAt(g,k),c=!!ocOf(g,k);
 const ok=!rest.some(r=>!r.ok)&&(d>0?pr>lim(cost/q):pr<lim(cost/q));if(ok){q+=n/pr;cost+=n}rest.push({k:k+1,p:pr,m:n/L,ok,...(c?{c:1}:{})});prev=pr}
-const fin=cost/q,sl=p.t1&&p.be?p.be:g.sl>0?fin*(1-d*g.sl):0,liq=L>1?fin*(1-d*Math.max(1/L-.005,0)):0;
+const fin=cost/q,sl=p.t1&&p.be?p.be:g.sl>0?fin*(1-d*g.sl):0,liq=liqPx(g,cost,q,p.real||0,0,p.bf||1,d);
 const trail=p.ta&&g.trail>0&&p.peak>0;
 const tp=trail?p.peak*(1-d*g.trail):p.t1&&p.a1?p.a1*(1+d*(g.tp2||g.tp)):avg*(1+d*g.tp);
 const next=rest.find(r=>r.ok)||null,tot=(g.base||0)*bf*ladder(g);
