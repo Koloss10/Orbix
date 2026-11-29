@@ -7,20 +7,16 @@ return P.filter(x=>x!=='').map(Number)}
 function gnTxt(a){return(a||[]).map(x=>String(+(+x).toFixed(4)).replace('.',',')).join('  ')}
 function gridHtml(){return'<label class="fw">Відступи вручну, % від попереднього ордера (порожньо — за кроком і множником)<input id="fgs" type="text" inputmode="decimal" placeholder="напр. 2  3  5"></label>'+
 '<label class="fw">Обсяги ордерів вручну, пропорції з першим ордером (порожньо — мартингейл)<input id="fgv" type="text" inputmode="decimal" placeholder="напр. 11  16  24  49"></label>'+
-'<div class="fw ocb"><b>Умови докупівлі</b><span class="mu"> — ордер з умовами виконується за закриттям свічки, коли ціна дійшла до рівня і всі умови виконані. Умови задаються для Long; для Short — дзеркально.</span><div id="foc"></div></div>'}
-function ocRow(k,c){const OCTF=[[0,'ТФ бота'],[1/12,'5 хв'],[.25,'15 хв'],[1,'1 год'],[4,'4 год'],[12,'12 год'],[24,'1 день']];return`<div class="ocr" data-k="${k}"><select data-o="i">${Object.entries(OCI).map(([a,v])=>`<option value="${a}"${a===c.i?' selected':''}>${v[0]}</option>`).join('')}</select>`+
-`<select data-o="tf">${OCTF.map(([a,b])=>`<option value="${a}"${a==(c.tf||0)?' selected':''}>${b}</option>`).join('')}</select>`+
-`<select data-o="op"><option value="<"${c.op==='<'?' selected':''}>менше</option><option value=">"${c.op==='>'?' selected':''}>більше</option></select>`+
-`<input data-o="v" type="number" inputmode="decimal" step="any" value="${isFinite(c.v)?c.v:''}"><button type="button" class="ghost ocx" title="Прибрати умову">×</button></div>`}
-/* умови з форми: oc[k] — масив умов ордера k+1 (k ≥ 1), oc[0] порожній */
-function ocRead(){const o=[];$$('#foc .ocr').forEach(r=>{const k=+r.dataset.k,v=x=>r.querySelector(`[data-o="${x}"]`).value;(o[k]=o[k]||[]).push({i:v('i'),tf:+v('tf'),op:v('op'),v:v('v')===''?NaN:+v('v')})});
-for(let k=0;k<o.length;k++)if(!o[k])o[k]=[];return o.some(x=>x.length)?o:[]}
-function ocDraw(oc){const n=Math.max(1,Math.round(+$('#fo').value||1)),e=$('#foc');if(!e)return;let h='';
-for(let k=1;k<n;k++)h+=`<div class="ocg"><div class="ocn">Ордер ${k+1}</div>${(oc[k]||[]).map(c=>ocRow(k,c)).join('')}<button type="button" class="ghost oca" data-k="${k}">+ умова</button></div>`;
-const extra=oc.slice(n).some(c=>c&&c.length);e.innerHTML=(n>1?h:'<span class="mu">Лише один ордер — докупівель немає.</span>')+(extra?'<div class="mu">Умови для ордерів понад кількість ордерів буде прибрано.</div>':'');e.dataset.n=n}
-function gridFill(g){$('#fgs').value=gnTxt((g.gs||[]).map(x=>x*100));$('#fgv').value=gnTxt(g.gv);ocDraw(Array.isArray(g.oc)?g.oc:[])}
-$('#foc').addEventListener('click',e=>{const a=e.target.closest('.oca'),x=e.target.closest('.ocx');if(!a&&!x)return;e.preventDefault();const oc=ocRead();
-if(a){const k=+a.dataset.k;(oc[k]=oc[k]||[]).push({i:'rsi',tf:0,op:'<',v:30})}else{const r=x.closest('.ocr'),k=+r.dataset.k,j=[...r.parentNode.querySelectorAll('.ocr')].indexOf(r);oc[k].splice(j,1)}
-ocDraw(oc.slice(0,Math.max(1,Math.round(+$('#fo').value||1))));pv()});
+'<div class="fw ocb"><b>Умови докупівлі</b><span class="mu"> — ордер з умовами виконується ринковим за закриттям свічки, коли ціна дійшла до рівня і виконана хоча б одна група умов. Для нейтрального бота умови пишуться для Long, Short — дзеркально.</span><div id="foc"></div></div>'}
+/* старі умови ордера (v26: [{i, tf, op, v}] — для Long; для Short дзеркально) → набір гнучких умов (для Short — уже віддзеркалений) */
+function ocLegacy(C,d){if(csIsNew(C))return C;if(!Array.isArray(C)||!C.length)return[];const map={atr:'atrp',stoch:'stk'};
+return[C.map(c=>{const i=map[c.i]||c.i,M=OCI[c.i]&&OCI[c.i][2],v=+c.v;let op=c.op,w=v;if(d<0&&M&&M(1)!==1){op=op==='<'?'>':'<';w=M(v)}return{a:{t:'f',i,tf:+c.tf||0,p:[]},op,b:{t:'n',v:w}}})]}
+/* умови з форми: oc[k] — набір гнучких умов ордера k+1 (k ≥ 1), oc[0] порожній */
+function ocRead(){const o=[];$$('#foc .cs').forEach(e=>{o[+e.dataset.k]=csRead(e)});for(let k=0;k<o.length;k++)if(!o[k])o[k]=[];return o.some(x=>csOn(x))?o:[]}
+function ocDraw(oc,d=+$('#fdr').value){const n=Math.max(1,Math.round(+$('#fo').value||1)),e=$('#foc');if(!e)return;let h='';
+for(let k=1;k<n;k++)h+=`<div class="ocg"><div class="ocn">Ордер ${k+1}</div><div class="cs" data-k="${k}"></div></div>`;
+e.innerHTML=n>1?h:'<span class="mu">Лише один ордер — докупівель немає.</span>';e.dataset.n=n;
+$$('#foc .cs').forEach(c=>{csDraw(c,ocLegacy(oc[+c.dataset.k],d));csWire(c,()=>pv())})}
+function gridFill(g){$('#fgs').value=gnTxt((g.gs||[]).map(x=>x*100));$('#fgv').value=gnTxt(g.gv);ocDraw(Array.isArray(g.oc)?g.oc:[],g.d)}
 $('#fo').addEventListener('input',()=>{const n=Math.max(1,Math.round(+$('#fo').value||1));if(+$('#foc').dataset.n!==n)ocDraw(ocRead().slice(0,n))});
 ocDraw([]);

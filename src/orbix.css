@@ -315,3 +315,27 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .ocr .ocx{width:100%;min-height:40px;border:1px solid var(--ln);border-radius:10px;background:none;color:var(--dn);font:700 16px Inter,sans-serif;cursor:pointer}
 .ocg .oca{align-self:flex-start;border:1px dashed var(--ac);border-radius:10px;background:none;color:var(--ac);padding:8px 14px;font:600 13px Inter,sans-serif;cursor:pointer}
 .ocx:focus-visible,.oca:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+/* гнучкі індикатори: режим розділу (прості / гнучкі), групи «АБО», фільтри — картки; на телефоні — у стовпчик */
+.smp{display:contents}
+#fg[data-flx="1"] .smp{display:none}
+#fg:not([data-flx="1"]) .flx{display:none}
+#fg:not([data-d="0"]) .nsh{display:none}
+.csb{display:flex;flex-direction:column;gap:8px}
+.csb>.mu,.nsh>.mu{font-size:12px;line-height:1.45}
+.nsh{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cs{display:flex;flex-direction:column;gap:10px}
+.csg{border:1px solid var(--ln);border-radius:14px;padding:10px;background:var(--pan2);display:flex;flex-direction:column;gap:10px}
+.csg+.csg{position:relative}
+.csgh{display:flex;align-items:center;gap:8px}
+.csgh b{font:700 13px 'Space Grotesk',Inter,sans-serif;letter-spacing:.04em;color:var(--ac)}
+.csgh .mu{font-size:11px;flex:1}
+.csf{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--pan)}
+.csf select,.csf input{min-width:0;width:100%;margin:0}
+.fpr{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.fpp{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--mu)}
+.fsh{font-size:12px}
+.cs button.ghost{border:1px dashed var(--ln);border-radius:10px;background:none;color:var(--tx);padding:8px 12px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+.cs .csa,.cs .csga{align-self:flex-start;border-color:var(--ac);color:var(--ac)}
+.cs .csx{align-self:flex-end;color:var(--dn)}
+.cs .csgx{margin-left:auto;min-height:32px;padding:4px 10px;color:var(--dn)}
+.cs button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
