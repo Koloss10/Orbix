@@ -107,5 +107,5 @@ A.L.forEach((l,k)=>o.push({p:l.p,c:k<n?C.ac:C.mu,t:'#'+(k+1),d:k>=n}));
 const tr=+g.trail>0,ta=tr&&pos&&pos.ta&&pos.peak>0;
 o.push({p:avg,c:C.tx,t:'середня',d:1},{p:avg*(1+g.d*g.tp),c:ta?C.mu:C.up,t:ta?'TP досягнуто':tr?'TP → трейлінг':'TP',d:ta?1:0},{p:avg*(1-g.d*g.sl),c:C.dn,t:'SL'});
 if(ta)o.push({p:pos.peak*(1-g.d*g.trail),c:C.up,t:'трейлінг-стоп'});
-if(L>1)o.push({p:avg*(1-g.d*Math.max(1/L-.005,0)),c:C.ac2,t:'ліквідація'});return o}
+{const Q=pos&&pos.q>0?pos.q:1,lq=liqPx(g,avg*Q,Q,pos&&pos.real||0,0,pos&&pos.bf||1,g.d||(pos&&pos.d)||1);if(lq)o.push({p:lq,c:C.ac2,t:'ліквідація'})}return o}
 

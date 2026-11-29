@@ -12,7 +12,7 @@
 // Захист від повторних ордерів: кожен ордер має незмінний ідентифікатор (orderLinkId / newClientOrderId),
 // перед відправкою перевіряється, чи такий ордер уже є; дії спершу зберігаються в стані бота
 // (з перевіркою, що інший запуск не змінив його), і лише потім ідуть на біржу.
-import { lv, mktDca, ocOn, rnd, tpsOn } from "./engine.js";
+import { liqPx, lv, mktDca, ocOn, rnd, tpsOn } from "./engine.js";
 import { eventText } from "./core.js";
 import { tfMs } from "./engine.js";
 import { floorStep } from "./sign.js";
@@ -83,7 +83,7 @@ export function slStop(g, { q, avg }, rest = []) {
   let cost = q * avg;
   const R = rest.filter((o) => o.price > 0 && o.qty > 0).sort((a, b) => (d > 0 ? b.price - a.price : a.price - b.price));
   for (const o of R) {
-    const a = cost / q, slp = a * (1 - d * g.sl), lqp = L > 1 ? a * (1 - d * Math.max(1 / L - 0.005, 0)) : 0;
+    const a = cost / q, slp = a * (1 - d * g.sl), lqp = liqPx({ ...g, lev: L }, cost, q, 0, 0, 1, d);
     const lim = lqp && (d > 0 ? lqp > slp : lqp < slp) ? lqp : slp;
     if (d > 0 ? o.price <= lim : o.price >= lim) break; // цей рівень за стопом — модель вийде раніше
     q += o.qty; cost += o.qty * o.price;

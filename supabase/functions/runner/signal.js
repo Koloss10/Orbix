@@ -3,7 +3,7 @@
 // і фільтрів, що й вхід рушія (engine.js), тож пояснення збігається з тим, чому модель справді увійшла.
 // Тексти — за шаблонами, без AI.
 import { slStop } from "./mirror.js";
-import { SIG, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, lv, tfMs, ladder } from "./engine.js";
+import { SIG, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, lv, tfMs, ladder, liqPx } from "./engine.js";
 
 const cl = (A) => A.map((x) => x.c);
 const f = (x, d = 1) => (Number.isFinite(x) ? (+x.toFixed(d)).toString() : "—");
@@ -60,7 +60,7 @@ export function cardLines(g, pos) {
   // SL — там, де модель реально зупиниться: після останньої досяжної докупівлі (так само стоїть і на біржі, mirror.js slStop)
   const rest = pos.t1 ? [] : dca.filter((x) => !x.done).map((x) => ({ price: x.p, qty: R.L[x.k].s / x.p }));
   const tp = g.s1 > 0 ? 0 : g.tp > 0 ? avg * (1 + d * g.tp) : 0, sl = pos.t1 && pos.be ? pos.be : g.sl > 0 ? slStop(g, { q: pos.q > 0 ? pos.q : R.L[0].s / R.L[0].p, avg }, rest) : 0;
-  const L = +g.fut ? g.lev || 1 : 1, liqP = L > 1 ? avg * (1 - d * Math.max(1 / L - 0.005, 0)) : 0;
+  const L = +g.fut ? g.lev || 1 : 1, liqP = liqPx({ ...g, lev: L, fut: +g.fut }, avg * (pos && pos.q || 1), pos && pos.q || 1, 0, 0, pos && pos.bf || 1, d);
   return { entry: pos.first, avg, dca, tp, sl, liq: liqP };
 }
 
