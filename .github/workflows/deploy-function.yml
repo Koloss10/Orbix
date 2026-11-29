@@ -37,7 +37,7 @@ jobs:
         run: npm run verify
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.56.1 # закріплено: «latest» іноді падає на ліміті запитів GitHub
       - name: Викласти функцію
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
