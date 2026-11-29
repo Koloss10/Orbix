@@ -1093,3 +1093,13 @@ test('Підтяжка сітки: на Bybit лімітної драбини н
   assert.deepEqual(ladder(gp, 2, F), []);
   assert.equal(actionsFor([{ kind: 'dca', t: T, notional: 30, n: 2 }], BOT, true, gp)[0].kind, 'dca');
 });
+
+test('Кілька тейків: модель зменшує позицію двічі — сервер отримує дві часткові фіксації', () => {
+  const g2 = botConfig({ pair: 'TON/USDT', tf: 1, d: 1, fut: 1, lev: 1, orders: 1, base: 20, step: 0.02, mult: 1, tp: 0.5, sl: 0.3, sg: ['ema'], tps: [[0.01, 0.3], [0.02, 0.3], [0.04, 0.4]] });
+  const st = { b: { pos: { q: 10, bf: 1, cost: 20, n: 1, last: 2, first: 2, peak: 2, real: 0, fd: 0, t1: 0, f: [{ t: T - 4 * 36e5, p: 2, k: 'e' }] }, tr: [], cd: 0, cum: 0, nd: 0 }, lt: T - 4 * 36e5 };
+  const C = [[2, 2.025, 1.99, 2.02], [2.02, 2.045, 2.01, 2.04], [2.04, 2.05, 2.03, 2.045]].map(([o, h, l, c], i) => ({ t: T - (3 - i) * 36e5, o, h, l, c, v: 1 }));
+  const r = processBot({ g: g2, state: st, candles: C, now: T + 36e5 });
+  const parts = r.events.filter((e) => e.kind === 'part');
+  assert.equal(parts.length, 2); assert.ok(Math.abs(parts[0].share - 0.3) < 1e-9); assert.ok(Math.abs(parts[1].share - 3 / 7) < 1e-9);
+  assert.deepEqual(protect(g2, 2, F), { tp: 0, sl: protect(g2, 2, F).sl, ap: 0, ts: 0 }, 'на біржі лише стоп');
+});

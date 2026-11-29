@@ -12,7 +12,7 @@
 // Захист від повторних ордерів: кожен ордер має незмінний ідентифікатор (orderLinkId / newClientOrderId),
 // перед відправкою перевіряється, чи такий ордер уже є; дії спершу зберігаються в стані бота
 // (з перевіркою, що інший запуск не змінив його), і лише потім ідуть на біржу.
-import { lv, mktDca, ocOn, rnd } from "./engine.js";
+import { lv, mktDca, ocOn, rnd, tpsOn } from "./engine.js";
 import { eventText } from "./core.js";
 import { tfMs } from "./engine.js";
 import { floorStep } from "./sign.js";
@@ -64,7 +64,7 @@ export function ladder(g, px, F) {
    З частковою фіксацією TP веде сервер (на біржі лише SL); mp — позиція моделі: після TP1 з беззбитком (g.be)
    стоп переноситься туди ж, куди й у рушії (mp.be). */
 export function protect(g, avg, F, mp = null, stopAt = 0) {
-  const d = g.d, tk = F && F.tick, part = g.s1 > 0, has = g.tp > 0 && !part;
+  const d = g.d, tk = F && F.tick, part = g.s1 > 0 || tpsOn(g), has = g.tp > 0 && !part;
   const lvl = has ? rnd(avg * (1 + d * g.tp), tk, d > 0 ? "ceil" : "floor") : 0;
   const sl = mp && mp.t1 && mp.be > 0 ? rnd(mp.be, tk, d > 0 ? "floor" : "ceil")
     : g.sl > 0 ? rnd(stopAt > 0 ? stopAt : avg * (1 - d * g.sl), tk, d > 0 ? "floor" : "ceil") : 0;

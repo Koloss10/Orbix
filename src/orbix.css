@@ -358,3 +358,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .gtx{grid-row:1;grid-column:4;min-height:36px;border:1px solid var(--ln);border-radius:10px;background:none;color:var(--dn);font:700 15px Inter,sans-serif;cursor:pointer}
 .gsum{font-size:12px}.gsum.dn{color:var(--dn)}
 .gad{align-self:flex-start;border:1px dashed var(--ac);border-radius:10px;background:none;color:var(--ac);padding:8px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+#fg:not([data-tpm="m"]) .tpm{display:none}
+#fg[data-tpm="m"] label:has(#ft),#fg[data-tpm="m"] label:has(#fs1),#fg[data-tpm="m"] label:has(#ft2){display:none}
+.tpm{display:flex;flex-direction:column;gap:8px}
+#ftpt .gtr{grid-template-columns:28px 1fr 1fr 34px}

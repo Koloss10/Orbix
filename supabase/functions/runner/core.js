@@ -16,7 +16,7 @@ export function restoreBot(g, state, funding = null, filters = null) {
   const b = new Bot(g, funding, filters);
   // глибока копія: обробка не змінює переданий стан
   const s = state && state.b ? JSON.parse(JSON.stringify(state.b)) : null;
-  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; } // стан без лічильника (до оновлення): рахуємо наявні угоди
+  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; } // стан без лічильника (до оновлення): рахуємо наявні угоди
   return b;
 }
 
@@ -56,10 +56,10 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     // закриття в беззбиток (g.bz): модель закрила останні ордери — ту саму частку закрити й на біржі
     else if (p0 && p && (p.nbz || 0) > z0 && q0 > 0) events.push({ kind: "bz", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, n: p.n, t: ct, ...nd });
     // часткова фіксація TP (g.s1): модель зменшила позицію — цю частку треба закрити й на біржі
-    else if (p0 && p && !h0 && p.t1 && q0 > 0) events.push({ kind: "part", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, t: ct , ...nd });
+    else if (p0 && p && p.t1 && q0 > 0 && p.q < q0 * (1 - 1e-9)) events.push({ kind: "part", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, t: ct , ...nd });
   }
   const tr = b.tr.slice(-keepTrades);
-  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
+  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
 }
 
 /* текст події для журналу й Telegram */
