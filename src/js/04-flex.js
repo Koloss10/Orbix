@@ -120,3 +120,57 @@ function csBad(g,cs,what){if(!Array.isArray(cs))return'';const tfb=g.tf||1;
 for(const gr of cs)for(const f of gr||[]){if(!f||!f.a)return`${what}: порожній фільтр.`;const chk=o=>{if(o.t==='f'&&!FI[o.i]||o.t==='s'&&!SIG[o.i])return`${what}: невідомий індикатор.`;if(o.tf&&o.tf<tfb)return`${what}: інтервал фільтра не може бути меншим за таймфрейм бота (${typeof tfl==='function'?tfl(tfb):tfb+' год'}).`;return''};
 let e=chk(f.a);if(e)return e;if(f.a.t==='s')continue;if(!['<','>','xu','xd'].includes(f.op))return`${what}: не вибрано порівняння.`;
 if(f.b&&f.b.t==='f'){e=chk(f.b);if(e)return e}else if(!f.b||!isFinite(+f.b.v))return`${what}: вкажіть число для порівняння.`}return''}
+/* ---------- Авто-майстер: гнучкі набори з заданою кількістю фільтрів ----------
+   Шаблони фільтрів для Long (R — генератор випадкових чисел, H — старший інтервал або 0). Для Short бот отримує
+   віддзеркалений набір (csMirror), для нейтрального — Long-набір (Short дзеркалиться в рушії). */
+const FT=[['rsi',(R,H)=>({a:{t:'f',i:'rsi',tf:H,p:[pick(R,[7,14])]},op:'<',b:{t:'n',v:pick(R,[25,30,35,40])}})],
+['wr',R=>({a:{t:'f',i:'wr',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[-80,-85,-90])}})],
+['stk',R=>({a:{t:'f',i:'stk',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[15,20,25])}})],
+['cci',R=>({a:{t:'f',i:'cci',tf:0,p:[20]},op:'<',b:{t:'n',v:pick(R,[-100,-150])}})],
+['mfi',R=>({a:{t:'f',i:'mfi',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[20,25,30])}})],
+['cmo',R=>({a:{t:'f',i:'cmo',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[-30,-40,-50])}})],
+['roc',(R,H)=>({a:{t:'f',i:'roc',tf:H,p:[9]},op:'<',b:{t:'n',v:pick(R,[-1,-2,-3,-5])}})],
+['pch',R=>({a:{t:'f',i:'pch',tf:0,p:[24]},op:'<',b:{t:'n',v:pick(R,[-3,-5,-8])}})],
+['bb',R=>({a:{t:'f',i:'c',tf:0,p:[]},op:'<',b:{t:'f',i:'bbl',tf:0,p:[20,pick(R,[2,2.5])]}})],
+['kc',R=>({a:{t:'f',i:'c',tf:0,p:[]},op:'<',b:{t:'f',i:'kcl',tf:0,p:[20,pick(R,[1.5,2])]}})],
+['tz',R=>({a:{t:'f',i:'c',tf:0,p:[]},op:'<',b:{t:'f',i:'tzl',tf:0,p:[pick(R,[10,20])]}})],
+['mr',R=>({a:{t:'f',i:'c',tf:0,p:[]},op:'<',b:{t:'f',i:'mrl',tf:0,p:[50,pick(R,[1,2,3])]}})],
+['emaT',(R,H)=>({a:{t:'f',i:'c',tf:H,p:[]},op:'>',b:{t:'f',i:'ema',tf:H,p:[pick(R,[50,100,200])]}})],
+['emaX',R=>({a:{t:'f',i:'c',tf:0,p:[]},op:'xu',b:{t:'f',i:'ema',tf:0,p:[pick(R,[9,20,50])]}})],
+['st',(R,H)=>({a:{t:'f',i:'c',tf:H,p:[]},op:'>',b:{t:'f',i:'stl',tf:H,p:[10,3]}})],
+['adxT',R=>({a:{t:'f',i:'adx',tf:0,p:[14]},op:'>',b:{t:'n',v:pick(R,[20,25,30])}})],
+['adxR',R=>({a:{t:'f',i:'adx',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[20,25])}})],
+['atr',R=>({a:{t:'f',i:'atrp',tf:0,p:[14]},op:'>',b:{t:'n',v:pick(R,[.3,.5,1])}})],
+['vsp',R=>({a:{t:'f',i:'vsp',tf:0,p:[20]},op:'>',b:{t:'n',v:pick(R,[1.5,2,3])}})],
+['mach',R=>({a:{t:'f',i:'mach',tf:0,p:[12,26]},op:'xu',b:{t:'n',v:0}})],
+['ao',R=>({a:{t:'f',i:'ao',tf:0,p:[]},op:'xu',b:{t:'n',v:0}})],
+['wt',R=>({a:{t:'f',i:'wt',tf:0,p:[10,21]},op:'<',b:{t:'n',v:pick(R,[-40,-53,-60])}})],
+['vip',R=>({a:{t:'f',i:'vip',tf:0,p:[14]},op:'xu',b:{t:'f',i:'vim',tf:0,p:[14]}})],
+['sig',R=>({a:{t:'s',i:pick(R,['psar','st','macd','ema','rsi','bb','sqz','wt']),tf:0}})]];
+/* старший інтервал для фільтрів тренду: ×4 від таймфрейму бота (не більше доби), інакше — ТФ бота */
+const ftH=tf=>tf<1?1:tf<4?4:tf<24?24:0;
+function flexPick(R,n,tf){const ids=FT.map(x=>x[0]),out=[],used=new Set;let guard=0;
+while(out.length<n&&guard++<200){const j=R()*FT.length|0,id=ids[j];if(used.has(id)||(id.startsWith('adx')&&(used.has('adxT')||used.has('adxR'))))continue;used.add(id);
+const H=R()<.35?ftH(tf):0;out.push(FT[j][1](R,H))}return[out]}
+/* мутація: змінити поріг / параметр одного фільтра або замінити фільтр іншим шаблоном */
+function flexMut(R,cs,tf){const G=JSON.parse(JSON.stringify(cs)),gr=G[0],j=R()*gr.length|0;
+if(R()<.5){const ids=new Set(gr.map(f=>f.a.t==='s'?'sig':f.b&&f.b.t==='f'?f.b.i:f.a.i));for(let t=0;t<20;t++){const k=R()*FT.length|0,f=FT[k][1](R,R()<.35?ftH(tf):0),key=f.a.t==='s'?'sig':f.b&&f.b.t==='f'?f.b.i:f.a.i;if(!ids.has(key)){gr[j]=f;break}}}
+else{const f=gr[j];if(f.b&&f.b.t==='n'&&f.b.v!==0)f.b.v=+(f.b.v*(R()<.5?.85:1.15)).toFixed(3);else if(f.a.t==='f'&&f.a.p&&f.a.p.length)f.a.p[0]=Math.max(2,Math.round(f.a.p[0]*(R()<.5?.75:1.3)))}return G}
+/* дзеркальний набір для бота Short (умови як є): осцилятор — f(v) і протилежне порівняння; рівні ціни — парний рівень і протилежне порівняння */
+function csMirror(cs){const fl={'<':'>','>':'<',xu:'xd',xd:'xu'};return(cs||[]).map(gr=>(gr||[]).map(f=>{if(!f.a||f.a.t==='s')return f;const A=FI[f.a.i];if(!A)return f;
+const sw=o=>o&&o.t==='f'&&FI[o.i]&&FI[o.i][6]?{...o,i:FI[o.i][6]}:o;
+if(A[2]==='o'&&f.b&&f.b.t==='n')return{...f,op:fl[f.op],b:{t:'n',v:+A[7](+f.b.v).toFixed(6)}};
+if(A[2]==='l')return{...f,a:sw(f.a),op:fl[f.op],b:f.b&&f.b.t==='f'?sw(f.b):f.b};
+if(A[2]==='a'&&A[6])return{...f,a:sw(f.a),b:f.b&&f.b.t==='f'?sw(f.b):f.b};return f}))}
+const csName=cs=>(cs&&cs[0]||[]).map(f=>f.a.t==='s'?(SGN[f.a.i]||f.a.i):`${(FI[f.a.i]||[f.a.i])[0].split(' — ')[0].split(' (')[0]}${f.a.tf?'·'+(typeof tfl==='function'?tfl(f.a.tf):f.a.tf+'г'):''} ${({'<':'<','>':'>',xu:'↗',xd:'↘'})[f.op]} ${f.b&&f.b.t==='f'?(FI[f.b.i]||[f.b.i])[0].split(' — ')[0]:f.b?f.b.v:''}`).join(' · ');
+/* «Розрахувати» в конструкторі: підбір порогів і періодів наявних гнучких фільтрів входу (індикатори не змінюються).
+   Як в Авто-майстрі: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
+   Повертає {g, before, after} або null, якщо даних замало. */
+function flexTune(g,per,iters=60,seed=1){if(!csOn(g.fe))return null;const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf));if(k<200)return null;
+const R=rng(seed*7919+k),cs=A.slice(-k),o={c:{amt:0},A,cs,off:(A.length-k)*tf,t1:Math.floor(k*.5),tr:Math.floor(k*.7),k};
+const ev=gg=>{const e=entry(A,gg).slice(-k),q={...o,g:gg,e},r=amEval(q,gg);if(!r)return null;Object.assign(q,r);amRob(q);return q};
+const tweak=fe=>{const G=JSON.parse(JSON.stringify(fe)),all=G.flat(),f=all[R()*all.length|0];if(!f||f.a.t==='s')return G;
+if(f.b&&f.b.t==='n'&&isFinite(+f.b.v)){const v=+f.b.v;f.b.v=+(v===0?(R()<.5?-1:1)*.5:v*(R()<.5?1-.1-.15*R():1+.1+.15*R())).toFixed(4)}
+else{const o2=R()<.5||!(f.b&&f.b.t==='f')?f.a:f.b,P=FI[o2.i]?FI[o2.i][3]:[];if(P.length){const j=R()*P.length|0,cur=fiP(o2.i,o2.p),key=P[j][0],nv=Math.max(2,Math.round(cur[key]*(R()<.5?.75:1.3)));o2.p=P.map(([kk])=>kk===key?nv:cur[kk])}}return G};
+const b0=ev(g);let best=b0;for(let t=0;t<iters;t++){const gg={...g,fe:tweak((best||b0||{g}).g.fe)},q=ev(gg);if(q&&q.ok&&(!best||q.rob>best.rob)&&(!b0||q.v.pnl>=b0.v.pnl))best=q} // краще — стійкіше й не менш прибуткове на відборі
+return{g:best?best.g:g,before:b0,after:best}}
