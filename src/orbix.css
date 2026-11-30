@@ -378,3 +378,14 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .rptw th button{background:none;border:0;color:var(--mu);font:600 11px Inter,sans-serif;cursor:pointer;padding:0}
 .rptw th[aria-sort] button{color:var(--ac)}
 .rpm{margin-top:8px;border:1px dashed var(--ln);border-radius:10px;background:none;color:var(--tx);padding:8px 12px;cursor:pointer}
+/* список ботів: фільтри; налаштування бота в картці; статистика за період */
+.blfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 12px}
+.blf{display:flex;flex-direction:column;gap:3px;font-size:11px}.blf select{width:100%;min-width:0;margin:0}
+.bcfg{margin-top:6px;border-top:1px dashed var(--ln);padding-top:6px}.bcfg summary{cursor:pointer;color:var(--mu);font-size:12px}
+.cfgb{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:12px}.cfgb .tr{gap:10px}.cfgb .tr>span:last-child{text-align:right;overflow-wrap:anywhere}
+.cfgo{display:flex;flex-direction:column;gap:3px;padding:6px 0}.chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.chip{background:var(--pan2);border:1px solid var(--ln);border-radius:8px;padding:2px 7px;font-size:11px;overflow-wrap:anywhere}
+.spp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.spb{width:100%;height:140px}.spb rect.p{fill:var(--up)}.spb rect.n{fill:var(--dn)}.spb line{stroke:var(--ln)}.spb text{font:9px Inter,sans-serif;fill:var(--mu)}
+.spg{display:grid;grid-template-columns:minmax(100px,140px) 1fr;gap:12px;align-items:center}.spc{width:100%;height:auto}
+.spl{display:flex;flex-direction:column;gap:4px;font-size:12px}.spl i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
