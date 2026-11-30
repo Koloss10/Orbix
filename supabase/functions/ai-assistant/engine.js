@@ -1,4 +1,4 @@
-// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 05-walkforward.js, 06-quality.js — не редагуйте вручну.
+// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-msel.js, 05-walkforward.js, 06-quality.js — не редагуйте вручну.
 // Торговий рушій Orbix для сервера (той самий код, що й у браузері).
 
 const VARIANT=2;
@@ -132,7 +132,7 @@ function psar(A,st=.02,mx=.2){const o=[1];if(!A.length)return[];let up=true,sar=
 for(let i=1;i<A.length;i++){const x=A[i],p=A[i-1];sar=sar+af*(ep-sar);if(up){sar=Math.min(sar,p.l,i>1?A[i-2].l:p.l);if(x.l<sar){up=false;sar=ep;ep=x.l;af=st}else if(x.h>ep){ep=x.h;af=Math.min(mx,af+st)}}
 else{sar=Math.max(sar,p.h,i>1?A[i-2].h:p.h);if(x.h>sar){up=true;sar=ep;ep=x.h;af=st}else if(x.l<ep){ep=x.l;af=Math.min(mx,af+st)}}o.push(up?1:-1)}return o}
 function macdH(c){const f=ema(c,12),s=ema(c,26),m=f.map((x,i)=>x-s[i]),g=ema(m,9);return m.map((x,i)=>x-g[i])}
-/* ---------- індикатори з Veles і TradingView (усі лише за закритими свічками ≤ i, без зазирання вперед) ---------- */
+/* ---------- додаткові індикатори (TradingView та інші) (усі лише за закритими свічками ≤ i, без зазирання вперед) ---------- */
 const smaA=(a,n)=>{const o=[];let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];o.push(i>=n-1?s/n:a[i])}return o};
 const hhv=(A,i,n,k='h')=>{let m=-1/0;for(let j=Math.max(0,i-n+1);j<=i;j++)m=Math.max(m,A[j][k]);return m};
 const llv=(A,i,n,k='l')=>{let m=1/0;for(let j=Math.max(0,i-n+1);j<=i;j++)m=Math.min(m,A[j][k]);return m};
@@ -242,7 +242,7 @@ let key=null,full=false,ema=null,cnt=0,last=null;
 for(let i=0;i<n;i++){const t=A[i].t,k=Math.floor((t-off)/W);if(k!==key){key=k;full=t===k*W+off}
 if(full&&t+Wb===(k+1)*W+off){const c=A[i].c;cnt++;ema=cnt===1?c:ema+(c-ema)*a;last=c;full=false}
 o[i]=cnt>=p&&(d>0?last>=ema-1e-12:last<=ema+1e-12)}return o}
-/* ---------- сітка вручну й умови докупівлі (як у Veles) ----------
+/* ---------- сітка вручну й умови докупівлі ----------
    g.gs — відступи кожної докупівлі від попереднього ордера (частки; довжина orders−1), g.gv — обсяги ордерів (пропорції;
    довжина orders, перший ордер = base). Порожні — крок step·smul^k і мартингейл mult^k.
    g.oc[k] — умови для ордера k+1 (k ≥ 1): [{i, tf, op, v}] — індикатор i на таймфреймі tf (год, не менше таймфрейму бота;
@@ -254,7 +254,7 @@ const volAt=(g,k)=>Array.isArray(g.gv)&&g.gv.length&&+g.gv[0]>0?(+g.gv[Math.min(
 const ocOf=(g,k)=>Array.isArray(g.oc)&&Array.isArray(g.oc[k])&&g.oc[k].length?g.oc[k]:null;
 /* докупівлі ринковими із сервера (без лімітної драбини на біржі): умови ордерів або підтяжка сітки */
 const mktDca=g=>ocOn(g)||+g.pu>0;
-/* кілька тейків (як «Свій» тейк у Veles): g.tps = [[прибуток від середньої, частка початкової позиції], …], частки разом 1 */
+/* кілька тейків: g.tps = [[прибуток від середньої, частка початкової позиції], …], частки разом 1 */
 /* ціна ліквідації. Ізольована маржа ('i'): маржа угоди = вартість / плече. Перехресна ('c'): угоду тримає весь баланс рахунку
    (g.cb; 0 — сума бота з реінвестом) разом із прибутком бота (cum) і поточними комісіями (real); підтримувальна маржа 0,5 %.
    0 — ліквідації немає (спот, плече 1 при ізольованій, або балансу вистачає до нуля ціни). */
@@ -401,8 +401,8 @@ const pick=(R,a)=>a[R()*a.length|0];
    4) відбір за навчанням і відбором разом (темп на годину, обидва мають бути в плюсі), перевірку підбір не бачить. */
 const AMG={orders:[3,4,5,6,7,8],mult:[1,1.1,1.2,1.3,1.5,1.7],step:[.006,.008,.012,.016,.022,.03,.04],smul:[1,1.2,1.5],tp:[.004,.005,.008,.012,.018,.025],sl:[.03,.04,.06,.08,.1,.12],trail:[0,.005,.01]};
 const amSc=s=>s.roi+2*s.ddp-(s.liq?500:0)-(s.broke?500:0)-(s.pf<1?20:0);
-function amBase(c,g){const lev=g.lev,U=ladder(g),mnN=minN(c),base=c.amt>0?c.amt/U:Math.max(10,Math.ceil(mnN/(c.fut===0?1:lev)*1.05));return base<5||base*(c.fut===0?1:lev)<mnN?0:base}
-function amRun(o,g,a,b){const dep=o.c.amt>0?o.c.amt:2*g.base*ladder(g),s=summ(run(o.cs.slice(a,b),o.e.slice(a,b),g,o.off+a*g.tf,0,dep),dep);return s}
+function amBase(c,g){const lev=g.lev,U=ladder(g),mnN=minN(c),base=c.amt>0?c.amt*(c.sm===2?.5:1)/U:Math.max(10,Math.ceil(mnN/(c.fut===0?1:lev)*1.05));return base<5||base*(c.fut===0?1:lev)<mnN?0:base}
+function amRun(o,g,a,b){const dep=o.c.amt>0?o.c.amt:Math.max(2*g.base*ladder(g),g.mg==='c'?+g.cb||0:0),s=summ(run(o.cs.slice(a,b),o.e.slice(a,b),g,o.off+a*g.tf,0,dep),dep);return s}
 /* на навчанні (половина періоду) щонайменше 10 угод: інакше на перевірці (30 %) їх майже не буде */
 function amEval(o,g){const s=amRun(o,g,0,o.t1);return s.n<10?null:{g,s,sc:amSc(s)}}
 /* стійкість: темп і на навчанні, і на відборі (гірший з двох); відбір у мінусі чи з 1–2 угодами — кандидат відкидається.
@@ -417,25 +417,29 @@ function amFlt(g){const V=[],H=g.tf<4?4:g.tf<24?24:g.tf<168?168:0;if(H)V.push({h
    Long/Short — 68 % ботів у плюсі замість 53 %, нейтральні — 75 % замість 50 %, великих збитків 0 замість 5; угод удвічі менше */
 function amTrend(c,o){if(c.trend===0||o.g.tf>=24||o.g.htf)return o;const g={...o.g,htf:24,hte:50};return{...o,g,e:entry(o.A,g).slice(-o.k)}}
 const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
-function auto(c,salt=0){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:[1,2,3].filter(x=>x<=mxL);
+/* етапи Авто-майстра: кандидати (широкий пошук), доведення одного кандидата, вибір трьох найкращих */
+function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:[1,2,3].filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0;
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
 /* гнучкі набори (c.nf — кількість фільтрів; −1 — від 2 до 6): випадкові комбінації шаблонів FT замість готових стратегій */
-const SETS=c.nf?Array.from({length:24},()=>{const n=c.nf>0?c.nf:2+(R()*5|0);return['',null,1,null,flexPick(R,n,tf)]}):STR;
+const SETS=nf?Array.from({length:24},()=>{const n=nf>0?nf:2+(R()*5|0);return['',null,1,null,flexPick(R,n,tf)]}):STR;
 for(const [name0,sg0,kk,fx,FL] of SETS)for(const d of amDirs(c)){const fe=FL?(d<0?csMirror(FL):FL):null,name=FL?'Гнучкі: '+csName(fe):name0,sg=FL?['rsi']:sg0;
-const g0=normG({...DEF,pair:c.pair,ex:c.ex,sg,k:kk,d,tf,rm:pick(R,[30,35,40]),fut:c.fut,name,...(fx||{}),...(FL?{flx:1,fe}:{})}),o={c,A,cs,off,t1,tr,k,e:entry(A,g0).slice(-k)};let best=null;
-for(let j=0;j<8;j++){const g={...g0,orders:3+(R()*6|0),mult:pick(R,AMG.mult),lev:pick(R,LV),step:pick(R,AMG.step.slice(1,6)),smul:pick(R,AMG.smul),tp:pick(R,AMG.tp.slice(1,5)),sl:pick(R,AMG.sl.slice(1,5)),trail:pick(R,AMG.trail)};g.base=amBase(c,g);if(!g.base)continue;
-const r=amEval(o,g);if(r&&(!best||r.sc>best.sc))best=r}if(best)cand.push({...o,...best})}}
-cand.sort((a,b)=>b.sc-a.sc);const top=cand.slice(0,12);
-for(const o of top){for(let j=0;j<(o.g.flx?20:14);j++){if(o.g.flx&&R()<.45){const fe=flexMut(R,o.g.fe,o.g.tf),g={...o.g,fe,name:'Гнучкі: '+csName(fe)},e=entry(o.A,g).slice(-o.k),r=amEval({...o,e},g);if(r&&r.sc>o.sc){o.g=g;o.e=e;o.s=r.s;o.sc=r.sc}continue}
-const g=amMut(R,o.g,c,LV);if(!g)continue;const r=amEval(o,g);if(r&&r.sc>o.sc){o.g=g;o.s=r.s;o.sc=r.sc}}
-amRob(o);for(const f of amFlt(o.g)){const g={...o.g,...f},e=entry(o.A,g).slice(-o.k),q={...o,e},r=amEval(q,g);if(!r)continue;Object.assign(q,r);amRob(q);if(q.rob>o.rob+1){o.g=g;o.e=e;o.s=r.s;o.sc=r.sc;o.v=q.v;o.ok=q.ok;o.rob=q.rob}}}
-top.sort((a,b)=>b.rob-a.rob);const good=top.filter(o=>o.ok),seen={},out=[];for(const o of good.length?good:top.slice(0,1)){const key=o.g.name+o.g.tf+o.g.d;if(seen[key])continue;seen[key]=1;out.push(amTrend(c,{g:o.g,cs:o.cs,e:o.e,tr:o.tr,off:o.off,sc:o.rob,A:o.A,k:o.k}));if(out.length==3)break}return out}
-function evalC(o,c){const g=o.g,M=g.base*ladder(g),d0=c.amt>0?c.amt:2*M,Rf=run(o.cs,o.e,g,o.off,1,d0),Rt=run(o.cs.slice(o.tr),o.e.slice(o.tr),g,o.off+o.tr*g.tf,0,d0),sx=stress(g),worst=Math.min(...sx.map(x=>x.mn)),sf0=summ(Rf,d0),reserve=Math.max(1.5*-sf0.dd,-worst),need=M+reserve,dep=c.amt>0?c.amt:need,sf=summ(Rf,dep),st=summ(Rt,dep);
+const g0=normG({...DEF,pair:c.pair,ex:c.ex,sg,k:kk,d,tf,rm:pick(R,[30,35,40]),fut:c.fut,rv:c.rv||0,name,...(fx||{}),...(FL?{flx:1,fe}:{})}),o={c,A,cs,off,t1,tr,k,e:entry(A,g0).slice(-k)};let best=null;
+for(let j=0;j<8;j++){const g={...g0,orders:3+(R()*6|0),mult:pick(R,AMG.mult),lev:pick(R,LV),step:pick(R,AMG.step.slice(1,6)),smul:pick(R,AMG.smul),tp:pick(R,AMG.tp.slice(1,5)),sl:pick(R,AMG.sl.slice(1,5)),trail:pick(R,AMG.trail)};g.base=amBase(c,g);if(!g.base)continue;const gx=amStopFix(c,g);
+const r=amEval(o,gx);if(r&&(!best||r.sc>best.sc))best=r}if(best)cand.push({...o,...best})}}
+cand.sort((a,b)=>b.sc-a.sc);return{top:cand.slice(0,12),R,LV}}
+function amRefine(o,c,R,LV){for(let j=0;j<(o.g.flx?20:14);j++){if(o.g.flx&&R()<.45){const fe=flexMut(R,o.g.fe,o.g.tf),g={...o.g,fe,name:'Гнучкі: '+csName(fe)},e=entry(o.A,g).slice(-o.k),r=amEval({...o,e},g);if(r&&r.sc>o.sc){o.g=g;o.e=e;o.s=r.s;o.sc=r.sc}continue}
+let g=amMut(R,o.g,c,LV);if(!g)continue;g=amStopFix(c,g);const r=amEval(o,g);if(r&&r.sc>o.sc){o.g=g;o.s=r.s;o.sc=r.sc}}
+amRob(o);for(const f of [...amFlt(o.g),...(!c.sm&&o.g.fut?[amNoStop(c,o.g)]:[])])amTry(o,f)}
+/* варіант f лишається, лише якщо стійкість (навчання + відбір) росте */
+function amTry(o,f,gain=1){const g={...o.g,...f},e=entry(o.A,g).slice(-o.k),q={...o,e},r=amEval(q,g);if(!r)return 0;Object.assign(q,r);amRob(q);if(q.rob>o.rob+gain){o.g=g;o.e=e;o.s=r.s;o.sc=r.sc;o.v=q.v;o.ok=q.ok;o.rob=q.rob;return 1}return 0}
+function amPick(c,top){top.sort((a,b)=>b.rob-a.rob);const good=top.filter(o=>o.ok),seen={},out=[];for(const o of good.length?good:top.slice(0,1)){const key=o.g.name+o.g.tf+o.g.d;if(seen[key])continue;seen[key]=1;out.push(amTrend(c,{g:o.g,cs:o.cs,e:o.e,tr:o.tr,off:o.off,sc:o.rob,A:o.A,k:o.k}));if(out.length==3)break}return out}
+function auto(c,salt=0){if(c.nf===-2)return autoSel(c,salt);const{top,R,LV}=amCands(c,salt);for(const o of top)amRefine(o,c,R,LV);return amPick(c,top)}
+function evalC(o,c){const g=o.g,M=g.base*ladder(g),d0=c.amt>0?c.amt:Math.max(2*M,g.mg==='c'?+g.cb||0:0),Rf=run(o.cs,o.e,g,o.off,1,d0),Rt=run(o.cs.slice(o.tr),o.e.slice(o.tr),g,o.off+o.tr*g.tf,0,d0),sx=stress(g),worst=Math.min(...sx.map(x=>x.mn)),sf0=summ(Rf,d0),reserve=Math.max(1.5*-sf0.dd,-worst),need=M+reserve,dep=c.amt>0?c.amt:Math.max(need,g.mg==='c'?+g.cb||0:0),sf=summ(Rf,dep),st=summ(Rt,dep);
 return{g,sf,st,sx,M,dep,reserve,need,fund:PAIRS[g.pair].f}}
 
 
 
-/* ---------- гнучкі індикатори (як «Гнучкі індикатори» у Veles) ----------
+/* ---------- гнучкі індикатори ----------
    Набір умов (CS) — масив груп; група — масив фільтрів. Набір виконано, якщо виконана БУДЬ-ЯКА група (АБО);
    група виконана, якщо виконані ВСІ її фільтри (І).
    Фільтр: {a, op, b}. Операнд: {t:'f', i, tf, p:[…]} — індикатор (FI) на таймфреймі tf (год; 0 — таймфрейм бота),
@@ -611,6 +615,47 @@ if(f.b&&f.b.t==='n'&&isFinite(+f.b.v)){const v=+f.b.v;f.b.v=+(v===0?(R()<.5?-1:1
 else{const o2=R()<.5||!(f.b&&f.b.t==='f')?f.a:f.b,P=FI[o2.i]?FI[o2.i][3]:[];if(P.length){const j=R()*P.length|0,cur=fiP(o2.i,o2.p),key=P[j][0],nv=Math.max(2,Math.round(cur[key]*(R()<.5?.75:1.3)));o2.p=P.map(([kk])=>kk===key?nv:cur[kk])}}return G};
 const b0=ev(g);let best=b0;for(let t=0;t<iters;t++){const gg={...g,fe:tweak((best||b0||{g}).g.fe)},q=ev(gg);if(q&&q.ok&&(!best||q.rob>best.rob)&&(!b0||q.v.pnl>=b0.v.pnl))best=q} // краще — стійкіше й не менш прибуткове на відборі
 return{g:best?best.g:g,before:b0,after:best}}
+/* ---------- Авто-майстер: самостійний підбір фільтрів під пару (c.nf === −2) ----------
+   Ті самі частини історії, що й в auto(): навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
+   1) основа — звичайний пошук auto(): таймфрейм, напрям, готова стратегія, сітка (amCands, amRefine);
+   2) до кожного з 12 кандидатів по одному додаються фільтри бібліотеки: спершу бектест кожного варіанта шаблонів FT,
+      далі лише 12 найкращих; фільтр лишається, якщо стійкість (навчання + відбір) росте щонайменше на 25 %
+      (c.nf2 > 0 — рівно стільки фільтрів);
+   3) порівнюються варіанти виходу: трейлінг, кілька тейків, вихід за сигналом, без стопу (якщо стоп «авто»).
+   Реальні свічки (10 пар, рік, перевірка поза підбором): у плюсі 67 % ботів проти 68 % у готових стратегій — фільтри
+   додаються не гірше, але й чуда не роблять; без стопу — 83 % у плюсі, проте найгірша просадка −52 % замість −23 %.
+   Генератор віддає прогрес ({p: 0…1, t: текст}), результат — останнім ({done: [...]}). autoSel() — синхронна обгортка. */
+const NOSL=.95; // «без стопу»: стоп так далеко, що на практиці не спрацьовує; страхує перехресна маржа з балансом
+/* налаштування стопу Авто-майстра: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
+function amNoStop(c,g){const base=c.amt>0?amBase({...c,sm:2},g)||g.base:g.base,M=base*ladder(g);return{sl:NOSL,mg:'c',base,cb:c.amt>0?c.amt:Math.round(3*M)}}
+function amStopFix(c,g){return c.sm===2?{...g,...amNoStop(c,g)}:g}
+/* усі варіанти шаблонів FT для таймфрейму tf (детерміновано): кожен шаблон із різними порогами й інтервалами */
+function ftAll(tf){const seen=new Set,out=[],H=ftH(tf);for(const [id,fn] of FT)for(let s=1;s<=40;s++)for(const h of [0,H]){const f=fn(rng(s*977+(h?13:0)),h),k=JSON.stringify(f);if(seen.has(k))continue;seen.add(k);out.push({id,f})}return out}
+const ftKey=x=>x.id.startsWith('adx')?'adx':x.id;
+/* готова стратегія як набір: k з n сигналів → групи з усіх поєднань по k */
+function strCS(sg,k){const out=[],rec=(i,a)=>{if(a.length===k){out.push(a.map(x=>({a:{t:'s',i:x,tf:0}})));return}for(let j=i;j<sg.length;j++)rec(j+1,[...a,sg[j]])};rec(0,[]);return out}
+/* варіанти виходу для набору: вихід за сигналом — віддзеркалений вхідний шаблон (перекупленість для Long) */
+const XT=[[{a:{t:'f',i:'rsi',tf:0,p:[14]},op:'>',b:{t:'n',v:65}}],[{a:{t:'f',i:'rsi',tf:0,p:[14]},op:'>',b:{t:'n',v:72}}],[{a:{t:'f',i:'stk',tf:0,p:[14]},op:'>',b:{t:'n',v:80}}],
+[{a:{t:'f',i:'c',tf:0,p:[]},op:'>',b:{t:'f',i:'bbu',tf:0,p:[20,2]}}]];
+function selExits(c,g){const V=[{trail:.005},{trail:.01},{tps:[[g.tp,.5],[g.tp*2,.5]]},{tps:[[g.tp,.3],[g.tp*2,.3],[g.tp*3.5,.4]]}];
+for(const x of XT){const fx=g.d<0?csMirror([x]):[x];V.push({fx,xmin:g.tp*.5},{fx,xmin:g.tp,tp:10})}
+if(!c.sm&&g.fut)V.push(amNoStop(c,g));return V}
+/* додати фільтр бібліотеки до бота: до кожної групи входу (готова стратегія стає набором сигналів), для Short — дзеркально */
+function selAdd(g,f){const ff=g.d<0?csMirror([[f]])[0][0]:f,G=g.flx&&csOn(g.fe)?g.fe:strCS(g.sg,g.k),n0=g.n0||g.name;
+return{...g,flx:1,fe:G.map(gr=>[...gr,ff]),sg:['rsi'],k:1,n0,name:g.name+' + '+csName([[ff]])}}
+/* жадібне додавання фільтрів до кандидата: спершу кожен варіант бібліотеки, далі — лише 12 найкращих */
+function selBoost(o,c,ALL){const nf=c.nf2>0?c.nf2:0,MX=nf||5,used=new Set;let pool=ALL,added=0;
+while(added<MX){const R=[];for(const x of pool){if(used.has(ftKey(x)))continue;const g=selAdd(o.g,x.f),e=entry(o.A,g).slice(-o.k),q={...o,e},r=amEval(q,g);if(!r)continue;Object.assign(q,r);amRob(q);R.push({x,q})}
+if(!R.length)break;R.sort((a,b)=>b.q.rob-a.q.rob);if(pool===ALL)pool=R.slice(0,12).map(y=>y.x);const b=R[0];
+if(!nf&&!(b.q.ok&&b.q.v.n>=5&&b.q.rob>o.rob+Math.max(1,Math.abs(o.rob)*.25)))break;
+Object.assign(o,{g:b.q.g,e:b.q.e,s:b.q.s,sc:b.q.sc,v:b.q.v,ok:b.q.ok,rob:b.q.rob});used.add(ftKey(b.x));added++}
+return added}
+function* autoSelG(c,salt=0){yield{p:.02,t:'Шукаю основу: таймфрейм, напрям, сітка…'};const{top,R,LV}=amCands({...c,nf:0},salt),ALL={};
+for(let i=0;i<top.length;i++){const o=top[i];yield{p:.05+.9*i/top.length,t:`Перебираю фільтри для варіанта ${i+1} з ${top.length} (${tfl0(o.g.tf)}, ${o.g.d>0?'Long':o.g.d<0?'Short':'нейтральний'})…`};
+amRefine(o,c,R,LV);selBoost(o,c,ALL[o.g.tf]||(ALL[o.g.tf]=ftAll(o.g.tf)));for(const f of selExits(c,o.g))amTry(o,f)}
+yield{p:1,done:amPick(c,top)}}
+const tfl0=tf=>typeof tfl==='function'?tfl(tf):tf+' год';
+function autoSel(c,salt=0){let r=null;for(const x of autoSelG(c,salt))if(x.done)r=x.done;return r||[]}
 /* ---------- Walk-forward: перевірка самого процесу підбору ----------
    Період ділиться на кроки. На кожному кроці параметри підбираються на вікні навчання (1/3 періоду),
    а найкраща конфігурація перевіряється на наступному вікні, якого підбір не бачив; потім усе зсувається.

@@ -17,7 +17,7 @@ const tp=trail?p.peak*(1-d*g.trail):p.t1&&p.a1?p.a1*(1+d*(g.tp2||g.tp)):avg*(1+d
 const next=rest.find(r=>r.ok)||null,tot=(g.base||0)*bf*ladder(g);
 return{d,px,pnl,roe:margin>0?pnl/margin:0,avg,tp,tpKind:trail?'trail':'tp',sl,liq,done,rest,next,n:p.n,orders:g.orders||1,used:margin,tot,
 tpGain:p.real+d*(p.q*tp-p.cost)-ft*p.q*tp}}
-/* статус бота як у Veles: помилка → зупинено → в угоді → очікує сигнал */
+/* статус бота: помилка → зупинено → в угоді → очікує сигнал */
 function botSt(x){const p=x.b.pos;if(typeof srvErr==='function'&&srvErr(x))return['err','Помилка'];if(!x.on)return['stop','Зупинено'];
 if(p)return['deal','В угоді'];if(x.g.maxd>0&&(x.b.nd||0)>=x.g.maxd)return['stop','Зупинено'];if(x.srvSa)return['stop','Зупинено'];return['wait','Очікує сигнал']}
 const dpx=v=>n2(v,v<1?5:v<100?3:2);

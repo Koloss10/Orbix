@@ -20,10 +20,10 @@
 | 2026-11-25 v18 | `3443087` (PR #69) | Картки сигналів у Telegram: графік, ордери, TP/SL, логіка відкриття, результат; налаштування подій, вигляду й теми (`tg_card_prefs`); якщо картка не вийшла — текст | `runner` v18 (Supabase 19), `exchange` v8, `tg-card` v1 |
 | 2026-11-25 v19 | `8c96fb0` (PR #73) | Ручне керування угодою серверного бота: закрити за ринком, скасувати угоду, пауза до кінця угоди; `bot_commands` + тригер; викладання через GitHub Actions | `runner` v19 (Supabase 21), `exchange` v8, `tg-card` v1 |
 | 2026-11-25 v20 | `fd12a00` (PR #75) | Кінцевий стоп на біржі (після останньої досяжної докупівлі); картка: той самий SL, нумерація «Ордер 1…N» | `runner` v20 (Supabase 22), `tg-card` (Supabase 3), `exchange` v8 |
-| 2026-11-25 v21 | `19922e8` (PR #80) | Функції Veles: зупинка після N угод, реінвест, нові індикатори, вихід за сигналом; ліміти ризику з реінвестом | `runner` v21 (Supabase 23), `tg-card` (Supabase 3), `exchange` v8 |
+| 2026-11-25 v21 | `19922e8` (PR #80) | Додаткові функції: зупинка після N угод, реінвест, нові індикатори, вихід за сигналом; ліміти ризику з реінвестом | `runner` v21 (Supabase 23), `tg-card` (Supabase 3), `exchange` v8 |
 | 2026-11-25 v22 | `242fb93` (PR #82) | «Докупити зараз», статус «Помилка» з перезапуском угоди; міграція `bot_commands_add_resync` | `runner` v22 (Supabase 24), `tg-card` (Supabase 3), `exchange` v8 |
 | 2026-11-25 v23 | `e48ec7c` (PR #84–#87) | Картка бота (статус, віконце угоди), новий Авто-майстер, нейтральний бот; міграція `bots_side_neutral` | `runner` v23 (Supabase 26), `ai-assistant` (оновлено), `exchange` v8 |
-| 2026-11-26 v24 | `a077dca` (PR #89, #90) | Авто-майстер «Лише за денним трендом»; індикатори з Veles і TradingView, фільтри ADX і ATR | `runner` v24 (Supabase 28), `ai-assistant` (оновлено), `exchange` v8 |
+| 2026-11-26 v24 | `a077dca` (PR #89, #90) | Авто-майстер «Лише за денним трендом»; додаткові індикатори (TradingView та інші), фільтри ADX і ATR | `runner` v24 (Supabase 28), `ai-assistant` (оновлено), `exchange` v8 |
 | 2026-11-26 v25 | `27c7a8f` (PR #92) | Закриття в беззбиток: останні N ордерів при поверненні до беззбитку, повторне виставлення рівнів на Bybit | `runner` v25 (Supabase 29), `ai-assistant` (Supabase 8), `exchange` v8 |
 | 2026-11-26 v26 | `69a253a` (PR #94) | Сітка вручну (відступи й обсяги), умови докупівлі за індикаторами, сигнал ROC | `runner` v26 (Supabase 30), `ai-assistant` (Supabase 9), `exchange` v8 |
 | 2026-11-26 v27 | `602f2e7` (PR #96) | Таймфрейми 5 і 15 хв для ботів і умов докупівлі | `runner` v27 (Supabase 31), `ai-assistant` (Supabase 10), `exchange` v8 |
@@ -32,7 +32,7 @@
 | 2026-11-30 v30 | `44f5176` (PR #101) | Кілька тейків, зупинка бота після стопу | `runner` v30 (Supabase 34), `ai-assistant` (Supabase 13), `exchange` v8 |
 | 2026-11-30 v31 | `7bce409` (PR #102) | Перехресна маржа в моделі; таймфрейм за замовчуванням знову 1 год | `runner` v31 (Supabase 35), `ai-assistant` (Supabase 14), `exchange` v8 |
 | 2026-11-30 v32 | `482e419` (PR #103) | Авто-майстер з кількістю гнучких фільтрів, «Розрахувати пороги» | `runner` v32 (Supabase 36), `ai-assistant` (Supabase 15), `exchange` v8 |
-| 2026-11-30 v33 | `77e3736` (PR #104) | Звіт бектесту як у Veles, «Поділитися» з новими налаштуваннями (лише інтерфейс) | `runner` v32, `exchange` v8 |
+| 2026-11-30 v33 | `77e3736` (PR #104) | Звіт бектесту, «Поділитися» з новими налаштуваннями (лише інтерфейс) | `runner` v32, `exchange` v8 |
 | 2026-11-30 v34 | `dc48d90` (PR #105) | Фільтри списку ботів, налаштування в картці, статистика за період (лише інтерфейс) | `runner` v32, `exchange` v8 |
 
 Старі гілки ZORYA. Їхні файли скопійовано в `zorya/branches/`, а коміти GitHub зберігає в закритих PR, тож самі гілки можна видалити без втрати історії:
@@ -42,7 +42,7 @@
 | `develop` | `c2a9b75` | `zorya/branches/develop/` |
 | `feature/arbitrage-monitor` | `55e72f4` | PR #1 (`refs/pull/1/head`), `zorya/branches/arbitrage-monitor/` |
 | `feature/zorya-live-integration` | `6452477` | PR #2 (`refs/pull/2/head`), `zorya/branches/zorya-live-integration/` |
-| `feature/veles-trade-ui-redesign` | `b11feac` | PR #3 (`refs/pull/3/head`), `zorya/branches/veles-trade-ui-redesign/` |
+| старий PR #3 | `b11feac` | PR #3 (`refs/pull/3/head`), `zorya/branches/trade-ui-redesign/` |
 
 Гілка `develop` не має PR. Перед її видаленням варто створити тег на `c2a9b75` (GitHub → Releases або `git tag`), якщо потрібна повна історія, а не лише файли.
 

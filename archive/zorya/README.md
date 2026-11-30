@@ -54,4 +54,4 @@
 | `branches/develop/` | `develop` (`c2a9b75`) | `ROADMAP.md`, `CONTRIBUTING.md`, `README.md` — план розвитку й правила ZORYA |
 | `branches/arbitrage-monitor/` | `feature/arbitrage-monitor` (`55e72f4`, PR #1) | Окремий монітор спот-арбітражу Binance ↔ Bybit |
 | `branches/zorya-live-integration/` | `feature/zorya-live-integration` (`6452477`, PR #2) | ZORYA з LIVE-арбітражем ф'ючерсів і бектестами на реальних свічках |
-| `branches/veles-trade-ui-redesign/` | `feature/veles-trade-ui-redesign` (`b11feac`, PR #3) | Редизайн інтерфейсу ZORYA TRADE |
+| `branches/trade-ui-redesign/` | старий PR #3 (`b11feac`) | Редизайн інтерфейсу ZORYA TRADE |
