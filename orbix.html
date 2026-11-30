@@ -385,6 +385,17 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .rptw th button{background:none;border:0;color:var(--mu);font:600 11px Inter,sans-serif;cursor:pointer;padding:0}
 .rptw th[aria-sort] button{color:var(--ac)}
 .rpm{margin-top:8px;border:1px dashed var(--ln);border-radius:10px;background:none;color:var(--tx);padding:8px 12px;cursor:pointer}
+/* список ботів: фільтри; налаштування бота в картці; статистика за період */
+.blfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:8px 0 12px}
+.blf{display:flex;flex-direction:column;gap:3px;font-size:11px}.blf select{width:100%;min-width:0;margin:0}
+.bcfg{margin-top:6px;border-top:1px dashed var(--ln);padding-top:6px}.bcfg summary{cursor:pointer;color:var(--mu);font-size:12px}
+.cfgb{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:12px}.cfgb .tr{gap:10px}.cfgb .tr>span:last-child{text-align:right;overflow-wrap:anywhere}
+.cfgo{display:flex;flex-direction:column;gap:3px;padding:6px 0}.chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.chip{background:var(--pan2);border:1px solid var(--ln);border-radius:8px;padding:2px 7px;font-size:11px;overflow-wrap:anywhere}
+.spp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.spb{width:100%;height:140px}.spb rect.p{fill:var(--up)}.spb rect.n{fill:var(--dn)}.spb line{stroke:var(--ln)}.spb text{font:9px Inter,sans-serif;fill:var(--mu)}
+.spg{display:grid;grid-template-columns:minmax(100px,140px) 1fr;gap:12px;align-items:center}.spc{width:100%;height:auto}
+.spl{display:flex;flex-direction:column;gap:4px;font-size:12px}.spl i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
 </style>
 </head>
 <body>
@@ -419,7 +430,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 </section>
 
 <section id="v-bots" class="s" hidden>
-<div class="card"><h2>Мої боти</h2><input class="srch" id="bq" placeholder="Пошук за парою" autocomplete="off"><div id="bl2"></div><div class="row" style="margin-top:12px"><button class="b p" id="nb2">Новий бот</button><button class="b d" id="ks2">Аварійна зупинка всіх</button></div></div>
+<div class="card"><h2>Мої боти</h2><input class="srch" id="bq" placeholder="Пошук за парою або назвою" autocomplete="off"><div class="blfs" id="blfs"></div><div id="bl2"></div><div class="row" style="margin-top:12px"><button class="b p" id="nb2">Новий бот</button><button class="b d" id="ks2">Аварійна зупинка всіх</button></div></div>
 </section>
 
 <section id="v-mk" class="s" hidden>
@@ -449,6 +460,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <section id="v-jr" class="s" hidden><div class="card"><h2>Журнал угод</h2><div class="fl" id="jfl"></div><div class="sc" tabindex="0" role="region" aria-label="Таблиця, гортайте вбік"><table id="jt"></table></div></div></section>
 
 <section id="v-st" class="s" hidden>
+<div class="card"><h2>Статистика за період</h2><div id="sp"></div></div>
 <div class="k" id="sk"></div>
 <div class="card"><h2>Статистика ботів</h2><div class="sc" tabindex="0" role="region" aria-label="Таблиця, гортайте вбік"><table id="stt"></table></div></div>
 <div class="card"><h2>PnL за ботами</h2><div id="sb"></div></div>
@@ -1496,11 +1508,11 @@ return`<p class="mu" style="margin:0">Фандінг: ${p?`угода <b class="
 function bcard(x){const p=x.b.pos,v=bv(x),s=x.b.tr,w=s.filter(t=>t.pnl>0).length;
 const[sk,sl]=botSt(x),t1=p&&p.f&&p.f[0]?p.f[0].t:0;
 return`<div class="bc ${x.on?'on':'off'} s-${sk}" data-bot="${x.id}"><div class="bh"><div class="bhm"><b>${x.g.pair} <span class="mu">${dir(x.g,p)} ${x.g.lev}×</span></b><span class="mu">${x.ex} · ${tfl(x.g.tf)}${typeof srvTag==='function'?srvTag(x):''} · ${t1?'угода з '+tm(t1):'з '+tm(x.t0)}</span></div><span class="st">${sl}</span><button class="b sm bmore" data-a="m" data-id="${x.id}" aria-expanded="false" aria-label="Меню бота" title="Меню бота">⋯</button></div><div class="ac bmo" hidden><button class="b sm ${x.on?'':'p'}" data-a="t" data-id="${x.id}">${x.on?'Пауза':'Запустити'}</button><button class="b sm" data-a="g" data-id="${x.id}">Графік</button><button class="b sm" data-a="j" data-id="${x.id}">Угоди</button><button class="b sm" data-a="ed" data-id="${x.id}">Редагувати</button>${x.srv&&x.rid?`<button class="b sm" data-a="ai" data-id="${x.id}">Запитати AI</button>`:''}${CLOUD.u?`<button class="b sm tg" data-a="srv" data-id="${x.id}" aria-pressed="${!!x.srv}" title="Бот торгує на сервері, навіть коли застосунок закритий">${x.srv?'Сервер 24/7: увімк.':'Сервер 24/7'}</button>`:''}${x.g.fut&&CLOUD.u&&TN.c?`<button class="b sm tg" data-a="tn" data-id="${x.id}" aria-pressed="${!!x.tn}" title="Дублювати угоди бота ордерами на демо-рахунку біржі (Bybit Demo або Binance Testnet)">${x.tn?'Тестнет: увімк.':'Тестнет'}</button>`:''}${typeof srvCmdBtns==='function'?srvCmdBtns(x):''}${vwSel(x)}<button class="b sm" data-a="c" data-id="${x.id}">Клонувати</button><button class="b sm d" data-a="x" data-id="${x.id}">Видалити бота</button></div>${!p?`<p class="mu bwait">${sk==='wait'?'Чекає на сигнал · перевірка після закриття свічки '+tfl(x.g.tf):sk==='stop'&&x.on?(x.srvSa?'Пауза до кінця угоди: нових угод бот не відкриває':'Ліміт угод вичерпано: нових угод бот не відкриває'):sk==='stop'?'На паузі':''}</p>`:`<div class="dv" data-dv="${x.id}">${dealView(x)}</div>`}${x.trunc?'<p class="mu" style="margin:0">Історії бракує, щоб відтворити бота з самого запуску: показано з найранішої доступної свічки.</p>':''}
-${srvLine(x)}${p&&p.ta&&+x.g.trail>0&&p.peak>0?`<p class="mu" style="margin:0">Тейк-профіт досягнуто — працює трейлінг: угода закриється, коли ціна відкотиться на ${n2(x.g.trail*100,2).replace(/,?0+$/,'')} % від ${dOf(x.g,p)>0?'максимуму':'мінімуму'} ${n2(p.peak,p.peak<1?5:2)} (≈ ${n2(p.peak*(1-dOf(x.g,p)*x.g.trail),p.peak<1?5:2)}).</p>${trHint(x,p)}`:''}${typeof errLine==='function'?errLine(x):''}${x.g.maxd>0?`<p class="mu" style="margin:0">Угод: ${x.b.nd||0} з ${x.g.maxd}${(x.b.nd||0)>=x.g.maxd&&!p?' — ліміт досягнуто, нових угод бот не відкриватиме':(x.b.nd||0)>=x.g.maxd?' — ліміт досягнуто, поточна угода буде остання':''}</p>`:''}${x.tn?((ex,r)=>r&&(r.worst>=.1||r.zero)?`<p class="rndw" style="margin:0">${rndText(r,ex,1)}</p>`:'')(x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit',rndInfo(x.g,x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit')):''}<div class="bm"><div>PnL з відкритою<b class="${cls(v)}">${f(v)}</b></div><div>Угод / win<b>${s.length} / ${s.length?Math.round(w/s.length*100):0}%</b></div><div>Позиція<b>${p?p.n+' з '+x.g.orders+' орд.':'немає'}</b></div><div>Просадка<b class="${cls(x.dd)}">${f(x.dd,0)}</b></div>${fdCell(x,p)}</div>
+${typeof cfgHtml==='function'?cfgHtml(x):''}${srvLine(x)}${p&&p.ta&&+x.g.trail>0&&p.peak>0?`<p class="mu" style="margin:0">Тейк-профіт досягнуто — працює трейлінг: угода закриється, коли ціна відкотиться на ${n2(x.g.trail*100,2).replace(/,?0+$/,'')} % від ${dOf(x.g,p)>0?'максимуму':'мінімуму'} ${n2(p.peak,p.peak<1?5:2)} (≈ ${n2(p.peak*(1-dOf(x.g,p)*x.g.trail),p.peak<1?5:2)}).</p>${trHint(x,p)}`:''}${typeof errLine==='function'?errLine(x):''}${x.g.maxd>0?`<p class="mu" style="margin:0">Угод: ${x.b.nd||0} з ${x.g.maxd}${(x.b.nd||0)>=x.g.maxd&&!p?' — ліміт досягнуто, нових угод бот не відкриватиме':(x.b.nd||0)>=x.g.maxd?' — ліміт досягнуто, поточна угода буде остання':''}</p>`:''}${x.tn?((ex,r)=>r&&(r.worst>=.1||r.zero)?`<p class="rndw" style="margin:0">${rndText(r,ex,1)}</p>`:'')(x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit',rndInfo(x.g,x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit')):''}<div class="bm"><div>PnL з відкритою<b class="${cls(v)}">${f(v)}</b></div><div>Угод / win<b>${s.length} / ${s.length?Math.round(w/s.length*100):0}%</b></div><div>Позиція<b>${p?p.n+' з '+x.g.orders+' орд.':'немає'}</b></div><div>Просадка<b class="${cls(x.dd)}">${f(x.dd,0)}</b></div>${fdCell(x,p)}</div>
 <div class="gr" id="gr${x.id}" hidden></div><div class="gr" id="jr${x.id}" hidden></div></div>`}
 const BGR=[['err','Потребують уваги'],['deal','В угоді'],['wait','Очікують сигнал'],['stop','Зупинено']];
-function lstTo(el,list){if(!el)return;const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Авто-майстром або створіть свого.</p>'}
-function lst(){lstTo($('#bl'),bots);const q=($('#bq')&&$('#bq').value||'').trim().toUpperCase();lstTo($('#bl2'),q?bots.filter(x=>x.g.pair.includes(q)):bots);upd()}
+function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Авто-майстром або створіть свого.</p>'}
+function lst(){lstTo($('#bl'),bots);lstTo($('#bl2'),typeof blFilter==='function'?blFilter(bots):bots,!!(typeof BLF!=='undefined'&&BLF&&BLF.so));upd()}
 const jrn=x=>x.b.tr.length?x.b.tr.slice(-10).reverse().map(t=>`<div class="tr"><span>${tm(t.ts)}, ордерів ${t.n}${t.man?', вручну':t.cx?', скасовано':t.xs?', сигнал':t.liq?', ліквідація':t.sl?', SL':''}</span><span class="mono ${cls(t.pnl)}">${f(t.pnl)}</span></div>`).join(''):'<p class="mu">Угод ще немає.</p>';
 function upd(){let pnl=0,all=[];
 let re=0;bots.forEach(x=>{const v=bv(x);pnl+=v;all.push(...x.b.tr);const c=$$(`[data-bot="${x.id}"]`);let dvh=null;for(const el of c){
@@ -2019,6 +2031,40 @@ $('#topr').onclick=()=>topJob(1);
 const hasSess=()=>{try{return!!localStorage.getItem('sb-krmnaypaitruhqgaxkfw-auth-token')}catch(e){return false}};
 function seed(){if(ld('zseed',0)||bots.length||!TOP.list.length||CLOUD.u||CLOUD.pend||hasSess())return;TOP.list.slice(0,3).forEach(x=>{mk(x.g,x.ex).demo=1});sv('zseed',1);sbots();lst()}
 
+/* ---------- список ботів (фільтри, сортування, розгорнуті налаштування) і статистика за період (як у Veles) ---------- */
+/* налаштування бота коротко: біржа й маржа, вхід, сітка (кожен ордер: відступ від входу, обсяг, умови), вихід */
+function cfgHtml(x){const g={...DEF,...x.g},L=[],pc=v=>n2(v*100,2).replace(/,?0+$/,'')+' %',row=(k,v)=>`<div class="tr"><span class="mu">${k}</span><span>${v}</span></div>`;
+L.push(row('Біржа · ринок',`${esc(x.ex||'')} · ${g.fut?'ф’ючерси':'спот'}${g.fut?` · ${g.lev}× · ${g.mg==='c'?'перехресна':'ізольована'} маржа`:''}`));
+L.push(row('Сума на бота',n2(g.base*ladder(g),2)+' USDT'));
+L.push(row('Вхід',g.flx&&csOn(g.fe)?'гнучкі: '+esc(csName(g.fe))+(g.fe.length>1?` (+${g.fe.length-1} груп «або»)`:''):esc(g.sg.map(k=>SGN[k]).join(', '))+` · мін. ${g.k}`));
+let lvl=1,o='';const sv=Array.from({length:g.orders},(_,k)=>volAt(g,k)),ss=sv.reduce((a,b)=>a+b,0);
+for(let k=0;k<g.orders;k++){if(k)lvl*=1-stepAt(g,k);const C=ocOf(g,k);o+=`<div class="tr"><span>Ордер ${k+1}: ${k?'−'+pc(1-lvl):'вхід'}</span><span>${n2(sv[k]/ss*100,1)} %</span></div>${C?`<div class="chips">${csIsNew(C)?`<span class="chip">${esc(csName(C))}</span>`:C.map(c=>`<span class="chip">${esc((OCI[c.i]||[c.i])[0])} ${c.op} ${c.v}</span>`).join('')}</div>`:''}`}
+L.push(`<div class="cfgo"><b>Сітка</b>${o}</div>`);
+L.push(row('Тейк',tpsOn(g)?g.tps.map(([p,s])=>`${pc(p)} → ${pc(s)}`).join(' · '):pc(g.tp)+(g.trail>0?` + трейлінг ${pc(g.trail)}`:'')+(g.s1>0?` · Multi-TP`:'')));
+if(g.flx&&csOn(g.fx))L.push(row('Тейк за сигналом',esc(csName(g.fx))+` (мін. ${pc(g.xmin||0)})`));
+L.push(row('Стоп',pc(g.sl)+(csOn(g.fsl)?' · за сигналом: '+esc(csName(g.fsl)):'')+(g.sls?' · зупиняє бота':'')));
+return`<details class="bcfg"><summary>Налаштування бота</summary><div class="cfgb">${L.join('')}</div></details>`}
+/* фільтри списку «Мої боти» */
+var BLF={st:'',ex:'',d:'',so:''}; // var: список може малюватись до виконання цього модуля
+function blFilter(list){if(!BLF)return list;const q=($('#bq')&&$('#bq').value||'').trim().toUpperCase();let L=list.filter(x=>(!q||x.g.pair.includes(q)||(x.name||'').toUpperCase().includes(q))&&(!BLF.st||botSt(x)[0]===BLF.st)&&
+(!BLF.ex||(BLF.ex==='srv'?!!x.srv:BLF.ex==='loc'?!x.srv:String(x.ex).toLowerCase().includes(BLF.ex)))&&(BLF.d===''||String(+x.g.d)===BLF.d));
+if(BLF.so==='pnl')L=[...L].sort((a,b)=>bv(b)-bv(a));else if(BLF.so==='new')L=[...L].sort((a,b)=>(b.t0||0)-(a.t0||0));else if(BLF.so==='pair')L=[...L].sort((a,b)=>a.g.pair.localeCompare(b.g.pair));return L}
+function blfHtml(){const s=(k,t,o)=>`<label class="blf"><span class="mu">${t}</span><select data-f="${k}">${o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label>`;
+return s('st','Статус',[['','Усі'],['deal','В угоді'],['wait','Очікує сигнал'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
+s('d','Напрям',[['','Усі'],['1','Long'],['-1','Short'],['0','Нейтральний']])+s('so','Сортувати',[['','За статусом'],['pnl','За PnL'],['new','Нові спершу'],['pair','За парою']])}
+/* статистика за період: закриті угоди всіх ботів — стовпчики по днях і частка прибутку кожного бота */
+var SPER=[['1','24 год'],['7','7 днів'],['30','Місяць'],['90','3 міс.'],['180','6 міс.'],['365','Рік'],['0','Усе']];var SPD='30';
+function staPeriod(){const el=$('#sp');if(!el)return;const now=Date.now(),from=+SPD?now-SPD*864e5:0,T=[];
+for(const x of bots)for(const t of x.b.tr)if(t.ts>=from&&!t.cx)T.push({x,t});const n=T.length,pnl=T.reduce((a,r)=>a+r.t.pnl,0),w=T.filter(r=>r.t.pnl>0).length;
+const days={};for(const r of T){const d=new Date(r.t.ts).toISOString().slice(0,10);days[d]=(days[d]||0)+r.t.pnl}
+const D=Object.keys(days).sort(),mx=Math.max(1e-9,...D.map(d=>Math.abs(days[d]))),BW=D.length?Math.max(3,Math.min(18,300/D.length)):10,H=90;
+const bars=D.length?`<svg class="spb" viewBox="0 0 ${D.length*(BW+2)+2} ${H+14}" preserveAspectRatio="none" role="img" aria-label="PnL по днях">${D.map((d,i)=>{const v=days[d],h=Math.abs(v)/mx*(H/2-2);return`<rect class="${v<0?'n':'p'}" x="${2+i*(BW+2)}" y="${v<0?H/2:H/2-h}" width="${BW}" height="${Math.max(1,h)}" rx="2"><title>${d}: ${f(v)}</title></rect>`}).join('')}<line x1="0" x2="${D.length*(BW+2)+2}" y1="${H/2}" y2="${H/2}"></line><text x="2" y="${H+12}">${D[0].slice(5).split('-').reverse().join('.')}</text><text x="${D.length*(BW+2)}" y="${H+12}" text-anchor="end">${D[D.length-1].slice(5).split('-').reverse().join('.')}</text></svg>`:'<p class="mu">За цей період закритих угод немає.</p>';
+const by=new Map;for(const r of T)by.set(r.x,(by.get(r.x)||0)+r.t.pnl);const P=[...by].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),ps=P.reduce((a,b)=>a+b[1],0),COL=['var(--ac)','var(--up)','var(--ac2)','#f5a524','#a78bfa','#f472b6','#60a5fa'];
+let a0=0;const pie=P.length?`<svg class="spc" viewBox="0 0 100 100" role="img" aria-label="Частка прибутку ботів">${P.map(([x,v],i)=>{const a1=a0+v/ps*2*Math.PI,lg=a1-a0>Math.PI?1:0,p=(a)=>`${(50+42*Math.sin(a)).toFixed(2)} ${(50-42*Math.cos(a)).toFixed(2)}`;const d=P.length===1?'M50 8 A42 42 0 1 1 49.99 8 Z':`M50 50 L${p(a0)} A42 42 0 ${lg} 1 ${p(a1)} Z`;a0=a1;return`<path d="${d}" fill="${COL[i%COL.length]}"><title>${esc(ttl(x))}: ${f(v)}</title></path>`}).join('')}</svg><div class="spl">${P.map(([x,v],i)=>`<div class="tr"><span><i style="background:${COL[i%COL.length]}"></i>${esc(x.g.pair)} ${!x.g.d?'N':x.g.d<0?'S':'L'}</span><span class="mono up">${f(v)}</span></div>`).join('')}</div>`:'';
+el.innerHTML=`<div class="spp" role="group" aria-label="Період">${SPER.map(([v,t])=>`<button type="button" class="b sm${v===SPD?' p':''}" data-sp="${v}" aria-pressed="${v===SPD}">${t}</button>`).join('')}</div>
+<div class="k">${K('Закрито угод',n)}${K('Прибуток, USDT',f(pnl),cls(pnl))}${K('Win rate',(n?w/n*100:0).toFixed(0)+'%')}${K('Ботів з угодами',by.size)}</div><h3>PnL по днях</h3>${bars}${P.length?`<h3>Прибуток за ботами</h3><div class="spg">${pie}</div>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;SPD=b.dataset.sp;staPeriod()});
+{const bl=$('#blfs');if(bl){bl.innerHTML=blfHtml();bl.addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;BLF[k]=e.target.value;lst()})}}
 /* ---------- ринок ---------- */
 let MKP='BTC/USDT';
 let MKM=ld('zmkm','F');
@@ -2064,7 +2110,7 @@ $('#pfb').onclick=()=>{const o=$('#pft2');o.textContent='Рахую…';needAll(
 o.innerHTML=KV('100 бектестів, 1 рік',Math.round(a)+' мс')+KV('Автомайстер, 1 рік, усі таймфрейми',Math.round(b)+' мс')+KV('Пар у пам’яті',Object.keys(D).length+' з '+PK.length)+KV('Активних ботів',bots.filter(x=>x.on).length)+KV('Джерело даних',MD.mode==='live'?MD.src+(MD.fut?' + '+MD.fsrc:''):'демо')},30)).catch(e=>o.textContent='Помилка: '+e.message)};
 
 /* ---------- статистика ---------- */
-function sta(){const R=bots.map(x=>{const t=x.b.tr,w=t.filter(a=>a.pnl>0).length,gp=t.filter(a=>a.pnl>0).reduce((a,b)=>a+b.pnl,0),gl=-t.filter(a=>a.pnl<=0).reduce((a,b)=>a+b.pnl,0);return{x,n:t.length,wr:t.length?w/t.length*100:0,v:bv(x),pf:gl?gp/gl:gp?Infinity:0,dd:x.dd,fd:fdBot(x)}});
+function sta(){staPeriod();const R=bots.map(x=>{const t=x.b.tr,w=t.filter(a=>a.pnl>0).length,gp=t.filter(a=>a.pnl>0).reduce((a,b)=>a+b.pnl,0),gl=-t.filter(a=>a.pnl<=0).reduce((a,b)=>a+b.pnl,0);return{x,n:t.length,wr:t.length?w/t.length*100:0,v:bv(x),pf:gl?gp/gl:gp?Infinity:0,dd:x.dd,fd:fdBot(x)}});
 const T={n:R.reduce((a,r)=>a+r.n,0),w:R.reduce((a,r)=>a+r.wr*r.n/100,0),v:R.reduce((a,r)=>a+r.v,0),dca:bots.reduce((a,x)=>a+(x.b.pos?x.b.pos.n:0),0),dd:Math.min(0,...R.map(r=>r.dd)),fd:R.reduce((a,r)=>a+r.fd,0),fut:bots.some(x=>x.g.fut)};
 $('#sk').innerHTML=K('Угод',T.n)+K('Win rate',(T.n?T.w/T.n*100:0).toFixed(0)+'%')+K('PnL з відкритими, USDT',f(T.v),cls(T.v))+K('Боти працюють',bots.filter(x=>x.on).length+' з '+bots.length)+K('Відкриті DCA-ордери',T.dca)+K('Макс. просадка',f(T.dd,0),cls(T.dd))+(T.fut?K('Фандінг, USDT',f(T.fd),cls(T.fd)):'');
 $('#stt').innerHTML='<tr><th>Бот</th><th>Угод</th><th>Win</th><th>PnL</th><th>PF</th><th>Просадка</th><th>Фандінг</th></tr>'+R.map(r=>`<tr><td>${ttl(r.x)}<div class="mu">${r.x.ex}</div></td><td>${r.n}</td><td>${r.wr.toFixed(0)}%</td><td class="mono ${cls(r.v)}">${f(r.v)}</td><td>${r.n?(isFinite(r.pf)?r.pf.toFixed(2):'∞'):'—'}</td><td class="mono ${cls(r.dd)}">${f(r.dd)}</td><td class="mono ${r.x.g.fut?cls(r.fd):''}">${r.x.g.fut?f(r.fd):'—'}</td></tr>`).join('');
