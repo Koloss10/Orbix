@@ -363,3 +363,6 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .tpm{display:flex;flex-direction:column;gap:8px}
 #ftpt .gtr{grid-template-columns:28px 1fr 1fr 34px}
 #fg:not([data-mg="c"]) label:has(#fcb){display:none}
+.fcalc{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#fcalc{border:1px solid var(--ac);border-radius:10px;background:none;color:var(--ac);padding:9px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:40px}
+#fcalc:disabled{opacity:.5}#fcalcm{font-size:12px}

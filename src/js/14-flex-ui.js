@@ -44,3 +44,9 @@ function flxMode(){const f=$('#fg');if(!f)return;f.dataset.flx=$('#fflx').value;
 function flxFill(g){$('#fmg').value=g.mg==='c'?'c':'i';$('#fflx').value=g.flx?1:0;csDraw($('#cs-fe'),g.fe);csDraw($('#cs-fes'),g.fes);csDraw($('#cs-fx'),g.fx);csDraw($('#cs-fsl'),g.fsl);flxMode()}
 ['#cs-fe','#cs-fes','#cs-fx','#cs-fsl'].forEach(s=>{const e=$(s);csDraw(e,[]);csWire(e,()=>pv())});
 $('#fflx').addEventListener('change',flxMode);$('#fmg').addEventListener('change',flxMode);$('#fdr').addEventListener('change',flxMode);flxMode();
+/* «Розрахувати пороги»: підбір на історії (рушій flexTune), результат — у форму; показує прибуток на відборі до і після */
+$('#fcalc').addEventListener('click',e=>{e.preventDefault();const c=cfg(),m=$('#fcalcm');if(!csOn(c.g.fe)){m.textContent='Спершу додайте фільтри входу.';return}
+m.textContent='Рахую… (кілька секунд)';$('#fcalc').disabled=true;setTimeout(()=>{try{const r=flexTune({...c.g},c.per,60,Date.now()%1e4);
+if(!r){m.textContent='Замало даних для розрахунку: збільште період бектесту.';return}const f=q=>q?`${q.v.pnl>=0?'+':''}${n2(q.v.pnl,2)} USDT на відборі (угод: ${q.v.n})`:'угод замало';
+if(r.after&&r.after!==r.before){fill(r.g);pv();m.textContent=`Готово: ${f(r.before)} → ${f(r.after)}. Перевірте бектестом — останні 30 % періоду в розрахунку не брали участі.`}
+else m.textContent=`Кращих порогів не знайдено (${f(r.before)}).`}catch(x){m.textContent='Не вдалося розрахувати: '+x.message}finally{$('#fcalc').disabled=false}},30)});
