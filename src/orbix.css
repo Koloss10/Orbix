@@ -389,3 +389,4 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .spb{width:100%;height:140px}.spb rect.p{fill:var(--up)}.spb rect.n{fill:var(--dn)}.spb line{stroke:var(--ln)}.spb text{font:9px Inter,sans-serif;fill:var(--mu)}
 .spg{display:grid;grid-template-columns:minmax(100px,140px) 1fr;gap:12px;align-items:center}.spc{width:100%;height:auto}
 .spl{display:flex;flex-direction:column;gap:4px;font-size:12px}.spl i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.pbar{height:6px;border-radius:99px;background:var(--pan2);border:1px solid var(--ln);overflow:hidden;margin-top:8px}.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .2s}
