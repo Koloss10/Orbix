@@ -261,7 +261,7 @@ const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
 function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:[1,2,3].filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0;
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
 /* гнучкі набори (c.nf — кількість фільтрів; −1 — від 2 до 6): випадкові комбінації шаблонів FT замість готових стратегій */
-const SETS=nf?Array.from({length:24},()=>{const n=nf>0?nf:2+(R()*5|0);return['',null,1,null,flexPick(R,n,tf)]}):STR;
+const SETS=nf?Array.from({length:36},()=>{const n=nf>0?nf:2+(R()*5|0);return['',null,1,null,flexPick(R,n,tf)]}):STR;
 for(const [name0,sg0,kk,fx,FL] of SETS)for(const d of amDirs(c)){const fe=FL?(d<0?csMirror(FL):FL):null,name=FL?'Гнучкі: '+csName(fe):name0,sg=FL?['rsi']:sg0;
 const g0=normG({...DEF,pair:c.pair,ex:c.ex,sg,k:kk,d,tf,rm:pick(R,[30,35,40]),fut:c.fut,rv:c.rv||0,name,...(fx||{}),...(FL?{flx:1,fe}:{})}),o={c,A,cs,off,t1,tr,k,e:entry(A,g0).slice(-k)};let best=null;
 for(let j=0;j<8;j++){const g={...g0,orders:3+(R()*6|0),mult:pick(R,AMG.mult),lev:pick(R,LV),step:pick(R,AMG.step.slice(1,6)),smul:pick(R,AMG.smul),tp:pick(R,AMG.tp.slice(1,5)),sl:pick(R,AMG.sl.slice(1,5)),trail:pick(R,AMG.trail)};g.base=amBase(c,g);if(!g.base)continue;const gx=amStopFix(c,g);
