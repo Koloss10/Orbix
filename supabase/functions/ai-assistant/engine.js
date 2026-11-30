@@ -132,7 +132,7 @@ function psar(A,st=.02,mx=.2){const o=[1];if(!A.length)return[];let up=true,sar=
 for(let i=1;i<A.length;i++){const x=A[i],p=A[i-1];sar=sar+af*(ep-sar);if(up){sar=Math.min(sar,p.l,i>1?A[i-2].l:p.l);if(x.l<sar){up=false;sar=ep;ep=x.l;af=st}else if(x.h>ep){ep=x.h;af=Math.min(mx,af+st)}}
 else{sar=Math.max(sar,p.h,i>1?A[i-2].h:p.h);if(x.h>sar){up=true;sar=ep;ep=x.h;af=st}else if(x.l<ep){ep=x.l;af=Math.min(mx,af+st)}}o.push(up?1:-1)}return o}
 function macdH(c){const f=ema(c,12),s=ema(c,26),m=f.map((x,i)=>x-s[i]),g=ema(m,9);return m.map((x,i)=>x-g[i])}
-/* ---------- індикатори з Veles і TradingView (усі лише за закритими свічками ≤ i, без зазирання вперед) ---------- */
+/* ---------- додаткові індикатори (TradingView та інші) (усі лише за закритими свічками ≤ i, без зазирання вперед) ---------- */
 const smaA=(a,n)=>{const o=[];let s=0;for(let i=0;i<a.length;i++){s+=a[i];if(i>=n)s-=a[i-n];o.push(i>=n-1?s/n:a[i])}return o};
 const hhv=(A,i,n,k='h')=>{let m=-1/0;for(let j=Math.max(0,i-n+1);j<=i;j++)m=Math.max(m,A[j][k]);return m};
 const llv=(A,i,n,k='l')=>{let m=1/0;for(let j=Math.max(0,i-n+1);j<=i;j++)m=Math.min(m,A[j][k]);return m};
@@ -242,7 +242,7 @@ let key=null,full=false,ema=null,cnt=0,last=null;
 for(let i=0;i<n;i++){const t=A[i].t,k=Math.floor((t-off)/W);if(k!==key){key=k;full=t===k*W+off}
 if(full&&t+Wb===(k+1)*W+off){const c=A[i].c;cnt++;ema=cnt===1?c:ema+(c-ema)*a;last=c;full=false}
 o[i]=cnt>=p&&(d>0?last>=ema-1e-12:last<=ema+1e-12)}return o}
-/* ---------- сітка вручну й умови докупівлі (як у Veles) ----------
+/* ---------- сітка вручну й умови докупівлі ----------
    g.gs — відступи кожної докупівлі від попереднього ордера (частки; довжина orders−1), g.gv — обсяги ордерів (пропорції;
    довжина orders, перший ордер = base). Порожні — крок step·smul^k і мартингейл mult^k.
    g.oc[k] — умови для ордера k+1 (k ≥ 1): [{i, tf, op, v}] — індикатор i на таймфреймі tf (год, не менше таймфрейму бота;
@@ -254,7 +254,7 @@ const volAt=(g,k)=>Array.isArray(g.gv)&&g.gv.length&&+g.gv[0]>0?(+g.gv[Math.min(
 const ocOf=(g,k)=>Array.isArray(g.oc)&&Array.isArray(g.oc[k])&&g.oc[k].length?g.oc[k]:null;
 /* докупівлі ринковими із сервера (без лімітної драбини на біржі): умови ордерів або підтяжка сітки */
 const mktDca=g=>ocOn(g)||+g.pu>0;
-/* кілька тейків (як «Свій» тейк у Veles): g.tps = [[прибуток від середньої, частка початкової позиції], …], частки разом 1 */
+/* кілька тейків: g.tps = [[прибуток від середньої, частка початкової позиції], …], частки разом 1 */
 /* ціна ліквідації. Ізольована маржа ('i'): маржа угоди = вартість / плече. Перехресна ('c'): угоду тримає весь баланс рахунку
    (g.cb; 0 — сума бота з реінвестом) разом із прибутком бота (cum) і поточними комісіями (real); підтримувальна маржа 0,5 %.
    0 — ліквідації немає (спот, плече 1 при ізольованій, або балансу вистачає до нуля ціни). */
@@ -435,7 +435,7 @@ return{g,sf,st,sx,M,dep,reserve,need,fund:PAIRS[g.pair].f}}
 
 
 
-/* ---------- гнучкі індикатори (як «Гнучкі індикатори» у Veles) ----------
+/* ---------- гнучкі індикатори ----------
    Набір умов (CS) — масив груп; група — масив фільтрів. Набір виконано, якщо виконана БУДЬ-ЯКА група (АБО);
    група виконана, якщо виконані ВСІ її фільтри (І).
    Фільтр: {a, op, b}. Операнд: {t:'f', i, tf, p:[…]} — індикатор (FI) на таймфреймі tf (год; 0 — таймфрейм бота),

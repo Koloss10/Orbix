@@ -1,4 +1,4 @@
-// Функції, перенесені з порівняння з Veles (docs/veles-comparison.md): зупинка після N угод, реінвест,
+// Додаткові функції ботів (docs/feature-plan.md): зупинка після N угод, реінвест,
 // нові індикатори входу. Очікувані значення пораховано вручну за формулами в коментарях.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');

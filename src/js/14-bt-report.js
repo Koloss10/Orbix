@@ -1,4 +1,4 @@
-/* ---------- звіт бектесту, як у Veles: розподіл виконаних ордерів, вінрейт, тіні свічок, резерв на серію збитків,
+/* ---------- звіт бектесту: розподіл виконаних ордерів, вінрейт, тіні свічок, резерв на серію збитків,
    таблиця угод із сортуванням (PnL, MAE / MFE угоди, ордери, тривалість, причина закриття) ---------- */
 function btRows(R,c){const g=c.g,tf=g.tf||1,k0=dk(g),A=aggC(hist(k0),tf),k=Math.min(A.length,Math.floor(c.per/tf)),C=A.slice(-k),eq=R.eq||[],W=tfMs(tf),ix=new Map(C.map((x,i)=>[x.t,i]));
 return R.b.tr.map((t,j)=>{const t0=t.f&&t.f[0]?t.f[0].t:t.ts,a=ix.get(t0),b=ix.get(t.ts);let mae=Math.min(0,t.pnl),mfe=Math.max(0,t.pnl);

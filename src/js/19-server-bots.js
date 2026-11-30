@@ -22,7 +22,7 @@ const e=await SB.from('bot_events').select('id,bot_id,level,message,created_at')
 if(!e.error){let add=0;for(const r of (e.data||[]).slice().reverse()){if(SRV.seen.has(r.id))continue;SRV.seen.add(r.id);FEED.unshift({t:new Date(r.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),m:'☁ '+r.message});add++}
 if(add){FEED=FEED.slice(0,60);sv('zfeed',FEED);feedR()}}
 lst();upd();if(CUR==='mon')monR()}catch(er){}finally{SRV.busy=0}}
-/* статус «Помилка» (як у Veles): свіжа помилка біржі (state.xe, до години) або тривожна розбіжність з біржею (fl.mis.on);
+/* статус «Помилка»: свіжа помилка біржі (state.xe, до години) або тривожна розбіжність з біржею (fl.mis.on);
    кнопка «Перезапустити угоду» — команда resync (runner/commands.js) */
 const ERR_TTL=36e5;
 const srvErr=x=>{if(!x.srv||!x.on||!x.srvSt)return null;const e=x.srvXe;if(e&&e.m&&Date.now()-e.at<ERR_TTL)return{t:'Помилка біржі: '+e.m,at:e.at,xe:1};

@@ -7,7 +7,7 @@ const FGR=[['main','Основне',1],['sig','Сигнали входу'],['dca
 FGI={fb:'main',flv:'main',frp:'sig',frs:'sig',fbn:'sig',fbk:'sig',fcn:'sig',fcv:'sig',fk:'sig',fo:'dca',fs:'dca',fx:'dca',fm:'dca',flive:'dca',ft:'ex',fs1:'ex',ft2:'ex',fr:'ex',fl:'ex',fc:'ex',fmd:'main',fbz:'dca',fpu:'dca',fcb:'main',frv:'main',fxm:'ex',ffm:'flt'},
 fin=([i,l,k,m])=>`<label>${l}<input id="${i}" type="number" inputmode="decimal" step="any" value="${k==='base'?+(DEF.base*ladder(DEF)).toFixed(2):+(DEF[k]*m).toFixed(4)}"></label>`,fgn=g=>NUM.filter(n=>(FGI[n[0]]||'flt')===g).map(fin).join(''),
 FGH={main:()=>sel('fe','Біржа',[])+sel('fp','Пара',PK.map(k=>[k,k]))+sel('fmk','Ринок',[[1,'Futures'],[0,'Spot']])+sel('fdr','Напрямок',[[1,'Long'],[-1,'Short'],[0,'Нейтральний (Long або Short за сигналом)']])+sel('ftf','Таймфрейм свічок',TFS,1)+sel('fmg','Тип маржі (ф\'ючерси)',[['i','Ізольована'],['c','Перехресна']],'i')+fgn('main'),
-sig:()=>sel('fflx','Режим індикаторів',[[0,'Прості індикатори'],[1,'Гнучкі індикатори (як у Veles)']],0)+'<div class="smp"><label class="fw">Готова стратегія<select id="fst"></select></label><div class="sgr fw" id="fsg"></div>'+fgn('sig')+'</div>'+
+sig:()=>sel('fflx','Режим індикаторів',[[0,'Прості індикатори'],[1,'Гнучкі індикатори']],0)+'<div class="smp"><label class="fw">Готова стратегія<select id="fst"></select></label><div class="sgr fw" id="fsg"></div>'+fgn('sig')+'</div>'+
 '<div class="flx fw csb"><b>Умови входу</b><span class="mu"> — угода відкривається, коли виконана хоча б одна група (усі її фільтри разом).</span><div class="cs" id="cs-fe"></div><div class="fcalc"><button type="button" class="ghost" id="fcalc">Розрахувати пороги</button><span class="mu" id="fcalcm">Підбере пороги й періоди вибраних фільтрів на історії пари (індикатори лишаються ваші).</span></div><div class="nsh"><b>Умови входу в Short</b><span class="mu"> — для нейтрального бота; порожньо — дзеркально до умов Long.</span><div class="cs" id="cs-fes"></div></div></div>',
 dca:()=>fgn('dca')+gridHtml(),ex:()=>tpHtml()+sel('fbe','SL у беззбиток після TP1',[[0,'Ні'],[1,'На нулі'],[2,'На ціні TP1']])+'<div class="smp">'+sel('fxs','Вихід за сигналом: індикатор',[['','Немає'],...Object.entries(SGN)])+'</div>'+fgn('ex')+
 '<div class="flx fw csb"><b>Тейк за сигналом</b><span class="mu"> — закриває угоду, коли набір виконано і прибуток не менший за «Вихід за сигналом: мін. прибуток».</span><div class="cs" id="cs-fx"></div></div>'+
@@ -154,7 +154,7 @@ w.innerHTML=wfHtml(r).replace('<h2>Walk-forward перевірка</h2>','<h3>Wa
 function dataNote(g){const k=dk(normG({...g}));if(MD.mode!=='live')return'Дані: демо-історія.';
 if(isF(k))return`Дані: ф'ючерси ${MD.fsrc} (USDⓈ-M), ліквідація за mark price, funding враховано за фактичним розкладом біржі (8, 4 або 1 год). Комісії: 0,02% мейкер (DCA, TP), 0,05% тейкер (вхід, стоп).`;
 return g.fut?`Ф'ючерсних даних для пари немає${MD.ferr?' ('+esc(MD.ferr)+')':''}: використано спот ${MD.src}, без funding і mark price. Комісії 0,1%.`:`Дані: спот ${MD.src}. Комісії 0,1%.`}
-/* ---------- Редагування бота, що вже працює (як «Edit» у Veles) ----------
+/* ---------- Редагування бота, що вже працює ----------
    Конструктор заповнюється налаштуваннями бота. Пара, напрям, ринок, таймфрейм і біржа цін не змінюються (це вже інший бот —
    для нього «Клонувати»). Поки угода відкрита, заблоковано й розмір сітки (сума, кількість і крок докупівель, мартингейл,
    плече): драбина на біржі вже стоїть за старими рівнями. Вихід (TP, SL, трейлінг) і сигнали змінюються одразу.
