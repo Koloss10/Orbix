@@ -70,3 +70,14 @@ test('Підібрати самостійно: вибір не залежить 
   for (let i = from; i < H.length; i++) { const k = 1 + Math.sin(i) * 0.05; H[i] = { ...H[i], o: H[i].o * k, h: H[i].h * k * 1.01, l: H[i].l * k * 0.99, c: H[i].c * k }; }
   assert.deepEqual(E2.auto(c, 3).map((o) => JSON.stringify(o.g)), a);
 });
+
+test('Фільтр як самостійний вхід: один фільтр бібліотеки на сітці кандидата, з активністю на відборі', () => {
+  const E2 = fresh(), c = { ...base, dr: 1 }, lib = E2.ftAll(1);
+  const out = E2.auto(c, 4);
+  assert.ok(out.length > 0);
+  assert.ok(out.every((o) => o.g.name), 'назва є');
+  let sl = null; for (const x of E2.autoSelG(c, 4)) if (x.done) sl = x;
+  assert.ok(sl.solo.length > 0, 'є кандидати з одним фільтром');
+  for (const q of sl.solo) { assert.equal(q.g.fe.length, 1); assert.equal(q.g.fe[0].length, 1); assert.ok(q.v.n >= E2.SELMV); }
+  for (const o of out) if (o.g.name.startsWith('Фільтр:')) { assert.equal(o.g.flx, 1); assert.equal(o.g.fe.length, 1); assert.equal(o.g.fe[0].length, 1); assert.ok(lib.some((x) => JSON.stringify(x.f) === JSON.stringify(o.g.fe[0][0]))); }
+});
