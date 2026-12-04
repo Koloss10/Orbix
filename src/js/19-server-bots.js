@@ -65,7 +65,18 @@ ${cmp}${x.srvPend?ROW('Черга дій для біржі',x.srvPend+' (сер�
 ${x.srvXe?ROW('Помилка біржі',esc(x.srvXe.m)+' · '+ago(x.srvXe.at),'dn'):''}
 ${m&&m.t&&(m.on||m.k==='xc')?ROW('Звірка',(m.k==='xc'?'ℹ ':'⚠ ')+esc(m.t),m.on?'dn':''):on&&x.tn&&s!==undefined&&!x.srvXe&&!x.srvPend?ROW('Звірка','модель і біржа збігаються','up'):''}
 ${x.tn&&x.srvRl&&x.srvRl.t?ROW('Ліміт ризику','⏸ нові угоди призупинено: '+esc(x.srvRl.t),'dn'):''}
-${ROW('За 24 год',ev.err||ev.warn?`помилок ${ev.err}, попереджень ${ev.warn}`:'без помилок',ev.err?'dn':'')}${ev.last?`<p class="mu" style="margin:0">Останнє: ${esc(ev.last.message)} · ${ago(Date.parse(ev.last.created_at))}</p>`:''}</div>`}
+<button class="ghost sm" data-mbt="${x.rid}" style="margin:6px 0">Факт проти бектесту</button><div class="mbt"></div>${ROW('За 24 год',ev.err||ev.warn?`помилок ${ev.err}, попереджень ${ev.warn}`:'без помилок',ev.err?'dn':'')}${ev.last?`<p class="mu" style="margin:0">Останнє: ${esc(ev.last.message)} · ${ago(Date.parse(ev.last.created_at))}</p>`:''}</div>`}
+/* «Факт проти бектесту»: угоди моделі на сервері (з першого входу) проти бектесту тих самих налаштувань за той самий період.
+   Розбіжність — не обов'язково помилка: паузи, ліміти ризику, ручні команди, зміна налаштувань і пропуски запусків рушій сервера враховує, бектест — ні. */
+function btFact(x,R){const tr=x.b.tr.filter(t=>t.f&&t.f[0]);if(!tr.length)return null;const s0=tr[0].f[0].t,W=tfMs(x.g.tf||1),bt=R.b.tr.filter(t=>t.f&&t.f[0]&&t.f[0].t>=s0-W/2);
+const sum=a=>a.reduce((v,t)=>v+t.pnl,0),same=tr.filter(t=>bt.some(u=>Math.abs(u.f[0].t-t.f[0].t)<=W)).length;
+return{s0,n:tr.length,pnl:sum(tr),w:tr.filter(t=>t.pnl>0).length,bn:bt.length,bpnl:sum(bt),bw:bt.filter(t=>t.pnl>0).length,same,match:tr.length?same/Math.max(tr.length,bt.length):0}}
+function monBt(x,el){if(!x.b.tr.length){el.innerHTML='<p class="mu" style="margin:0">Закритих угод ще немає — порівнювати поки нічого.</p>';return}
+const s0=x.b.tr.find(t=>t.f&&t.f[0]).f[0].t,per=Math.ceil((Date.now()-s0)/36e5)+Math.ceil(x.g.tf||1)*2,g={...x.g};
+withData(dk(g),el,()=>{try{const R=bt(g,per,undefined,1),r=btFact(x,R);if(!r)return el.innerHTML='<p class="mu" style="margin:0">Немає даних для порівняння.</p>';
+const d0=new Date(r.s0).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'}),ok=r.match>=.7&&Math.abs(r.pnl-r.bpnl)<=Math.max(5,Math.abs(r.bpnl)*.3);
+el.innerHTML=ROW(`Сервер з ${d0}`,`угод ${r.n} · у плюсі ${r.w} · <span class="${cls(r.pnl)}">${f(r.pnl)}</span>`)+ROW('Бектест того ж періоду',`угод ${r.bn} · у плюсі ${r.bw} · <span class="${cls(r.bpnl)}">${f(r.bpnl)}</span>`)+ROW('Збіг входів',`${Math.round(r.match*100)} % (${r.same} з ${Math.max(r.n,r.bn)})`,ok?'up':'dn')+
+`<p class="mu" style="margin:0">${ok?'Сервер торгує так само, як бектест.':'Є розбіжність. Можливі причини: паузи бота, ліміти ризику, ручні команди, зміна налаштувань після запуску, пропущені запуски сервера. Якщо нічого з цього не було — напишіть у «Відгук».'}</p>`}catch(e){el.innerHTML='<p class="dn" style="margin:0">Не вдалося порахувати: '+esc(e.message)+'</p>'}})}
 async function monR(load){const el=$('#mon');if(!el)return;
 if(!CLOUD.u){el.innerHTML='<div class="card"><h2>Моніторинг</h2><p class="mu">Увійдіть в акаунт (Профіль), щоб бачити ботів, які працюють на сервері 24/7.</p></div>';return}
 const L=bots.filter(x=>x.srv&&x.rid);
@@ -77,7 +88,8 @@ el.innerHTML=`<div class="k">${K('Ботів на сервері',`${run.length}
 <div class="card" style="margin-top:12px"><div class="bh"><h2 style="margin:0">Сервер 24/7 і біржа</h2><button class="b sm" id="monr" style="margin-left:auto">Оновити</button></div>
 <p class="mu" style="margin-top:6px">Сервер обробляє ботів кожні 5 хвилин. Стан біржі — знімок після останньої звірки сервера. Боти, що працюють лише в браузері, тут не показані. «PnL на Demo» — закриті угоди на Bybit Demo (PnL за даними біржі, з її комісіями) поруч із «PnL моделі» — угодами моделі бота тієї ж логіки, що й у бектесті, обидва від першого входу після ввімкнення обліку; прослизання входу — наскільки ціна входу на біржі гірша (+) чи краща (−) за ціну закриття свічки в моделі.${late?' <span class="dn">Сервер не запускався понад 12 хв.</span>':''}</p>
 ${[...L].sort((a,b)=>(b.on-a.on)||a.g.pair.localeCompare(b.g.pair)).map(monBot).join('')}</div>`;
-$('#monr').onclick=()=>{MON.at=0;monR(1)}}
+$('#monr').onclick=()=>{MON.at=0;monR(1)};
+for(const b of document.querySelectorAll('#v-mon [data-mbt]'))b.onclick=()=>{const x=L.find(y=>y.rid===b.dataset.mbt);if(x)monBt(x,b.nextElementSibling)}}
 setInterval(()=>{if(document.hidden)return;srvLoad();if(CUR==='mon'&&Date.now()-MON.at>60e3)monEv().then(()=>monR())},60000);
 
 /* ---------- Ручні команди серверного бота (меню «⋯» на картці) ----------
