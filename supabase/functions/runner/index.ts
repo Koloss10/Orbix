@@ -146,18 +146,22 @@ Deno.serve(async (req) => {
     return true;
   };
 
-  for (const bot of rows ?? []) {
-    if (only && bot.id !== only) continue;
-    if (Date.now() - started > 100e3) break; // запас до ліміту часу функції
+  // ключ кешу свічок: однакові пара, таймфрейм, ринок і глибина — один запит на весь запуск
+  const marketKey = (g: any, iv: string) => {
+    const lim = Math.min(1000, Math.max(400, needOf(g) + 30)), symbol = g.pair.replace("/", "");
+    return { symbol, lim, mk: `${symbol}|${iv}|${g.fut ? 1 : 0}|${lim}` };
+  };
+  const marketOf = (g: any, iv: string) => { const { symbol, lim } = marketKey(g, iv); return market(symbol, iv, !!g.fut, lim); };
+  // один бот: свічки → команди → рушій → стан (CAS) → біржа; помилка бота не зупиняє інших
+  const runBot = async (bot: any) => {
     try {
       const g: any = botConfig(bot.config), cfg = bot.config || {};
-      if (!/^[A-Z0-9]{2,20}\/USDT$/.test(g.pair || "")) continue;
+      if (!/^[A-Z0-9]{2,20}\/USDT$/.test(g.pair || "")) return;
       const iv = (INTERVAL as Record<number, string>)[+g.tf > 0 && +g.tf < 1 ? Math.round(+g.tf * 60) / 60 : g.tf || 1];
-      if (!iv) continue;
+      if (!iv) return;
       // фільтр тренду старшого таймфрейму й умови докупівлі потребують довшої історії: до 1000 свічок (ліміт Bybit)
-      const lim = Math.min(1000, Math.max(400, needOf(g) + 30));
-      const symbol = g.pair.replace("/", ""), mk = `${symbol}|${iv}|${g.fut ? 1 : 0}|${lim}`;
-      if (!mcache.has(mk)) mcache.set(mk, market(symbol, iv, !!g.fut, lim));
+      const { symbol, mk } = marketKey(g, iv);
+      if (!mcache.has(mk)) mcache.set(mk, marketOf(g, iv));
       const m = await mcache.get(mk);
       const exName = cfg._ex === "binance" ? "binance" : "bybit";
       const want = !!(cfg._tn && g.fut);
@@ -229,7 +233,35 @@ Deno.serve(async (req) => {
       console.warn("runner bot failed", bot.id, (e as Error).message);
       await log(bot, "error", `Сервер: ${(e as Error).message}`);
     }
+    };
+  // боти різних користувачів — паралельно (до RUN_PAR груп), боти одного користувача — по черзі:
+  // спільні ліміти ризику, один рахунок біржі й одна позиція на символ лишаються послідовними
+  const RUN_PAR = 6, BUDGET = 100e3, groups = new Map<string, any[]>();
+  let skipped = 0;
+  for (const bot of rows ?? []) {
+    if (only && bot.id !== only) continue;
+    if (!groups.has(bot.user_id)) groups.set(bot.user_id, []);
+    groups.get(bot.user_id)!.push(bot);
   }
+  // свічки всіх ботів — паралельно наперед (найдовша частина запуску — запити до бірж); помилку побачить сам бот
+  for (const bot of rows ?? []) {
+    if (only && bot.id !== only) continue;
+    try {
+      const g: any = botConfig(bot.config), iv = (INTERVAL as Record<number, string>)[+g.tf > 0 && +g.tf < 1 ? Math.round(+g.tf * 60) / 60 : g.tf || 1];
+      if (!iv || !/^[A-Z0-9]{2,20}\/USDT$/.test(g.pair || "")) continue;
+      const { mk } = marketKey(g, iv);
+      if (!mcache.has(mk)) { const pr = marketOf(g, iv); pr.catch(() => {}); mcache.set(mk, pr); }
+    } catch (_e) { /* пошкоджений конфіг — помилку запише runBot */ }
+  }
+  const queue = [...groups.values()];
+  const worker = async () => {
+    for (let list = queue.shift(); list; list = queue.shift())
+      for (const bot of list) {
+        if (Date.now() - started > BUDGET) { skipped++; continue; } // запас до ліміту часу функції: решта — наступним запуском
+        await runBot(bot);
+      }
+  };
+  await Promise.all(Array.from({ length: Math.min(RUN_PAR, queue.length) }, worker));
   // боти на паузі, яких сервер уже вів із «Тестнет»: один раз зняти їхні лімітні докупівлі на біржі
   let parked = 0;
   for (const bot of paused) {
@@ -258,5 +290,10 @@ Deno.serve(async (req) => {
       await log(bot, "error", `Сервер (пауза): ${(e as Error).message}`);
     }
   }
-  return json({ ok: true, bots: rows?.length ?? 0, processed: done, events: evCount, paused: paused.length, parked, ms: Date.now() - started });
+  // відмітка для сторожа (pg_cron runner_watchdog): немає відмітки понад 15 хв — тривога адміністраторам у Telegram
+  if (!only) {
+    const { error: he } = await admin.rpc("runner_beat", { p_ms: Date.now() - started, p_bots: rows?.length ?? 0, p_processed: done });
+    if (he) console.warn("runner: runner_beat", he.message);
+  }
+  return json({ ok: true, bots: rows?.length ?? 0, processed: done, skipped, events: evCount, paused: paused.length, parked, ms: Date.now() - started });
 });
