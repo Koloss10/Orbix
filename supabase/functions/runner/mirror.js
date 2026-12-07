@@ -30,6 +30,12 @@ export async function cancelMine(ex, symbol, botId) {
   for (const o of mine) await ex.cancel(symbol, o.link);
   return mine.length;
 }
+/* зняти лише лімітні докупівлі бота (не reduce-only): лімітні тейки лишаються */
+export async function cancelDca(ex, symbol, botId) {
+  const dca = (await mineOf(ex, symbol, botId)).filter((o) => !o.reduceOnly);
+  for (const o of dca) await ex.cancel(symbol, o.link);
+  return dca.length;
+}
 /* ідентифікатор ордера: незмінний для тієї самої події бота, ≤36 символів, лише [A-Za-z0-9-] */
 export const linkBase = (botId, t) => `ox${hex(botId)}-${Math.floor(t / 1000).toString(36)}-`;
 export const linkId = (botId, t, kind) => linkBase(botId, t) + kind;
@@ -41,7 +47,7 @@ export function actionsFor(events, botId, native, g = null) {
     if (ev.kind === "open") out.push({ id: linkId(botId, ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.bf > 1 ? { bf: ev.bf } : {}), tries: 0 });
     else if (ev.kind === "dca") { if (!native || mk) out.push({ id: linkId(botId, ev.t, "a" + ev.n), kind: "dca", t: ev.t, notional: ev.notional, tries: 0 }); }
     else if (ev.kind === "bz") out.push({ id: linkId(botId, ev.t, "z"), kind: "bz", t: ev.t, share: ev.share, tries: 0 });
-    else if (ev.kind === "part") out.push({ id: linkId(botId, ev.t, "p"), kind: "part", t: ev.t, share: ev.share, tries: 0 });
+    else if (ev.kind === "part") out.push({ id: linkId(botId, ev.t, "p"), kind: "part", t: ev.t, share: ev.share, ...(Array.isArray(ev.ks) ? { ks: ev.ks } : {}), tries: 0 });
     else out.push({ id: linkId(botId, ev.t, "c"), kind: "close", t: ev.t, tries: 0 });
   }
   return out;
@@ -65,7 +71,8 @@ export function ladder(g, px, F) {
    стоп переноситься туди ж, куди й у рушії (mp.be). */
 export function protect(g, avg, F, mp = null, stopAt = 0) {
   const d = g.d, tk = F && F.tick, part = g.s1 > 0 || tpsOn(g), has = g.tp > 0 && !part;
-  const lvl = has ? rnd(avg * (1 + d * g.tp), tk, d > 0 ? "ceil" : "floor") : 0;
+  // часткова фіксація: частини закривають лімітні ордери (tpPlan), а останній тейк — на всю решту позиції — стоїть як TP позиції
+  const lvl = has ? rnd(avg * (1 + d * g.tp), tk, d > 0 ? "ceil" : "floor") : part ? tpPlan(g, avg, 0, F, mp).full : 0;
   const sl = mp && mp.t1 && mp.be > 0 ? rnd(mp.be, tk, d > 0 ? "floor" : "ceil")
     : g.sl > 0 ? rnd(stopAt > 0 ? stopAt : avg * (1 - d * g.sl), tk, d > 0 ? "floor" : "ceil") : 0;
   if (has && g.trail > 0) return { tp: 0, sl, ap: lvl, ts: Math.max(rnd(lvl * g.trail, tk, "ceil"), tk || 0) };
@@ -89,6 +96,70 @@ export function slStop(g, { q, avg }, rest = []) {
     q += o.qty; cost += o.qty * o.price;
   }
   return (cost / q) * (1 - d * g.sl);
+}
+/* Часткова фіксація (g.s1 — «Multi-TP», g.tps — «кілька тейків») на біржі: кожна частина — лімітний reduce-only ордер
+   за ціною тейку моделі, тож біржа закриває частину точно за рівнем, навіть при різкому русі всередині свічки
+   (раніше частину закривав сервер ринковим ордером після закриття свічки). Останній тейк закриває всю решту —
+   він стоїть як TP позиції (protect → full). З трейлінгом решту веде трейлінг сервера (full = 0).
+   avg — база рівнів (до TP1 — середня ціна позиції на біржі, після — mp.a1 моделі), q — обсяг позиції на біржі.
+   Ціна округлюється в бік виконання (Long — вниз, Short — вгору): біржа закриває частину щоразу, коли це робить модель.
+   Повертає { lim: [{k, price, qty}], full } — k: номер тейку (s1 — 1; tps — індекс рівня). */
+export function tpPlan(g, avg, q, F, mp = null) {
+  const d = g.d, tk = F && F.tick, part = g.s1 > 0 || tpsOn(g), out = { lim: [], full: 0 };
+  if (!part || !(avg > 0)) return out;
+  const t1 = !!(mp && mp.t1), b0 = t1 && mp.a1 > 0 ? mp.a1 : avg;
+  const px = (r) => rnd(b0 * (1 + d * r), tk, d > 0 ? "floor" : "ceil");
+  // обсяг позиції в момент TP1: після TP1 — відновлений за пропорцією моделі (частина вже закрита)
+  const Q0 = t1 && mp.q > 0 && mp.q0 > 0 ? q * mp.q0 / mp.q : q;
+  const qOf = (sh) => (F && F.step ? floorStep(Q0 * sh, F.step) : Q0 * sh);
+  const ok = (x) => x.qty > 0 && (!F || (x.qty >= F.minQty && x.qty * x.price >= (F.minN || 0)));
+  if (tpsOn(g)) {
+    const T = g.tps, k0 = t1 ? mp.tk || 0 : 0;
+    for (let k = k0; k < T.length - 1; k++) { const x = { k, price: px(T[k][0]), qty: qOf(T[k][1]) }; if (ok(x)) out.lim.push(x); }
+    if (!(g.trail > 0)) out.full = px(T[T.length - 1][0]);
+  } else {
+    if (!t1) { const x = { k: 1, price: px(g.tp), qty: qOf(g.s1) }; if (ok(x)) out.lim.push(x); }
+    // решта — за TP2 від середньої в момент TP1; TP2 не далі за TP1 — веде сервер, як і раніше
+    if (!(g.trail > 0) && g.tp2 > g.tp) out.full = t1 && mp.a1 > 0 ? px(g.tp2) : rnd(avg * (1 + d * g.tp2), tk, d > 0 ? "floor" : "ceil");
+  }
+  return out;
+}
+/* частина позиції, яку ще можуть закрити лімітні тейки бота (від поточного обсягу моделі) — для звірки:
+   біржа виконує ліміт усередині свічки, модель — після її закриття */
+export function tpPend(g, mp) {
+  if (!mp || !(mp.q > 0) || !(g.s1 > 0 || tpsOn(g))) return 0;
+  if (tpsOn(g)) { const T = g.tps, k0 = mp.t1 ? mp.tk || 0 : 0, base = mp.t1 && mp.q0 > 0 ? mp.q0 : mp.q; let s = 0; for (let k = k0; k < T.length - 1; k++) s += T[k][1]; return Math.min(1, s * base / mp.q); }
+  return mp.t1 ? 0 : g.s1;
+}
+const tpId = (fl, k) => fl.lb + "t" + k;
+/* лімітні тейки на біржі відповідають плану: нові — виставити, змінені (після докупівлі середня зсунулась) — змінити (amend
+   зберігає ідентифікатор), зайві — зняти. Виконаний тейк більше не виставляється. Якщо тейк уже виконався, а лімітні
+   докупівлі ще стоять (біржа випередила модель у межах свічки), — докупівлі знімаються: після TP1 модель не докуповує. */
+export async function tpSync(ex, { g, symbol, botId, fl = {}, mp = null }, p, F) {
+  if (!(g.s1 > 0 || tpsOn(g)) || !fl.lb || typeof ex.amend !== "function") return null;
+  const plan = tpPlan(g, +p.entry, Math.abs(+p.amt), F, mp), mine = await mineOf(ex, symbol, botId);
+  const open = new Map(mine.filter((o) => String(o.link).startsWith(fl.lb + "t")).map((o) => [o.link, o]));
+  const side = p.amt > 0 ? "SELL" : "BUY", tk = F && F.tick, st = F && F.step, msg = [];
+  let filled = false;
+  for (const x of plan.lim) {
+    const id = tpId(fl, x.k), o = open.get(id);
+    open.delete(id);
+    if (o) {
+      if (!near(o.price, x.price, tk) || Math.abs((+o.qty || 0) - x.qty) > (st || 0) / 2 + 1e-12) { await ex.amend(symbol, id, { qty: x.qty, price: x.price }); msg.push(`тейк ${x.k}: ${x.qty} за ${x.price} (змінено)`); }
+      continue;
+    }
+    const had = await ex.byLink(symbol, id);
+    if (had) { if (/^(Filled|PartiallyFilledCanceled)$/.test(had.status) || had.qty > 0) filled = true; continue; } // виконаний або знятий — не повторювати
+    await once(ex, symbol, id, () => ex.limit(symbol, side, x.qty, x.price, id, true));
+    fl.tpl = 1; msg.push(`тейк ${x.k}: ${x.qty} за ${x.price}`);
+  }
+  for (const [id] of open) { await ex.cancel(symbol, id); msg.push(`знято тейк ${id.slice(fl.lb.length)}`); }
+  if (filled && !(mp && mp.t1)) {
+    const dca = mine.filter((o) => !o.reduceOnly && !String(o.link).startsWith(fl.lb + "t"));
+    for (const o of dca) await ex.cancel(symbol, o.link);
+    if (dca.length) msg.push(`тейк виконано на біржі — знято ${dca.length} лімітн. докупівель`);
+  }
+  return msg.length ? "лімітні тейки: " + msg.join(", ") : null;
 }
 const lev = (g) => Math.min(20, Math.max(1, Math.round(g.lev || 1)));
 /* Часткове виставлення (g.live > 0): на біржі одночасно стоять лише live найближчих лімітних докупівель.
@@ -141,20 +212,24 @@ export async function guard(ex, { g, symbol, botId, fl = {}, mp = null }, p, F) 
   };
   if (m > 0 && want.sl && (d > 0 ? m <= want.sl : m >= want.sl)) return { msg: await closeNow(`SL ${want.sl}`), closed: true };
   if (m > 0 && want.tp && (d > 0 ? m >= want.tp : m <= want.tp)) return { msg: await closeNow(`TP ${want.tp}`), closed: true };
+  let tpm = null;
+  try { tpm = await tpSync(ex, { g, symbol, botId, fl, mp }, p, F); }
+  catch (e) { tpm = `лімітні тейки не виставлено (${e.message}) — частини закриє сервер`; }
+  const withTp = (r) => (tpm ? (r ? { ...r, msg: r.msg + " · " + tpm } : { msg: "Bybit Demo: " + tpm }) : r);
   if (fl.nots) { want.ts = 0; want.ap = 0; }
   if (want.ts && m > 0 && (d > 0 ? m >= want.ap : m <= want.ap)) want.ap = 0; // рівень активації вже пройдено — трейлінг діє одразу
   const tk = F && F.tick;
   // трейлінг біржі вже активний і підтягнув стоп у зону прибутку — не чіпаємо, щоб не відкинути його назад
-  if (want.ts && near(p.ts, want.ts, tk) && p.sl > 0 && (d > 0 ? p.sl > p.entry : p.sl < p.entry)) return null;
-  if (near(p.tp, want.tp, tk) && near(p.sl, want.sl, tk) && near(p.ts, want.ts, tk)) return null;
+  if (want.ts && near(p.ts, want.ts, tk) && p.sl > 0 && (d > 0 ? p.sl > p.entry : p.sl < p.entry)) return withTp(null);
+  if (near(p.tp, want.tp, tk) && near(p.sl, want.sl, tk) && near(p.ts, want.ts, tk)) return withTp(null);
   try { await ex.tradingStop(symbol, want); }
   catch (e) {
     if (!want.ts) throw e;
     await ex.tradingStop(symbol, { tp: 0, sl: want.sl, ts: 0, ap: 0 });
     fl.nots = 1;
-    return { msg: `Bybit Demo: біржа не прийняла трейлінг (${e.message}) — на біржі лише SL ${want.sl}, TP веде сервер` };
+    return withTp({ msg: `Bybit Demo: біржа не прийняла трейлінг (${e.message}) — на біржі лише SL ${want.sl}, TP веде сервер` });
   }
-  return { msg: `Bybit Demo: захист від середньої ${p.entry}${protText(want)}` };
+  return withTp({ msg: `Bybit Demo: захист від середньої ${p.entry}${protText(want)}` });
 }
 
 /* ціна виконання для журналу: біржа не завжди встигає повернути середню ціну ринкового ордера — тоді приблизно за mark price */
@@ -214,6 +289,25 @@ export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
     if (had) return `${name}: частково зафіксовано ${had.qty} за ${had.price}`;
     const p = (await ex.positions(symbol))[0];
     if (!p) return `${name}: позиції вже немає — часткову фіксацію пропущено`;
+    // лімітні тейки (tpSync): частину закрила сама біржа за ціною тейку; не виконаний (ціна лише торкнулась рівня) або
+    // виконаний частково — знімається, і решта частини закривається ринком, щоб біржа не відстала від моделі
+    if (native && fl.tpl && fl.lb && Array.isArray(a.ks) && a.ks.length) {
+      await cancelDca(ex, symbol, botId);
+      const F = await ex.filt(symbol), R = [];
+      for (const k of a.ks) {
+        const id = tpId(fl, k), o = await ex.byLink(symbol, id);
+        if (o && o.status === "Filled") { R.push(`тейк ${k}: лімітом ${o.qty} за ${o.price}`); continue; }
+        const oo = (await ex.openOrders(symbol)).find((x) => x.link === id);
+        let rest;
+        if (oo) { rest = Math.max(0, +oo.qty - (+(o && o.qty) || 0)); await ex.cancel(symbol, id); }
+        else rest = Math.abs(p.amt) * a.share / a.ks.length; // ліміту не було (не виставився) — частка за подією моделі
+        const q = floorStep(rest, F && F.step);
+        if (!(q > 0) || (F && q < F.minQty)) { R.push(`тейк ${k}: залишок замалий для біржі`); continue; }
+        const mo = await once(ex, symbol, a.id + k, () => ex.market(symbol, p.amt > 0 ? "SELL" : "BUY", q, true, a.id + k));
+        R.push(`тейк ${k}: ринком ${mo.qty} за ${pxOf(mo, p)}`);
+      }
+      return `${name}: часткова фіксація — ${R.join("; ")} · лімітні докупівлі знято`;
+    }
     if (native) await cancelMine(ex, symbol, botId); // після TP1 модель більше не докуповує
     const F = await ex.filt(symbol), q = floorStep(Math.abs(p.amt) * a.share, F && F.step);
     if (!(q > 0) || (F && q < F.minQty)) return `${name}: частка ${Math.round(a.share * 100)} % замала для біржі — часткову фіксацію пропущено`;
@@ -284,7 +378,7 @@ export function snapshot(out) {
    виконується всередині свічки, а модель зараховує її лише після закриття свічки. */
 export const MIS_TOL = 0.25;
 const side = (x) => (x > 0 ? "Long" : "Short");
-export function reconcile(mp, xp, g) {
+export function reconcile(mp, xp, g, pend = 0) {
   if (mp && !xp) return { k: "nopos", t: `модель бота веде позицію ${g.pair}, а на Bybit Demo її немає` };
   if (!mp && xp) return { k: "orphan", t: `на Bybit Demo відкрита позиція ${g.pair} ${side(xp.amt)} (${Math.abs(xp.amt)})${Math.sign(xp.amt) !== Math.sign(g.d) ? " — проти напрямку бота" : ""}, а модель бота позиції не має` };
   if (!mp || !xp) return null;
@@ -293,7 +387,8 @@ export function reconcile(mp, xp, g) {
   if (!(m > 0)) return null;
   let hi = m * (1 + MIS_TOL);
   if (!mp.t1 && mp.first > 0) { const L = lv(g, mp.first, null).L; hi = Math.max(hi, L.reduce((a, x) => a + x.s / x.p, 0) * (1 + MIS_TOL)); }
-  if (q < m * (1 - MIS_TOL) || q > hi) return { k: "size", t: `обсяг на Bybit Demo ${q}, у моделі бота ${+m.toPrecision(6)} (різниця ${Math.round(Math.abs(q - m) / m * 100)} %)` };
+  // pend — частина, яку лімітні тейки бота могли вже закрити на біржі, поки модель чекає закриття свічки
+  if (q < m * (1 - Math.min(1, pend)) * (1 - MIS_TOL) || q > hi) return { k: "size", t: `обсяг на Bybit Demo ${q}, у моделі бота ${+m.toPrecision(6)} (різниця ${Math.round(Math.abs(q - m) / m * 100)} %)` };
   return null;
 }
 /* реакція на звірку: розбіжність, що тримається 2 запуски поспіль, — один запис у журнал і одне сповіщення
@@ -331,7 +426,7 @@ export async function onReconcile({ fl, mp, out, g, log, notify, now = Date.now(
   const tid = tidOf(mp);
   if (fl.tid !== tid) { delete fl.had; delete fl.xc; if (tid == null) delete fl.tid; else fl.tid = tid; }
   if (mp && out.seen) fl.had = 1;
-  let d = reconcile(mp, out.pos, g);
+  let d = reconcile(mp, out.pos, g, fl.tpl ? tpPend(g, mp) : 0);
   if (d && d.k === "nopos" && (fl.had || fl.xc)) { fl.xc = 1; d = { k: "xc", t: "позицію вже закрила біржа (TP/SL/трейлінг); модель бота закриє угоду після закриття свічки" }; }
   const prev = fl.mis;
   if (!d) {
@@ -520,7 +615,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
   if (man && st.b && st.b.pos && tidOf(st.b.pos) === man.a.tid) {
     st.b = closeByExchange(st.b, g, { px: man.px, t: now, tag: "man" });
     st.equity = st.b.cum;
-    clearMis(fl); delete fl.lb; delete fl.e0; delete fl.ex; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt; delete fl.mc;
+    clearMis(fl); delete fl.lb; delete fl.e0; delete fl.ex; delete fl.tpl; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt; delete fl.mc;
     left.splice(0, left.length, ...left.filter((a) => a.kind !== "dca" && a.kind !== "part" && a.kind !== "bz"));
     const l = st.b.tr[st.b.tr.length - 1], f2 = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
     const m = `Угоду закрито вручну за ринком за ${man.px}, PnL моделі ${f2(l.pnl)} USDT`;
@@ -528,7 +623,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
     await notify(`Orbix (сервер): ${g.pair} — ${m}`, "close");
   }
   const mp = st.b?.pos || null;
-  if (!mp) { delete fl.lb; delete fl.e0; delete fl.ex; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt; } // угоди немає — дані драбини не потрібні
+  if (!mp) { delete fl.lb; delete fl.e0; delete fl.ex; delete fl.tpl; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt; } // угоди немає — дані драбини не потрібні
   if (native && !left.length) {
     const out = {};
     try {
@@ -564,7 +659,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
     if (rec) {
       st.b = closeByExchange(st.b, g, { px: rec.px, t: rec.t });
       st.equity = st.b.cum;
-      clearMis(fl); delete fl.lb; delete fl.e0; delete fl.ex; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt;
+      clearMis(fl); delete fl.lb; delete fl.e0; delete fl.ex; delete fl.tpl; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt;
       const gone = left.filter((a) => a.kind === "dca" || a.kind === "part" || a.kind === "bz").length;
       if (gone) left.splice(0, left.length, ...left.filter((a) => a.kind !== "dca" && a.kind !== "part" && a.kind !== "bz"));
       const l = st.b.tr[st.b.tr.length - 1], f2 = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);

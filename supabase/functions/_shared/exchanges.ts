@@ -120,6 +120,11 @@ export function bybit(key: string, secret: string) {
       const o = await call("POST", "/v5/order/create", { category: "linear", symbol, side: side === "BUY" ? "Buy" : "Sell", orderType: "Limit", qty: String(qty), price: String(price), timeInForce: "GTC", orderLinkId: link, ...(reduceOnly ? { reduceOnly: true } : {}) });
       return { id: o.orderId, symbol, side, qty, price, status: "New", link };
     },
+    // змінити ціну й/або кількість активного ордера, зберігши його ідентифікатор (orderLinkId); 34040/110025 — без змін
+    async amend(symbol: string, link: string, { qty, price }: { qty?: number; price?: number }) {
+      try { await call("POST", "/v5/order/amend", { category: "linear", symbol, orderLinkId: link, ...(qty ? { qty: String(qty) } : {}), ...(price ? { price: String(price) } : {}) }); }
+      catch (e) { const c = (e as ExErr).code; if (c !== 34040 && c !== 110025) throw e; }
+    },
     // ордер за власним ідентифікатором: спершу активні, потім історія (null — такого немає)
     async byLink(symbol: string, link: string): Promise<Fill | null> {
       const map = (h: any): Fill => ({ id: h.orderId, symbol, side: h.side === "Buy" ? "BUY" : "SELL", qty: +(h.cumExecQty || h.qty || 0), price: +h.avgPrice || +h.price || 0, status: h.orderStatus, link });
