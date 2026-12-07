@@ -44,7 +44,7 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     if (ct <= lt) continue;
     lt = ct;
     if (!act(ct)) continue;
-    const n0 = b.tr.length, p0 = b.pos, o0 = p0 ? p0.n : 0, c0 = p0 ? p0.cost : 0, q0 = p0 ? p0.q : 0, h0 = p0 ? !!p0.t1 : false, z0 = p0 ? p0.nbz || 0 : 0;
+    const n0 = b.tr.length, p0 = b.pos, o0 = p0 ? p0.n : 0, c0 = p0 ? p0.cost : 0, q0 = p0 ? p0.q : 0, h0 = p0 ? !!p0.t1 : false, z0 = p0 ? p0.nbz || 0 : 0, k0 = p0 && p0.t1 ? p0.tk || 0 : 0; // p0 — той самий об'єкт, що змінює step: значення до свічки — копіями
     let en = e[i];
     if (en && !p0 && !entryOk) { en = false; skipped++; } // ліміт ризику: нову угоду не відкривати
     b.step(Math.floor(c.t / W), c, en, undefined, e.x && e.x[i], ocAt(e, i), e.s && e.s[i]);
@@ -56,7 +56,11 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     // закриття в беззбиток (g.bz): модель закрила останні ордери — ту саму частку закрити й на біржі
     else if (p0 && p && (p.nbz || 0) > z0 && q0 > 0) events.push({ kind: "bz", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, n: p.n, t: ct, ...nd });
     // часткова фіксація TP (g.s1): модель зменшила позицію — цю частку треба закрити й на біржі
-    else if (p0 && p && p.t1 && q0 > 0 && p.q < q0 * (1 - 1e-9)) events.push({ kind: "part", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, t: ct , ...nd });
+    // ks — номери тейків, узятих на цій свічці (лімітні тейки на біржі, mirror.js tpSync): s1 — [1], tps — індекси рівнів
+    else if (p0 && p && p.t1 && q0 > 0 && p.q < q0 * (1 - 1e-9)) {
+      const ks = Array.isArray(g.tps) && g.tps.length > 1 ? Array.from({ length: Math.max(0, (p.tk || 0) - k0) }, (_, i) => k0 + i) : [1];
+      events.push({ kind: "part", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, t: ct, ks, ...nd });
+    }
   }
   const tr = b.tr.slice(-keepTrades);
   return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };

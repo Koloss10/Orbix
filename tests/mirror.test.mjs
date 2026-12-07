@@ -87,7 +87,9 @@ test('TP/SL від середньої з округленням до кроку 
   assert.equal(p.tp, 2.4862); assert.equal(p.sl, 2.2601);
   const t = protect({ ...g, trail: 0.01 }, 2.4567, F);
   assert.equal(t.tp, 0); assert.equal(t.ap, 2.4862); assert.equal(t.ts, 0.0249); assert.equal(t.sl, 2.2601);
-  assert.deepEqual(protect({ ...g, s1: 0.5 }, 2.4567, F), { tp: 0, sl: 2.2601, ap: 0, ts: 0 }, 'часткова фіксація: на біржі лише SL');
+  // часткова фіксація: частини закривають лімітні тейки (tpPlan), решту — TP позиції за TP2 (округлення в бік виконання)
+  assert.deepEqual(protect({ ...g, s1: 0.5 }, 2.4567, F), { tp: 2.5058, sl: 2.2601, ap: 0, ts: 0 });
+  assert.deepEqual(protect({ ...g, s1: 0.5, trail: 0.01 }, 2.4567, F), { tp: 0, sl: 2.2601, ap: 0, ts: 0 }, 'з трейлінгом решту веде сервер');
   const s = protect({ ...g, d: -1 }, 2.4567, F); assert.ok(s.tp < 2.4567 && s.sl > 2.4567);
 });
 
@@ -1101,5 +1103,6 @@ test('Кілька тейків: модель зменшує позицію дв
   const r = processBot({ g: g2, state: st, candles: C, now: T + 36e5 });
   const parts = r.events.filter((e) => e.kind === 'part');
   assert.equal(parts.length, 2); assert.ok(Math.abs(parts[0].share - 0.3) < 1e-9); assert.ok(Math.abs(parts[1].share - 3 / 7) < 1e-9);
-  assert.deepEqual(protect(g2, 2, F), { tp: 0, sl: protect(g2, 2, F).sl, ap: 0, ts: 0 }, 'на біржі лише стоп');
+  assert.deepEqual(protect(g2, 2, F), { tp: 2.08, sl: protect(g2, 2, F).sl, ap: 0, ts: 0 }, 'останній тейк — TP позиції');
+  assert.deepEqual(parts.map((e) => e.ks), [[0], [1]], 'номери взятих тейків');
 });
