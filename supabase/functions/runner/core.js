@@ -1,6 +1,6 @@
 // Ядро серверного запуску бота: чиста функція без мережі й бази (тестується в Node: tests/runner-core.test.mjs).
 // Відновлює стан бота, проганяє закриті свічки після останньої обробленої (lt) і повертає новий стан і події.
-import { Bot, DEF, entry, normG, ocAt, tfMs } from "./engine.js";
+import { DEF, entry, gridOn, mkBot, normG, ocAt, tfMs } from "./engine.js";
 
 /* інтервали бірж для таймфреймів бота (години → рядок API) */
 export const INTERVAL = { [1 / 12]: "5m", 0.25: "15m", 1: "1h", 4: "4h", 12: "12h", 24: "1d", 168: "1w" };
@@ -13,10 +13,10 @@ export function botConfig(config) {
 }
 
 export function restoreBot(g, state, funding = null, filters = null) {
-  const b = new Bot(g, funding, filters);
+  const b = mkBot(g, funding, filters);
   // глибока копія: обробка не змінює переданий стан
   const s = state && state.b ? JSON.parse(JSON.stringify(state.b)) : null;
-  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; b.po = s.po && s.po.px > 0 ? s.po : null; } // стан без лічильника (до оновлення): рахуємо наявні угоди
+  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; b.po = s.po && s.po.px > 0 ? s.po : null; if (gridOn(g)) { b.gs = s.gs || null; b.lc = s.lc || 0; } } // стан без лічильника (до оновлення): рахуємо наявні угоди
   return b;
 }
 
@@ -38,7 +38,7 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
   let lt = state && Number.isFinite(state.lt) ? state.lt : (A.length ? A[A.length - 1].t + W : now);
   let pk = state?.pk ?? 0, dd = state?.dd ?? 0;
   const events = [], e = A.length ? entry(A, g) : [];
-  let skipped = 0;
+  let skipped = 0, gx = 0; // gx — обертів комірок гріда за цей запуск
   for (let i = 0; i < A.length; i++) {
     const c = A[i], ct = c.t + W;
     if (ct <= lt) continue;
@@ -47,6 +47,18 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     const n0 = b.tr.length, p0 = b.pos, o0 = p0 ? p0.n : 0, c0 = p0 ? p0.cost : 0, q0 = p0 ? p0.q : 0, h0 = p0 ? !!p0.t1 : false, z0 = p0 ? p0.nbz || 0 : 0, k0 = p0 && p0.t1 ? p0.tk || 0 : 0; // p0 — той самий об'єкт, що змінює step: значення до свічки — копіями
     let en = e[i];
     if (en && !p0 && !entryOk) { en = false; skipped++; } // ліміт ризику: нову угоду не відкривати
+    if (gridOn(g)) { // грід-бот: старт / кінець сітки — події для біржі; оберти комірок — лише в моделі (біржа веде свої ордери)
+      const gs0 = b.gs ? b.gs.t0 : 0;
+      if (!b.gs && !entryOk) { skipped++; continue; } // ліміт ризику: нову сітку не запускати
+      b.step(Math.floor(c.t / W), c, false);
+      for (const l of b.tr.slice(n0)) if (l.sl || l.liq) events.push({ kind: "gend", why: l.liq ? "liq" : "sl", pnl: l.pnl, price: l.f[l.f.length - 1].p, lt: gs0, t: ct });
+      const gs = b.gs;
+      if (gs0 && (!gs || gs.t0 !== gs0) && !b.tr.slice(n0).some((l) => l.sl || l.liq)) events.push({ kind: "gend", why: "rs", pnl: 0, price: c.c, lt: gs0, t: ct });
+      if (gs && gs.t0 !== gs0) events.push({ kind: "gstart", lt: gs.t0, t: ct, price: gs.p0, L: gs.L, q: gs.q, K: gs.K, d: g.d || 0, notional: g.base * (g.lev || 1) });
+      gx += b.tr.slice(n0).filter((l) => !l.sl && !l.liq).length;
+      const v = b.eqv(c); pk = Math.max(pk, v); dd = Math.min(dd, v - pk);
+      continue;
+    }
     const po0 = b.po ? b.po.t : 0;
     b.step(Math.floor(c.t / W), c, en, undefined, e.x && e.x[i], ocAt(e, i), e.s && e.s[i]);
     // вхід з відступом (g.eo): новий лімітний ордер входу — на біржу; знятий без виконання — зняти й на біржі
@@ -67,7 +79,7 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     }
   }
   const tr = b.tr.slice(-keepTrades);
-  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}), ...(b.po ? { po: b.po } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
+  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}), ...(b.po ? { po: b.po } : {}), ...(gridOn(g) ? { gs: b.gs, lc: b.lc, gn: (state?.b?.gn || 0) + gx } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
 }
 
 /* текст події для журналу й Telegram */
@@ -75,6 +87,8 @@ export function eventText(ev, g) {
   const pair = g.pair + ((ev.d || g.d) < 0 ? " Short" : " Long");
   const f = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
   if (ev.kind === "open") return `Orbix (сервер): ${pair} — відкрито позицію по ${ev.price}`;
+  if (ev.kind === "gstart") return `Orbix (сервер): ${g.pair} — грід запущено від ${ev.price}: ${ev.L.length - 1} комірок, ${ev.L[0]} … ${ev.L[ev.L.length - 1]}`;
+  if (ev.kind === "gend") return `Orbix (сервер): ${g.pair} — ${ev.why === "sl" ? "грід закрито стопом за діапазоном" : ev.why === "liq" ? "грід ліквідовано" : "ціна вийшла з діапазону — сітку перезапущено"}${ev.why !== "rs" ? `, результат ${ev.pnl >= 0 ? "+" : "−"}${Math.abs(ev.pnl).toFixed(2)} USDT` : ""}`;
   if (ev.kind === "po") return `Orbix (сервер): ${pair} — сигнал входу: лімітний ордер по ${ev.price}`;
   if (ev.kind === "pox") return `Orbix (сервер): ${pair} — лімітний вхід знято: ціна не дійшла`;
   if (ev.kind === "dca") return `Orbix (сервер): ${pair} — докупівля №${ev.n} по ${ev.price}`;
