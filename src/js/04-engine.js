@@ -234,7 +234,7 @@ return{n:s.n,mn,dca,end:b.eqv(A[A.length-1]),liq:b.tr.some(t=>t.liq),sl:b.tr.fil
 const STR=[['Mean reversion: RSI + Bollinger',['rsi','bb'],2],['Осцилятори: RSI, CCI, Stochastic (2 з 3)',['rsi','cci','stoch'],2],['Тренд + відкат: EMA, RSI, MACD',['ema','rsi','macd'],3],['Патерн + рівень підтримки',['pat','lvl'],2],['Fibonacci + RSI',['fib','rsi'],2],['TA-консенсус + Bollinger',['ta','bb'],2],['MACD + Stochastic',['macd','stoch'],2],
 ['SuperTrend + RSI',['st','rsi'],2],['Keltner + RSI',['kc','rsi'],2],['Parabolic SAR + MACD',['psar','macd'],2],['Hull MA + Stochastic',['hma','stoch'],2],['% зміни ціни + Bollinger',['pc','bb'],2]];
 const pick=(R,a)=>a[R()*a.length|0];
-/* Авто-майстер. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
+/* Orbix Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
    1) широкий пошук: таймфрейм × стратегія × напрям × випадкові параметри — оцінка на навчанні;
    2) доведення: найкращі кандидати — сусідні значення по одному параметру;
    3) фільтри й вихід за сигналом: кожен варіант лишається, лише якщо покращує оцінку на навчанні;
@@ -257,7 +257,7 @@ function amFlt(g){const V=[],H=g.tf<4?4:g.tf<24?24:g.tf<168?168:0;if(H)V.push({h
    Long/Short — 68 % ботів у плюсі замість 53 %, нейтральні — 75 % замість 50 %, великих збитків 0 замість 5; угод удвічі менше */
 function amTrend(c,o){if(c.trend===0||o.g.tf>=24||o.g.htf)return o;const g={...o.g,htf:24,hte:50};return{...o,g,e:entry(o.A,g).slice(-o.k)}}
 const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
-/* етапи Авто-майстра: кандидати (широкий пошук), доведення одного кандидата, вибір трьох найкращих */
+/* етапи Orbix Pilot: кандидати (широкий пошук), доведення одного кандидата, вибір трьох найкращих */
 function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:[1,2,3].filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0;
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
 /* гнучкі набори (c.nf — кількість фільтрів; −1 — від 2 до 6): випадкові комбінації шаблонів FT замість готових стратегій */

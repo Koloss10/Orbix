@@ -1,4 +1,4 @@
-/* ---------- Авто-майстер ---------- */
+/* ---------- Orbix Pilot ---------- */
 const AWP=[[168,'1 тиждень'],[720,'1 місяць'],[4380,'6 місяців'],[8760,'1 рік'],[17520,'2 роки'],[26208,'3 роки']];
 $('#awf').innerHTML=sel('awe','Біржа',[])+sel('awp','Пара',PK.map(k=>[k,k]),'BTC/USDT')+'<label>Депозит, USDT (0 = підібрати)<input id="awa" type="number" inputmode="decimal" step="any" value="1000"></label>'+sel('awr2','Період бектесту',AWP,8760)+sel('awt','Таймфрейм свічок',[[0,'Авто (1г, 4г, 12г, 1д, 1т)'],...TFS])+sel('awd','Напрямок',[[0,'Авто'],[1,'Long'],[-1,'Short'],[9,'Нейтральний']])+sel('awnf','Фільтри входу',[[-2,'Підібрати самостійно'],[0,'Лише готові стратегії']],-2)+sel('awnf2','Скільки фільтрів додати',[[0,'Визначить сам'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],0)+sel('awsm','Стоп-лос',[[0,'Авто: порівняти'],[1,'Зі стопом'],[2,'Без стопу']],0)+sel('awrv','Реінвестування прибутку',[[0,'Вимкнено'],[.25,'25 %'],[.5,'50 %'],[1,'100 %']],0)+sel('awtr','Лише за денним трендом',[[1,'Так — менше угод, менше збитків'],[0,'Ні']])+sel('awm','Ринок',[[1,'Futures'],[0,'Spot']])+sel('awl','Плече',[[0,'Авто (1–3×)'],[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×'],[10,'10×']]);
 let AW={r:[],c:null},awi=0;
@@ -48,7 +48,7 @@ $('#awg').onclick=()=>go('aw');
 /* «Скільки фільтрів додати» — лише для самостійного підбору */
 const awTg=()=>{$('#awnf2').closest('label').hidden=+$('#awnf').value!==-2};$('#awnf').addEventListener('change',awTg);awTg();
 
-/* ---------- топові боти: щонеділі перераховує Автомайстер ---------- */
+/* ---------- топові боти: щонеділі перераховує Orbix Pilot ---------- */
 let TOP=ld('ztop',{ts:0,at:0,list:[]}),topBusy=0;if(!TOP.v||TOP.v<5)TOP={ts:0,at:0,list:[],v:5};
 const TPER=[[24,'День'],[168,'Тиждень'],[720,'Місяць'],[8760,'Рік']];
 let TF=ld('ztf',{per:8760,by:'roi',dep:0,d:0,tf:0,dd:0,ex:''});
@@ -60,14 +60,14 @@ function addFav(E,ex){TOP.list=[pack(E,ex),...TOP.list.filter(x=>x.g.pair!==E.g.
 function topJob(force){const ws=lastSun();if(topBusy||MD.mode==='init'||(!force&&TOP.ts>=ws&&TOP.m===MD.mode))return;topBusy=1;const pairs=PK.slice(0,12),res=[];let i=0,skipped=0;favs();
 const step=async()=>{if(i>=pairs.length){/* рейтинг — лише за перевіркою поза підбором (останні 30% періоду), щоб не винагороджувати підгонку */
 res.sort((a,b)=>((b.wf&&b.wf.v==='стабільна')-(a.wf&&a.wf.v==='стабільна'))||(b.troi+(b.tdd||0))-(a.troi+(a.tdd||0)));TOP={ts:ws,at:Date.now(),list:res.slice(0,30),v:5,m:MD.mode,skip:skipped,np:pairs.length};sv('ztop',TOP);topBusy=0;favs();seed();return}
-const p=pairs[i++];$('#tops').textContent=`Авто-майстер оновлює топ на ${hsrc()} і робить walk-forward перевірку: ${i} з ${pairs.length}…`;
+const p=pairs[i++];$('#tops').textContent=`Orbix Pilot оновлює топ на ${hsrc()} і робить walk-forward перевірку: ${i} з ${pairs.length}…`;
 try{await need(dk({pair:p,fut:1}));const ex=cx.find(e=>listed(p,e));if(ex){const c={pair:p,ex,amt:0,per:8760,tf:0,dr:0,fut:1,lev:0},t=auto(c,ws%997);
 /* у топ потрапляють лише пари, де підбір пройшов walk-forward перевірку */
 const w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe};if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)res.push({...pack(E,ex),wf})}else skipped++}}catch(e){}
 setTimeout(step,20)};step()}
 function tfilter(){$('#tfl').innerHTML=sel('tf-per','Період',TPER,TF.per)+sel('tf-by','Сортувати за',[['roi','Дохідність, %'],['pnl','PnL, USDT'],['wr','Win rate'],['n','Кількість угод'],['dd','Найменша просадка']],TF.by)+sel('tf-dep','Депозит до',[[0,'Будь-який'],[100,'100 USDT'],[300,'300 USDT'],[500,'500 USDT'],[1000,'1 000 USDT'],[3000,'3 000 USDT']],TF.dep)+sel('tf-d','Напрямок',[[0,'Усі'],[1,'Long'],[-1,'Short']],TF.d)+sel('tf-tf','Таймфрейм',[[0,'Усі'],...TFS],TF.tf)+sel('tf-dd','Просадка до',[[0,'Будь-яка'],[5,'5%'],[10,'10%'],[20,'20%'],[35,'35%']],TF.dd)+sel('tf-ex','Біржа',[['','Усі'],...cx.map(e=>[e,e])],TF.ex);
 $('#tfl').onchange=()=>{TF={per:+$('#tf-per').value,by:$('#tf-by').value,dep:+$('#tf-dep').value,d:+$('#tf-d').value,tf:+$('#tf-tf').value,dd:+$('#tf-dd').value,ex:$('#tf-ex').value};sv('ztf',TF);favs()}}
-/* єдиний список «Топ Боти»: готові стратегії Orbix (Supabase) + результати Авто-майстра */
+/* єдиний список «Топ Боти»: готові стратегії Orbix (Supabase) + результати Orbix Pilot */
 let FAVT=ld('zfavt',{}),ITEMS={};
 const tkey=x=>'t:'+x.g.pair+'|'+x.g.tf+'|'+x.g.d+'|'+(x.g.name||'')+'|'+x.ex;
 function topItems(){const o=[];for(const p of PRE){if(!p._p)continue;o.push({k:'p:'+p.id,src:'pre',pid:p.id,ex:p.exchange,g:{...DEF,...p.config,name:p.name},need:p._dep,res:0,troi:null,p:p._p,title:p.name,desc:p.description||'',risk:p.risk_level})}
@@ -75,12 +75,12 @@ for(const x of TOP.list)o.push({...x,k:tkey(x),src:'top',title:x.g.pair,desc:x.g
 const isFav=it=>it.src==='pre'?FAVP.has(it.pid):!!FAVT[it.k];
 function tcard(it,r,per){const s=it.p&&it.p[per]||{pnl:0,roi:0,n:0,wr:0,ddp:0},fv=isFav(it),g=it.g;ITEMS[it.k]=it;
 return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${r?'#'+r+' ':''}${esc(it.title)}</b><button class="b sm tg" data-a="f" data-k="${esc(it.k)}" aria-pressed="${fv}" aria-label="${fv?'Прибрати з обраних':'Додати в обрані'}" style="font-size:18px;min-width:44px">${fv?'★':'☆'}</button></div>
-<p class="mu">${it.src==='pre'?g.pair+' · ':''}${dir(g)} · ${tfl(g.tf)} · ${g.lev||1}× · ${esc(it.ex)}${it.risk?' · ризик '+(RISK[it.risk]||esc(it.risk)):''}</p><p class="mu">${it.src==='pre'?'Orbix: ':'Авто-майстер: '}${esc(it.desc)}</p>${it.wf?`<p class="mu">Walk-forward: <b class="${it.wf.v==='стабільна'?'up':''}">${it.wf.pos} з ${it.wf.n} кроків у плюсі</b>, ${it.wf.v}</p>`:''}
+<p class="mu">${it.src==='pre'?g.pair+' · ':''}${dir(g)} · ${tfl(g.tf)} · ${g.lev||1}× · ${esc(it.ex)}${it.risk?' · ризик '+(RISK[it.risk]||esc(it.risk)):''}</p><p class="mu">${it.src==='pre'?'Orbix: ':'Orbix Pilot: '}${esc(it.desc)}</p>${it.wf?`<p class="mu">Walk-forward: <b class="${it.wf.v==='стабільна'?'up':''}">${it.wf.pos} з ${it.wf.n} кроків у плюсі</b>, ${it.wf.v}</p>`:''}
 <p class="mono ${cls(s.roi)}" style="margin:6px 0;font-size:18px">${f(s.roi,1)}% <span style="font-size:13px">(${f(s.pnl,0)} USDT)</span></p>
 <p class="mu">За ${TPER.find(t=>t[0]===per)[1].toLowerCase()}: угод ${s.n}, win ${s.wr.toFixed(0)}%, просадка ${f(s.ddp,1)}%${it.src==='top'&&per===8760?'. Рік включає період підбору параметрів — орієнтуйтесь на тест поза підбором.':''}</p><p class="mu">Депозит від ${n2(it.need,0)} USDT${it.res?', страховка '+n2(it.res,0):''}.${it.troi!=null?` Тест поза підбором: ${f(it.troi,0)}%.`:''}</p>
 <div class="row"><button class="b p" data-k="${esc(it.k)}" data-a="r">Запустити</button><button class="b" data-k="${esc(it.k)}" data-a="o">Відкрити</button></div></div>`}
 function favs(){const all=topItems(),per=TF.per;
-$('#tops').textContent=(topBusy?'':TOP.at?`Авто-майстер: ${fmtd(TOP.at)}, наступне оновлення в неділю.${TOP.skip?` Не пройшли walk-forward: ${TOP.skip} з ${TOP.np} пар.`:''} `:'Авто-майстер ще не рахував топ. ')+(PRE.length?`Стратегій Orbix: ${PRE.length}. `:'')+`Відсотки — бектест на ${hsrc()}, а не обіцянка прибутку.`;
+$('#tops').textContent=(topBusy?'':TOP.at?`Orbix Pilot: ${fmtd(TOP.at)}, наступне оновлення в неділю.${TOP.skip?` Не пройшли walk-forward: ${TOP.skip} з ${TOP.np} пар.`:''} `:'Orbix Pilot ще не рахував топ. ')+(PRE.length?`Стратегій Orbix: ${PRE.length}. `:'')+`Відсотки — бектест на ${hsrc()}, а не обіцянка прибутку.`;
 const L=all.map(x=>({x,s:x.p&&x.p[per]||{pnl:0,roi:0,n:0,wr:0,ddp:0}})).filter(({x,s})=>(!TF.dep||x.need<=TF.dep)&&(!TF.d||x.g.d===TF.d)&&(!TF.tf||x.g.tf===TF.tf)&&(!TF.dd||-s.ddp<=TF.dd)&&(!TF.ex||x.ex===TF.ex));
 L.sort((a,b)=>TF.by==='dd'?b.s.ddp-a.s.ddp:b.s[TF.by]-a.s[TF.by]);
 $('#fav').innerHTML=L.length?L.slice(0,10).map(({x},r)=>tcard(x,r+1,per)).join(''):(topBusy||MD.mode==='init'?'<p class="mu">Рахую…</p>':'<p class="mu">За цим фільтром ботів немає. Змініть фільтр або натисніть «Оновити».</p>');
