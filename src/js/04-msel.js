@@ -23,9 +23,10 @@ function strCS(sg,k){const out=[],rec=(i,a)=>{if(a.length===k){out.push(a.map(x=
 /* варіанти виходу для набору: вихід за сигналом — віддзеркалений вхідний шаблон (перекупленість для Long) */
 const XT=[[{a:{t:'f',i:'rsi',tf:0,p:[14]},op:'>',b:{t:'n',v:65}}],[{a:{t:'f',i:'rsi',tf:0,p:[14]},op:'>',b:{t:'n',v:72}}],[{a:{t:'f',i:'stk',tf:0,p:[14]},op:'>',b:{t:'n',v:80}}],
 [{a:{t:'f',i:'c',tf:0,p:[]},op:'>',b:{t:'f',i:'bbu',tf:0,p:[20,2]}}]];
-function selExits(c,g){const V=[{trail:.005},{trail:.01},{tps:[[g.tp,.5],[g.tp*2,.5]]},{tps:[[g.tp,.3],[g.tp*2,.3],[g.tp*3.5,.4]]}];
-for(const x of XT){const fx=g.d<0?csMirror([x]):[x];V.push({fx,xmin:g.tp*.5},{fx,xmin:g.tp,tp:10})}
-if(!c.sm&&g.fut)V.push(amNoStop(c,g));return V}
+function selExits(c,g){const rr=c.rr>0,V=rr?[]:[{trail:.005},{trail:.01},{tps:[[g.tp,.5],[g.tp*2,.5]]},{tps:[[g.tp,.3],[g.tp*2,.3],[g.tp*3.5,.4]]}];
+/* стоп/тейк (c.rr): вихід за сигналом лише з прибутком не менше тейку — співвідношення не порушується */
+for(const x of XT){const fx=g.d<0?csMirror([x]):[x];if(!rr)V.push({fx,xmin:g.tp*.5});V.push({fx,xmin:g.tp,tp:10})}
+if(amNoStopOk(c)&&g.fut)V.push(amNoStop(c,g));return V}
 /* додати фільтр бібліотеки до бота: до кожної групи входу (готова стратегія стає набором сигналів), для Short — дзеркально */
 function selAdd(g,f){const ff=g.d<0?csMirror([[f]])[0][0]:f,G=g.flx&&csOn(g.fe)?g.fe:strCS(g.sg,g.k),n0=g.n0||g.name;
 return{...g,flx:1,fe:G.map(gr=>[...gr,ff]),sg:['rsi'],k:1,n0,name:g.name+' + '+csName([[ff]])}}
@@ -39,11 +40,11 @@ return added}
 /* фільтр бібліотеки як самостійний сигнал входу на сітці кандидата o: найкращий за стійкістю, з активністю на відборі */
 function selSolo(o,c,lib){let best=null;for(const x of lib){const ff=o.g.d<0?csMirror([[x.f]])[0][0]:x.f,g={...o.g,flx:1,fe:[[ff]],sg:['rsi'],k:1,n0:'',name:'Фільтр: '+csName([[ff]])},e=entry(o.A,g).slice(-o.k),q={...o,e},r=amEval(q,g);
 if(!r)continue;Object.assign(q,r);amRob(q);if(q.ok&&q.v.n>=SELMV&&(!best||q.rob>best.rob))best=q}return best}
-function* autoSelG(c,salt=0){yield{p:.02,t:'Шукаю основу: таймфрейм, напрям, сітка…'};const{top,R,LV}=amCands({...c,nf:0},salt),ALL={},solo=[];
-for(let i=0;i<top.length;i++){const o=top[i],lib=ALL[o.g.tf]||(ALL[o.g.tf]=ftAll(o.g.tf));yield{p:.05+.9*i/top.length,t:`Перебираю фільтри для варіанта ${i+1} з ${top.length} (${tfl0(o.g.tf)}, ${o.g.d>0?'Long':o.g.d<0?'Short':'нейтральний'})…`};
+function* autoSelG(c,salt=0){yield{p:.02,t:'Порівнюю стратегії й таймфрейми на однакових сітках…'};const{top,R,LV,scr,nev}=amCands({...c,nf:0},salt),ALL={},solo=[];
+for(let i=0;i<top.length;i++){const o=top[i],lib=ALL[o.g.tf]||(ALL[o.g.tf]=ftAll(o.g.tf));yield{p:.05+.9*i/top.length,t:`Підбираю параметри й фільтри для варіанта ${i+1} з ${top.length} (${tfl0(o.g.tf)}, ${o.g.d>0?'Long':o.g.d<0?'Short':'нейтральний'})…`};
 amRefine(o,c,R,LV);if(!c.nf2){const q=selSolo(o,c,lib);if(q){for(const f of selExits(c,q.g))amTry(q,f);solo.push(q)}}
 selBoost(o,c,lib);for(const f of selExits(c,o.g))amTry(o,f)}
 /* мінімальна активність: на відборі щонайменше SELMV угод (якщо таких кандидатів немає — усі) */
-const pool=[...top,...solo],act=pool.filter(o=>o.v&&o.v.n>=SELMV);yield{p:1,done:amPick(c,act.length?act:pool),solo}}
+const pool=[...top,...solo],act=pool.filter(o=>o.v&&o.v.n>=SELMV),out=amPick(c,act.length?act:pool);out.scr=scr;out.nev=nev.n;yield{p:1,done:out,solo}}
 const tfl0=tf=>typeof tfl==='function'?tfl(tf):tf+' год';
 function autoSel(c,salt=0){let r=null;for(const x of autoSelG(c,salt))if(x.done)r=x.done;return r||[]}
