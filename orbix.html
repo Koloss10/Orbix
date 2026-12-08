@@ -1645,7 +1645,12 @@ function mk(g,ex,on=true,m={}){g=normG({...DEF,...g});const t0=+m.t0||clk(dk(g))
 const x={id:++uid,g,ex,on,b:new Bot(g),pk:0,dd:0,t0,lt:t0,sp,tn:!!m.tn&&!!g.fut,srv:!!m.srv,srvEx:m.srvEx||null,gh:ghOk(m.gh),vw:vwOk(m.vw)};advance(x,0);bots.push(x);return x}
 function setOn(x,on){if(!!x.on===!!on)return;const t=clk(dk(x.g));x.on=!!on;if(on)x.sp.push([t,null]);else{const l=x.sp[x.sp.length-1];if(l&&l[1]==null)l[1]=t}}
 const bv=x=>x.b.eqv(lastC(dk(x.g)));
-let BOOT=0,KEEP=[];const sloc=()=>{if(BOOT)sv('zorya3',bots.map(({g,ex,on,rid,pid,t0,sp,tn,srv,srvEx,demo,gh,vw})=>({g,ex,on,rid,pid,t0,sp,tn,srv,srvEx,...(vw&&vw!=='ladder'?{vw}:{}),...(demo?{demo:1}:{}),...(gh&&gh.length?{gh}:{})})).concat(KEEP))},sbots=()=>{sloc();cloudQ()};
+let BOOT=0,KEEP=[],BLOAD=0;
+/* історія для ботів: різні пари/таймфрейми — паралельно (до 4 запитів), той самий ключ — один запит на найбільшу глибину.
+   Раніше історія вантажилась по черзі для кожного бота, і на екрані довго було «Ботів ще немає». */
+async function needBots(list){const m=new Map();for(const x of list){if(!x||!x.g||!PAIRS[x.g.pair])continue;const k=dk(x.g),h=hrsFor(x.t0,x.g.tf);m.set(k,Math.max(m.get(k)||0,+h||0))}
+const q=[...m];BLOAD++;try{await Promise.all(Array.from({length:Math.min(4,q.length)},async()=>{for(let e=q.shift();e;e=q.shift()){try{await need(e[0],e[1]||undefined)}catch(_){}}}))}finally{BLOAD--}}
+const sloc=()=>{if(BOOT)sv('zorya3',bots.map(({g,ex,on,rid,pid,t0,sp,tn,srv,srvEx,demo,gh,vw})=>({g,ex,on,rid,pid,t0,sp,tn,srv,srvEx,...(vw&&vw!=='ladder'?{vw}:{}),...(demo?{demo:1}:{}),...(gh&&gh.length?{gh}:{})})).concat(KEEP))},sbots=()=>{sloc();cloudQ()};
 /* модель перевіряє трейлінг лише на закритих свічках: ціна вже за стопом — пояснити, коли угоду буде закрито */
 function candleEnd(tf,now=Date.now()){const W=tfMs(tf||1),o=tf==168?4*864e5:0;return Math.floor((now-o)/W)*W+o+W} // тиждень біржі — з понеділка 00:00 UTC
 function trHint(x,p){const c=lastC(dk(x.g)),px=c&&+c.c,dd=dOf(x.g,p),st=p.peak*(1-dd*x.g.trail);if(!(px>0)||(dd>0?px>st:px<st))return'';
@@ -1671,7 +1676,7 @@ return`<div class="bc ${x.on?'on':'off'} s-${sk}" data-bot="${x.id}"><div class=
 ${typeof cfgHtml==='function'?cfgHtml(x):''}${srvLine(x)}${p&&p.ta&&+x.g.trail>0&&p.peak>0?`<p class="mu" style="margin:0">Тейк-профіт досягнуто — працює трейлінг: угода закриється, коли ціна відкотиться на ${n2(x.g.trail*100,2).replace(/,?0+$/,'')} % від ${dOf(x.g,p)>0?'максимуму':'мінімуму'} ${n2(p.peak,p.peak<1?5:2)} (≈ ${n2(p.peak*(1-dOf(x.g,p)*x.g.trail),p.peak<1?5:2)}).</p>${trHint(x,p)}`:''}${typeof errLine==='function'?errLine(x):''}${x.g.maxd>0?`<p class="mu" style="margin:0">Угод: ${x.b.nd||0} з ${x.g.maxd}${(x.b.nd||0)>=x.g.maxd&&!p?' — ліміт досягнуто, нових угод бот не відкриватиме':(x.b.nd||0)>=x.g.maxd?' — ліміт досягнуто, поточна угода буде остання':''}</p>`:''}${x.tn?((ex,r)=>r&&(r.worst>=.1||r.zero)?`<p class="rndw" style="margin:0">${rndText(r,ex,1)}</p>`:'')(x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit',rndInfo(x.g,x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit')):''}<div class="bm"><div>PnL з відкритою<b class="${cls(v)}">${f(v)}</b></div><div>Угод / win<b>${s.length} / ${s.length?Math.round(w/s.length*100):0}%</b></div><div>Позиція<b>${p?p.n+' з '+x.g.orders+' орд.':'немає'}</b></div><div>Просадка<b class="${cls(x.dd)}">${f(x.dd,0)}</b></div>${fdCell(x,p)}</div>
 <div class="gr" id="gr${x.id}" hidden></div><div class="gr" id="jr${x.id}" hidden></div></div>`}
 const BGR=[['err','Потребують уваги'],['deal','В угоді'],['wait','Очікують сигнал'],['stop','Зупинено']];
-function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Авто-майстром або створіть свого.</p>'}
+function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):(BLOAD?'<p class="mu">Завантажую ботів та їхню історію…</p>':'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Авто-майстром або створіть свого.</p>')}
 function lst(){lstTo($('#bl'),bots);lstTo($('#bl2'),typeof blFilter==='function'?blFilter(bots):bots,!!(typeof BLF!=='undefined'&&BLF&&BLF.so));upd()}
 const jrn=x=>x.b.tr.length?x.b.tr.slice(-10).reverse().map(t=>`<div class="tr"><span>${tm(t.ts)}, ордерів ${t.n}${t.man?', вручну':t.cx?', скасовано':t.xs?', сигнал':t.liq?', ліквідація':t.sl?', SL':''}</span><span class="mono ${cls(t.pnl)}">${f(t.pnl)}</span></div>`).join(''):'<p class="mu">Угод ще немає.</p>';
 function upd(){let pnl=0,all=[];
@@ -1699,7 +1704,7 @@ HERO.ck=null;$('#h-aw').onclick=()=>go('aw');$('#h-nb').onclick=()=>go('bd');$('
 const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
 const d0=Math.floor(Date.now()/864e5)*864e5,day=all.reduce((a,t)=>a+((+t.ts||0)>=d0?+t.pnl||0:0),0),dn=all.filter(t=>(+t.ts||0)>=d0).length;
 const w=all.filter(t=>t.pnl>0).length,wr=all.length?w/all.length:0;
-$('#h-st').className='h-pill '+(on?'on':'off');$('#h-st').innerHTML=`<i></i>${on?(srv?`Сервер 24/7 · ${srv} з ${on} ботів`:`Працюють ${on} з ${bots.length} ботів`):(bots.length?'Усі боти на паузі':'Ботів ще немає')}`;
+$('#h-st').className='h-pill '+(on?'on':'off');$('#h-st').innerHTML=`<i></i>${on?(srv?`Сервер 24/7 · ${srv} з ${on} ботів`:`Працюють ${on} з ${bots.length} ботів`):(bots.length?'Усі боти на паузі':BLOAD?'Завантажую ботів…':'Ботів ще немає')}`;
 $('#h-upd').textContent=MD.mode==='live'?'дані біржі наживо':'демо-дані';
 heroNum($('#h-pnl'),pnl);$('#h-pct').textContent=inv?`${pnl>=0?'+':'−'}${n2(Math.abs(pnl/inv*100),2)}%`:'';$('#h-pct').className='h-pct '+cls(pnl);$('#h-pct').hidden=!inv;
 $('#h-day').innerHTML=`Сьогодні <b class="mono ${cls(day)}">${f(day)}</b> <span class="mu">· ${dn} ${dn%10===1&&dn%100!==11?'угода':dn%10>=2&&dn%10<=4&&(dn%100<12||dn%100>14)?'угоди':'угод'}</span>`;
@@ -2399,7 +2404,10 @@ m.innerHTML=head+MENU.filter(([k])=>(VARIANT!==2||k!=='pf')&&(k!=='adm'||CLOUD.a
 const t=$('#tab');if(VARIANT===2){t.hidden=false;$('#wrap').classList.add('tb');t.innerHTML=[['ov','Головна'],['bots','Боти'],['mk','Ринок'],['top','Топ'],['menu','Меню']].map(([k,l])=>`<button data-v="${k}" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k==='top'?'aw':k==='menu'?'set':k]}</svg>${l}</button>`).join('');t.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.v==='menu'?mnu(1):go(b.dataset.v)}}}
 function mnu(o){if(o&&$('#srp')&&!$('#srp').hidden)srOpen(0);if(!o&&$('#mn').contains(document.activeElement))$('#mb').focus();$('#mn').hidden=$('#sh').hidden=!o;$('#mb').setAttribute('aria-expanded',!!o);if(o){const f=$('#mn button');f&&f.focus()}}
 const VIEWS=['ov','bots','mk','aw','bd','bs','jr','st','mon','sx','set','pf','fb','adm','help','wiki','ai'];let CUR='ov';
-function go(n){if(n!=='bd'&&typeof edEnd==='function')edEnd();if(n==='top'){go('ov');setTimeout(()=>{const e=$('#home-top');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
+/* графік на весь екран блокує прокрутку сторінки (body overflow hidden); при переході на іншу вкладку — зняти,
+   інакше нова вкладка не прокручується (крім екрана блокування — його знімає лише розблокування) */
+function fsOff(){for(const e of document.querySelectorAll('.xfs'))e.classList.remove('xfs');const lk=$('#lk');if(!lk||lk.hidden)document.body.style.overflow=''}
+function go(n){fsOff();if(n!=='bd'&&typeof edEnd==='function')edEnd();if(n==='top'){go('ov');setTimeout(()=>{const e=$('#home-top');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
 if(n==='fb'&&CUR!=='fb')FB.from=CUR;VIEWS.forEach(k=>{const e=$('#v-'+k);if(e)e.hidden=k!==n});CUR=n;$$('.mi').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));$$('#tab button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));mnu(0);scrollTo(0,0);
 if(n==='st')sta();if(n==='mon')monR(1);if(n==='bd')pv();if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
 $('#mb').onclick=()=>mnu($('#mn').hidden);$('#sh').onclick=()=>mnu(0);$('#brand').onclick=()=>go('ov');
@@ -2518,7 +2526,7 @@ async function cloudIn(u){const prevU=ld('zuid','');if(prevU&&prevU!==u.id)pfLoc
 if(ld('zuid','')!==u.id)bots=bots.filter(x=>!x.rid);bots=bots.filter(x=>!x.demo);KEEP=KEEP.filter(x=>!x.demo); // демо-боти в акаунт не переносятьсяsv('zuid',u.id);
 await (csQ=csQ.then(()=>cloudSave(1)));if(CLOUD.err)return;
 const r=await SB.from('bots').select('id,exchange,status,config,preset_id,started_at').order('created_at');if(r.error)return cloudFail(r.error);
-for(const row of r.data){const c=row.config||{};if(c.pair&&PAIRS[c.pair])try{await need(dk(c),hrsFor(c._t0,c.tf))}catch(e){}}
+BLOAD++;if(!bots.length)lst();try{await needBots(r.data.map(row=>({g:row.config||{},t0:(row.config||{})._t0})))}finally{BLOAD--}
 bots=[];for(const row of r.data){const{_t0,_sp,_tn,_srv,_ex,_gh,_vw,...g}=row.config||{};if(!g.pair||!PAIRS[g.pair]||!ready(dk(g)))continue;const x=mk(g,row.exchange,row.status==='running',{t0:_t0||Date.parse(row.started_at||'')||0,sp:_sp,tn:_tn,srv:_srv,srvEx:_ex,gh:_gh,vw:_vw});x.rid=row.id;x.pid=row.preset_id;x._h=JSON.stringify(brow(x))}
 CLOUD.known=new Set(r.data.map(x=>x.id));sloc();lst();
 const b=await SB.from('backtests').select('id,exchange,config,results,created_at').order('created_at',{ascending:false}).limit(12);
@@ -3142,7 +3150,7 @@ async function boot(){try{await MD.ip}finally{splashEnd()}accR();mnuR();
 $('#fp').innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');{const a=$('#awp'),v=a.value;a.innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');a.value=PAIRS[v]?v:PAIRS['BTC/USDT']?'BTC/USDT':PK[0]}$('#pl').innerHTML=PK.map(k=>`<option value="${k}">`).join('');if(!PAIRS[MKP])MKP=PK[0];
 const saved=ld('zorya3',[]).filter(x=>x&&x.g),ps=[...new Set(saved.map(x=>x.g.pair).filter(p=>PAIRS[p]))];
 $('#tops').textContent=MD.mode==='live'?`Завантажую реальні дані ${MD.src}…`:'Біржі недоступні, працюю на демо-даних.';
-try{await need('BTC/USDT')}catch(e){}for(const x of saved)if(PAIRS[x.g.pair])try{await need(dk(x.g),hrsFor(x.t0,x.g.tf))}catch(e){}
+BLOAD++;if(saved.length)lst();try{await Promise.all([need('BTC/USDT').catch(()=>{}),needBots(saved)])}finally{BLOAD--}
 for(const x of saved){if(PAIRS[x.g.pair]&&ready(dk(x.g))){const b=mk(x.g,x.ex,x.on!==false,{t0:x.t0,sp:x.sp,tn:x.tn,srv:x.srv,srvEx:x.srvEx,gh:x.gh,vw:x.vw});b.rid=x.rid;b.pid=x.pid;if(x.demo)b.demo=1}else KEEP.push(x)}
 BOOT=1;{const xs=new Set(bots.filter(x=>x.tn).map(x=>x.srvEx||TN.ex||'bybit'));if(bots.some(x=>x.g.fut))xs.add(TN.ex||'bybit');for(const ex of xs)xRules(ex).then(m=>{if(m&&(CUR==='bots'||CUR==='ov'))lst()}).catch(()=>{})}sloc();lst();favs();shareApply();if(CUR==='bd')pv();if(CUR==='mk')mkt();
 cloudStart();setTimeout(()=>topJob(0),400);setInterval(()=>topJob(0),60000);

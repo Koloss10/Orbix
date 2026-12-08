@@ -109,7 +109,7 @@ async function cloudIn(u){const prevU=ld('zuid','');if(prevU&&prevU!==u.id)pfLoc
 if(ld('zuid','')!==u.id)bots=bots.filter(x=>!x.rid);bots=bots.filter(x=>!x.demo);KEEP=KEEP.filter(x=>!x.demo); // демо-боти в акаунт не переносятьсяsv('zuid',u.id);
 await (csQ=csQ.then(()=>cloudSave(1)));if(CLOUD.err)return;
 const r=await SB.from('bots').select('id,exchange,status,config,preset_id,started_at').order('created_at');if(r.error)return cloudFail(r.error);
-for(const row of r.data){const c=row.config||{};if(c.pair&&PAIRS[c.pair])try{await need(dk(c),hrsFor(c._t0,c.tf))}catch(e){}}
+BLOAD++;if(!bots.length)lst();try{await needBots(r.data.map(row=>({g:row.config||{},t0:(row.config||{})._t0})))}finally{BLOAD--}
 bots=[];for(const row of r.data){const{_t0,_sp,_tn,_srv,_ex,_gh,_vw,...g}=row.config||{};if(!g.pair||!PAIRS[g.pair]||!ready(dk(g)))continue;const x=mk(g,row.exchange,row.status==='running',{t0:_t0||Date.parse(row.started_at||'')||0,sp:_sp,tn:_tn,srv:_srv,srvEx:_ex,gh:_gh,vw:_vw});x.rid=row.id;x.pid=row.preset_id;x._h=JSON.stringify(brow(x))}
 CLOUD.known=new Set(r.data.map(x=>x.id));sloc();lst();
 const b=await SB.from('backtests').select('id,exchange,config,results,created_at').order('created_at',{ascending:false}).limit(12);
