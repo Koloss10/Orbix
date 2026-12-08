@@ -59,3 +59,15 @@ function dealView(x){const p=x.b.pos;if(!p||!(p.q>0))return'';let c=null;try{c=l
 const P=dealPlan(x.g,p,px),v=vwOk(x.vw),h=v==='board'?dvBoard(x,P):v==='chart'?dvChart(x,P):dvLadder(x,P);x._lpx=px;return h}
 /* вибір вигляду в меню «⋯» картки */
 const vwSel=x=>`<div class="vws" role="group" aria-label="Вигляд угоди на картці"><span class="mu">Вигляд угоди:</span>${VWS.map(([k,t])=>`<button class="b sm tg" data-a="vw" data-v="${k}" data-id="${x.id}" aria-pressed="${vwOk(x.vw)===k}">${t}</button>`).join('')}</div>`;
+
+/* грід-бот: діапазон, де ціна, позиція, оберти комірок */
+function gridView(x){const b=x.b,s=b.gs,g=x.g,T=b.tr,rt=T.filter(t=>t.gr&&!t.sl&&!t.liq),st=T.filter(t=>t.sl||t.liq);let c=null;try{c=lastC(dk(g))}catch(e){}
+const px=c&&+c.c,dg=v=>n2(v,v<1?5:2),rp=rt.reduce((a,t)=>a+t.pnl,0);
+if(!s)return`<p class="mu bwait">${st.length&&b.hs&&!+g.qrs?'Сітку закрито стопом за діапазоном — бот зупинено.':'Сітка запуститься після закриття свічки '+tfl(g.tf)+'.'}</p>${rt.length?`<p class="mu" style="margin:0">Обертів комірок: ${rt.length}, прибуток ${f(rp)} USDT</p>`:''}`;
+const L=s.L,lo=L[0],hi=L[L.length-1],pos=px>0?Math.max(0,Math.min(100,(px-lo)/(hi-lo)*100)):50,held=s.h.reduce((a,h,k)=>a+(h!==s.b[k]),0),u=px>0?b.eqv({c:px})-b.cum:0;
+return`<div class="grv"><div class="tr"><span class="mu">Діапазон</span><span class="mono">${dg(lo)} … ${dg(hi)}</span></div>
+<div class="grbar" role="img" aria-label="Ціна в діапазоні: ${n2(pos,0)} %"><i style="left:${pos}%"></i></div>
+<div class="tr"><span class="mu">Ціна${px>0&&(px<lo||px>hi)?' — поза діапазоном':''}</span><span class="mono">${px>0?dg(px):'—'}</span></div>
+<div class="tr"><span class="mu">Позиція</span><span class="mono">${s.P?(s.P>0?'Long ':'Short ')+n2(Math.abs(s.P),6).replace(/,?0+$/,'')+' по '+dg(s.A):'немає'} · комірок у роботі ${held} з ${L.length-1}</span></div>
+<div class="tr"><span class="mu">Обертів комірок</span><span class="mono">${rt.length} · ${f(rp)} USDT</span></div>
+<div class="tr"><span class="mu">Відкритий результат</span><span class="mono ${cls(u)}">${f(u)} USDT</span></div></div>`}

@@ -3,6 +3,8 @@
 function cfgHtml(x){const g={...DEF,...x.g},L=[],pc=v=>n2(v*100,2).replace(/,?0+$/,'')+' %',row=(k,v)=>`<div class="tr"><span class="mu">${k}</span><span>${v}</span></div>`;
 L.push(row('Біржа · ринок',`${esc(x.ex||'')} · ${g.fut?'ф’ючерси':'спот'}${g.fut?` · ${g.lev}× · ${g.mg==='c'?'перехресна':'ізольована'} маржа`:''}`));
 L.push(row('Сума на бота',n2(g.base*ladder(g),2)+' USDT'));
+if(gridOn(g)){L.push(row('Тип','Грід · '+(g.d>0?'Long':g.d<0?'Short':'нейтральний')));L.push(row('Діапазон від ціни запуску','−'+pc(g.qlo)+' … +'+pc(g.qhi)));L.push(row('Рівні',`${g.qn} · ${+g.qg?'геометричні':'арифметичні'} · крок ≈ ${pc(gridStep(g))}`));
+L.push(row('Стоп за діапазоном',g.qsl>0?pc(g.qsl):'немає'));L.push(row('Вихід з діапазону',+g.qrs?'перезапуск сітки':'зупинка'));return`<details class="bcfg"><summary>Налаштування бота</summary><div class="cfgb">${L.join('')}</div></details>`}
 L.push(row('Вхід',g.flx&&csOn(g.fe)?'гнучкі: '+esc(csName(g.fe))+(g.fe.length>1?` (+${g.fe.length-1} груп «або»)`:''):esc(g.sg.map(k=>SGN[k]).join(', '))+` · мін. ${g.k}`));
 let lvl=1,o='';const sv=Array.from({length:g.orders},(_,k)=>volAt(g,k)),ss=sv.reduce((a,b)=>a+b,0);
 for(let k=0;k<g.orders;k++){if(k)lvl*=1-stepAt(g,k);const C=ocOf(g,k);o+=`<div class="tr"><span>Ордер ${k+1}: ${k?'−'+pc(1-lvl):'вхід'}</span><span>${n2(sv[k]/ss*100,1)} %</span></div>${C?`<div class="chips">${csIsNew(C)?`<span class="chip">${esc(csName(C))}</span>`:C.map(c=>`<span class="chip">${esc((OCI[c.i]||[c.i])[0])} ${c.op} ${c.v}</span>`).join('')}</div>`:''}`}
