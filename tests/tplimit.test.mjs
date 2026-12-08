@@ -195,3 +195,60 @@ test('Звірка через onReconcile враховує лімітні тей
   const r = await onReconcile({ fl, mp, out: { pos: { amt: 12 }, seen: true }, g, log: async (...x) => logs.push(x), notify: async () => {}, now: T });
   assert.equal(r, null); assert.equal(fl.mis, undefined);
 });
+
+/* ---------- Вхід з відступом (g.eo): лімітний вхід на біржі ---------- */
+const H = 36e5, cdl = (i, o, h, l, cl) => ({ t: T + i * H, o, h, l, c: cl, v: 1 });
+const poState = (g, px) => ({ b: { pos: null, tr: [], cd: 0, cum: 0, nd: 0, po: { px, d: 1, t: T, exp: Math.floor(T / H) + 3, bf: 1 } }, lt: T });
+
+test('Модель: виконаний ліміт дає подію open з ціною ліміту й часом його створення (lt) — той самий id на біржі', () => {
+  const g = G({ eo: 0.01, ew: 3, s1: 0 });
+  const r = processBot({ g, state: poState(g, 2.475), candles: [cdl(1, 2.5, 2.5, 2.47, 2.49)], now: T + 2 * H });
+  const ev = r.events.find((e) => e.kind === 'open');
+  assert.ok(ev); assert.equal(ev.price, 2.475); assert.equal(ev.lt, T);
+  const [a] = actionsFor([ev], BOT, true, g);
+  assert.equal(a.id, linkId(BOT, T, 'o')); assert.equal(a.lim, 1);
+  assert.equal(r.state.b.po, undefined);
+});
+
+test('Модель: ліміт не дочекався — подія pox, у стані ордера немає', () => {
+  const g = G({ eo: 0.01, ew: 3, s1: 0 });
+  const r = processBot({ g, state: poState(g, 2.475), candles: [cdl(4, 2.5, 2.6, 2.49, 2.55)], now: T + 5 * H });
+  const ev = r.events.find((e) => e.kind === 'pox');
+  assert.ok(ev); assert.equal(ev.lt, T); assert.equal(r.state.b.po, undefined);
+  const [a] = actionsFor([ev], BOT, true, g); assert.equal(a.kind, 'pox'); assert.equal(a.id, linkId(BOT, T, 'o'));
+});
+
+test('Біржа: po ставить лімітний вхід; виконання на біржі підхоплює open без другого входу', async () => {
+  const g = G({ eo: 0.01, ew: 3, s1: 0 }), ex = fakeEx(), fl = {};
+  const id = linkId(BOT, T, 'o');
+  await execute(ex, { id, kind: 'po', t: T, notional: 60, price: 2.475 }, ctx(g, fl));
+  assert.equal(fl.po, id); assert.equal(ex.S.orders[0].status, 'New'); assert.equal(ex.S.orders[0].price, 2.475);
+  // поки модель чекає, sync не знімає ліміт входу
+  await sync(ex, { g, symbol: 'TONUSDT', botId: BOT, fl, out: {} }); assert.equal(ex.S.orders[0].status, 'New');
+  ex.hit(2.47);
+  const q = ex.S.pos.amt;
+  await execute(ex, { id, kind: 'open', t: T + 2 * H, notional: 60, price: 2.475, lim: 1 }, ctx(g, fl));
+  assert.equal(ex.S.pos.amt, q, 'другого входу немає'); assert.equal(fl.po, undefined);
+  assert.ok(!ex.S.calls.some((c) => c.startsWith('market:BUY')), 'ринком не докуплено');
+});
+
+test('Біржа: модель увійшла, а ліміт на біржі не виконався — знімається, вхід ринком', async () => {
+  const g = G({ eo: 0.01, ew: 3, s1: 0 }), ex = fakeEx(), fl = {};
+  const id = linkId(BOT, T, 'o');
+  await execute(ex, { id, kind: 'po', t: T, notional: 60, price: 2.475 }, ctx(g, fl));
+  await execute(ex, { id, kind: 'open', t: T + 2 * H, notional: 60, price: 2.475, lim: 1 }, ctx(g, fl));
+  assert.equal(ex.S.orders[0].status, 'Cancelled');
+  assert.ok(ex.S.pos && ex.S.pos.amt > 0, 'позицію відкрито ринком');
+  assert.ok(ex.S.orders.some((o) => o.link === id + 'm'));
+});
+
+test('Біржа: pox знімає ліміт; частину, виконану на біржі, закриває ринком', async () => {
+  const g = G({ eo: 0.01, ew: 3, s1: 0 }), ex = fakeEx(), fl = {};
+  const id = linkId(BOT, T, 'o');
+  await execute(ex, { id, kind: 'po', t: T, notional: 60, price: 2.475 }, ctx(g, fl));
+  ex.hit(2.47, 0.5);
+  assert.ok(ex.S.pos);
+  const m = await execute(ex, { id, kind: 'pox', t: T + 4 * H }, ctx(g, fl));
+  assert.equal(ex.S.pos, null, String(m)); assert.equal(fl.po, undefined);
+  assert.equal(ex.S.orders[0].status, 'PartiallyFilledCanceled');
+});

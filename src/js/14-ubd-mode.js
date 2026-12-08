@@ -10,7 +10,7 @@ const bdKeep=el=>BDS.has(el.id)||[...el.querySelectorAll('[id]')].some(x=>BDS.ha
 function bdActive(){const v=id=>{const e=$('#'+id);return e?e.value:''},n=id=>+v(id)||0,L=[];
 if(v('fflx')==='1')L.push('гнучкі індикатори');if(v('fgm')&&v('fgm')!=='k')L.push('режим сітки');if(v('ftpm')&&v('ftpm')!=='s')L.push('режим тейку');
 if(n('fhtf'))L.push('тренд старшого ТФ');if(n('flq'))L.push('ліквідність');if(v('fmg')==='c')L.push('перехресна маржа');
-for(const[id,t]of[['fbz','беззбиток'],['fpu','підтяжка'],['frv','реінвест'],['fmd','зупинка після N угод'],['fadx','ADX'],['fwk','кити'],['flk','каскад ліквідацій'],['fs1','Multi-TP']])if(n(id))L.push(t);return L}
+for(const[id,t]of[['fbz','беззбиток'],['fpu','підтяжка'],['feo','вхід з відступом'],['frv','реінвест'],['fmd','зупинка після N угод'],['fadx','ADX'],['fwk','кити'],['flk','каскад ліквідацій'],['fs1','Multi-TP']])if(n(id))L.push(t);return L}
 function bdApply(){const fg=$('#fg');if(!fg)return;fg.classList.toggle('bd-simple',bdSimple);
 for(const d of fg.querySelectorAll('details.fgs')){const show=!bdSimple||d.dataset.g!=='flt';d.hidden=!show;
 for(const el of d.querySelectorAll('.fg > *, .smp > *'))el.classList.toggle('bd-hide',bdSimple&&!bdKeep(el))}

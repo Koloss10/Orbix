@@ -30,6 +30,12 @@ export async function cancelMine(ex, symbol, botId) {
   for (const o of mine) await ex.cancel(symbol, o.link);
   return mine.length;
 }
+/* зняти всі ордери бота, крім одного (лімітний вхід з відступом, що чекає) */
+async function cancelDcaExcept(ex, symbol, botId, keep) {
+  const m = (await mineOf(ex, symbol, botId)).filter((o) => o.link !== keep);
+  for (const o of m) await ex.cancel(symbol, o.link);
+  return m.length;
+}
 /* зняти лише лімітні докупівлі бота (не reduce-only): лімітні тейки лишаються */
 export async function cancelDca(ex, symbol, botId) {
   const dca = (await mineOf(ex, symbol, botId)).filter((o) => !o.reduceOnly);
@@ -44,7 +50,10 @@ export const linkId = (botId, t, kind) => linkBase(botId, t) + kind;
 export function actionsFor(events, botId, native, g = null) {
   const out = [], mk = !!(g && mktDca(g)); // бот з умовами докупівлі: докупівлі на біржі — ринковими ордерами й у рідному режимі
   for (const ev of events) {
-    if (ev.kind === "open") out.push({ id: linkId(botId, ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.bf > 1 ? { bf: ev.bf } : {}), tries: 0 });
+    // вхід з відступом: ідентифікатор входу — від часу створення лімітного ордера (ev.lt), щоб модель і біржа говорили про той самий ордер
+    if (ev.kind === "open") out.push({ id: linkId(botId, ev.lt || ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.lt ? { lim: 1 } : {}), ...(ev.bf > 1 ? { bf: ev.bf } : {}), tries: 0 });
+    else if (ev.kind === "po" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "po", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.d ? { d: ev.d } : {}), tries: 0 });
+    else if (ev.kind === "pox" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "pox", t: ev.t, tries: 0 });
     else if (ev.kind === "dca") { if (!native || mk) out.push({ id: linkId(botId, ev.t, "a" + ev.n), kind: "dca", t: ev.t, notional: ev.notional, tries: 0 }); }
     else if (ev.kind === "bz") out.push({ id: linkId(botId, ev.t, "z"), kind: "bz", t: ev.t, share: ev.share, tries: 0 });
     else if (ev.kind === "part") out.push({ id: linkId(botId, ev.t, "p"), kind: "part", t: ev.t, share: ev.share, ...(Array.isArray(ev.ks) ? { ks: ev.ks } : {}), tries: 0 });
@@ -237,8 +246,44 @@ const pxOf = (o, p) => (o && o.price > 0 ? o.price : p && p.mark > 0 ? "≈" + p
 /* одна дія на біржі; повертає текст для журналу */
 export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
   const side = g.d > 0 ? "BUY" : "SELL", name = native ? "Bybit Demo" : "Binance Testnet";
+  if (a.kind === "po") {
+    // вхід з відступом: лімітний ордер входу стоїть на біржі, поки модель чекає (g.ew свічок)
+    if ((await ex.positions(symbol))[0]) return `${name}: на біржі вже є позиція ${symbol} — лімітний вхід не виставлено`;
+    const F = await ex.filt(symbol), qty = floorStep(a.notional / a.price, F && F.step);
+    if (!(qty > 0) || (F && (qty < F.minQty || qty * a.price < (F.minN || 0)))) return `${name}: лімітний вхід замалий для біржі — вхід буде ринком, якщо модель увійде`;
+    await ex.leverage(symbol, lev(g));
+    const ps = (a.d || g.d) < 0 ? "SELL" : "BUY"; // нейтральний бот: напрям сигналу
+    await once(ex, symbol, a.id, () => ex.limit(symbol, ps, qty, a.price, a.id));
+    fl.po = a.id;
+    return `${name}: лімітний вхід ${qty} за ${a.price} (відступ ${Math.round((g.eo || 0) * 1e4) / 100} %, чекає ${g.ew || 3} свічок)`;
+  }
+  if (a.kind === "pox") {
+    // модель зняла лімітний вхід без виконання: зняти на біржі; виконане на біржі (ціна лише торкнулась у моделі) — закрити
+    delete fl.po;
+    const o = await ex.byLink(symbol, a.id);
+    if (!o) return `${name}: лімітний вхід знято (на біржі його не було)`;
+    if (/^(New|PartiallyFilled|Untriggered)$/.test(o.status)) await ex.cancel(symbol, a.id);
+    const f = await ex.byLink(symbol, a.id), q = f ? +f.qty || 0 : 0;
+    if (!(q > 0)) return `${name}: лімітний вхід знято — ціна не дійшла за ${g.ew || 3} свічок`;
+    const xp = (await ex.positions(symbol))[0];
+    if (!xp) return `${name}: лімітний вхід знято (позиції на біржі вже немає)`;
+    const c = await once(ex, symbol, a.id + "x", () => ex.market(symbol, xp.amt > 0 ? "SELL" : "BUY", Math.min(q, Math.abs(xp.amt)), true, a.id + "x"));
+    return `${name}: лімітний вхід знято; виконану на біржі частину ${q} закрито ринком за ${c.price} (модель не увійшла)`;
+  }
   if (a.kind === "open") {
     let o = await ex.byLink(symbol, a.id);
+    // вхід з відступом: ліміт уже виконано — беремо його; не виконано або частково — знімаємо й доводимо обсяг ринком
+    if (o && a.lim && o.status !== "Filled") {
+      if (/^(New|PartiallyFilled|Untriggered)$/.test(o.status)) await ex.cancel(symbol, a.id);
+      const f = (await ex.byLink(symbol, a.id)) || o, got = (+f.qty || 0) * (a.price || 0), rest = a.notional - got;
+      await ex.leverage(symbol, lev(g));
+      const F0 = await ex.filt(symbol), mk = await ex.mark(symbol);
+      if (rest > 0 && (!F0 || floorStep(rest / mk, F0.step) * mk >= Math.max(F0.minN || 0, (F0.minQty || 0) * mk)))
+        o = await once(ex, symbol, a.id + "m", () => marketNotional(ex, symbol, side, rest, a.id + "m"));
+      else o = f;
+      if (!(+f.qty > 0) && !(o && o.qty > 0)) return `${name}: вхід не виконано`;
+    }
+    delete fl.po;
     if (!o) {
       if ((await ex.positions(symbol))[0]) return `${name}: на біржі вже є позиція ${symbol} — вхід не дубльовано`;
       await ex.leverage(symbol, lev(g));
@@ -359,7 +404,8 @@ export async function sync(ex, { g, symbol, botId, fl = {}, out = {}, mp = null 
     return r ? r.msg : null;
   }
   out.ord = 0;
-  const n = await cancelMine(ex, symbol, botId);
+  // позиції немає: зняти ордери бота, крім лімітного входу з відступом, що чекає (fl.po)
+  const n = fl.po ? await cancelDcaExcept(ex, symbol, botId, fl.po) : await cancelMine(ex, symbol, botId);
   if (!n) return null;
   return `Bybit Demo: позиції немає (закрито біржею за TP/SL) — знято ${n} ордер(ів) бота`;
 }
@@ -426,7 +472,8 @@ export async function onReconcile({ fl, mp, out, g, log, notify, now = Date.now(
   const tid = tidOf(mp);
   if (fl.tid !== tid) { delete fl.had; delete fl.xc; if (tid == null) delete fl.tid; else fl.tid = tid; }
   if (mp && out.seen) fl.had = 1;
-  let d = reconcile(mp, out.pos, g, fl.tpl ? tpPend(g, mp) : 0);
+  // лімітний вхід виконано на біржі раніше, ніж модель закрила свічку (fl.po), — не розбіжність
+  let d = !mp && fl.po && out.pos ? null : reconcile(mp, out.pos, g, fl.tpl ? tpPend(g, mp) : 0);
   if (d && d.k === "nopos" && (fl.had || fl.xc)) { fl.xc = 1; d = { k: "xc", t: "позицію вже закрила біржа (TP/SL/трейлінг); модель бота закриє угоду після закриття свічки" }; }
   const prev = fl.mis;
   if (!d) {
@@ -576,6 +623,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
   if (!(await save(st))) { await log("warn", "Стан не збережено (паралельний запуск або помилка бази) — біржу не чіпаю, повторю наступного разу"); return { saved: false }; }
   for (const ev of r.events) {
     const text = eventText(ev, g);
+    if (ev.kind === "po" || ev.kind === "pox") { await log("info", text, ev); continue; } // лімітний вхід — лише в журнал
     await log(ev.kind === "liq" || ev.kind === "sl" ? "warn" : "info", text, ev);
     if (!(card && (await card(ev, text)))) await notify(text, ev.kind);
   }
@@ -591,7 +639,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
   const adds = [];
   for (const a of pend) {
     if (stop) { left.push(a); continue; }
-    if (a.kind !== "close" && a.kind !== "part" && a.kind !== "bz" && a.kind !== "mclose" && a.kind !== "mcancel" && now - a.t > STALE_MS) { changed = true; await log("warn", `Біржа: сигнал застарів (${Math.round((now - a.t) / 60e3)} хв) — ${a.kind === "open" ? "вхід" : "докупівлю"} не надіслано`); continue; }
+    if (a.kind !== "close" && a.kind !== "part" && a.kind !== "bz" && a.kind !== "mclose" && a.kind !== "mcancel" && a.kind !== "pox" && now - a.t > STALE_MS) { changed = true; await log("warn", `Біржа: сигнал застарів (${Math.round((now - a.t) / 60e3)} хв) — ${a.kind === "open" ? "вхід" : "докупівлю"} не надіслано`); continue; }
     try {
       const out = await execute(ex, a, { g, symbol, native, botId: bot.id, fl }); changed = true;
       await log("info", typeof out === "string" ? out : out.msg);
