@@ -22,5 +22,5 @@ fg.insertAdjacentHTML('afterend','<p class="rndw" id="bdmh" hidden></p>');
 for(const b of document.querySelectorAll('#bdm button'))b.onclick=()=>{bdSimple=b.dataset.v==='s';try{localStorage.setItem(BDK,bdSimple?'s':'a')}catch(e){}bdApply()};
 fg.addEventListener('change',()=>{if(bdSimple)bdApply()});bdApply()}
 bdInit();
-/* після заповнення форми (редагування бота, Авто-майстер, посилання) — оновити видимість і підказку */
+/* після заповнення форми (редагування бота, Orbix Pilot, посилання) — оновити видимість і підказку */
 const bdFill0=fill;fill=function(...a){const r=bdFill0.apply(this,a);bdApply();return r};

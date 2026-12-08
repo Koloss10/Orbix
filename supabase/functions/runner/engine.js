@@ -394,7 +394,7 @@ return{n:s.n,mn,dca,end:b.eqv(A[A.length-1]),liq:b.tr.some(t=>t.liq),sl:b.tr.fil
 const STR=[['Mean reversion: RSI + Bollinger',['rsi','bb'],2],['Осцилятори: RSI, CCI, Stochastic (2 з 3)',['rsi','cci','stoch'],2],['Тренд + відкат: EMA, RSI, MACD',['ema','rsi','macd'],3],['Патерн + рівень підтримки',['pat','lvl'],2],['Fibonacci + RSI',['fib','rsi'],2],['TA-консенсус + Bollinger',['ta','bb'],2],['MACD + Stochastic',['macd','stoch'],2],
 ['SuperTrend + RSI',['st','rsi'],2],['Keltner + RSI',['kc','rsi'],2],['Parabolic SAR + MACD',['psar','macd'],2],['Hull MA + Stochastic',['hma','stoch'],2],['% зміни ціни + Bollinger',['pc','bb'],2]];
 const pick=(R,a)=>a[R()*a.length|0];
-/* Авто-майстер. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
+/* Orbix Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
    1) широкий пошук: таймфрейм × стратегія × напрям × випадкові параметри — оцінка на навчанні;
    2) доведення: найкращі кандидати — сусідні значення по одному параметру;
    3) фільтри й вихід за сигналом: кожен варіант лишається, лише якщо покращує оцінку на навчанні;
@@ -417,7 +417,7 @@ function amFlt(g){const V=[],H=g.tf<4?4:g.tf<24?24:g.tf<168?168:0;if(H)V.push({h
    Long/Short — 68 % ботів у плюсі замість 53 %, нейтральні — 75 % замість 50 %, великих збитків 0 замість 5; угод удвічі менше */
 function amTrend(c,o){if(c.trend===0||o.g.tf>=24||o.g.htf)return o;const g={...o.g,htf:24,hte:50};return{...o,g,e:entry(o.A,g).slice(-o.k)}}
 const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
-/* етапи Авто-майстра: кандидати (широкий пошук), доведення одного кандидата, вибір трьох найкращих */
+/* етапи Orbix Pilot: кандидати (широкий пошук), доведення одного кандидата, вибір трьох найкращих */
 function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:[1,2,3].filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0;
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
 /* гнучкі набори (c.nf — кількість фільтрів; −1 — від 2 до 6): випадкові комбінації шаблонів FT замість готових стратегій */
@@ -561,7 +561,7 @@ function csBad(g,cs,what){if(!Array.isArray(cs))return'';const tfb=g.tf||1;
 for(const gr of cs)for(const f of gr||[]){if(!f||!f.a)return`${what}: порожній фільтр.`;const chk=o=>{if(o.t==='f'&&!FI[o.i]||o.t==='s'&&!SIG[o.i])return`${what}: невідомий індикатор.`;if(o.tf&&o.tf<tfb)return`${what}: інтервал фільтра не може бути меншим за таймфрейм бота (${typeof tfl==='function'?tfl(tfb):tfb+' год'}).`;return''};
 let e=chk(f.a);if(e)return e;if(f.a.t==='s')continue;if(!['<','>','xu','xd'].includes(f.op))return`${what}: не вибрано порівняння.`;
 if(f.b&&f.b.t==='f'){e=chk(f.b);if(e)return e}else if(!f.b||!isFinite(+f.b.v))return`${what}: вкажіть число для порівняння.`}return''}
-/* ---------- Авто-майстер: гнучкі набори з заданою кількістю фільтрів ----------
+/* ---------- Orbix Pilot: гнучкі набори з заданою кількістю фільтрів ----------
    Шаблони фільтрів для Long (R — генератор випадкових чисел, H — старший інтервал або 0). Для Short бот отримує
    віддзеркалений набір (csMirror), для нейтрального — Long-набір (Short дзеркалиться в рушії). */
 const FT=[['rsi',(R,H)=>({a:{t:'f',i:'rsi',tf:H,p:[pick(R,[7,14])]},op:'<',b:{t:'n',v:pick(R,[25,30,35,40])}})],
@@ -605,7 +605,7 @@ if(A[2]==='l')return{...f,a:sw(f.a),op:fl[f.op],b:f.b&&f.b.t==='f'?sw(f.b):f.b};
 if(A[2]==='a'&&A[6])return{...f,a:sw(f.a),b:f.b&&f.b.t==='f'?sw(f.b):f.b};return f}))}
 const csName=cs=>(cs&&cs[0]||[]).map(f=>f.a.t==='s'?(SGN[f.a.i]||f.a.i):`${(FI[f.a.i]||[f.a.i])[0].split(' — ')[0].split(' (')[0]}${f.a.tf?'·'+(typeof tfl==='function'?tfl(f.a.tf):f.a.tf+'г'):''} ${({'<':'<','>':'>',xu:'↗',xd:'↘'})[f.op]} ${f.b&&f.b.t==='f'?(FI[f.b.i]||[f.b.i])[0].split(' — ')[0]:f.b?f.b.v:''}`).join(' · ');
 /* «Розрахувати» в конструкторі: підбір порогів і періодів наявних гнучких фільтрів входу (індикатори не змінюються).
-   Як в Авто-майстрі: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
+   Як в Orbix Pilot: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
    Повертає {g, before, after} або null, якщо даних замало. */
 function flexTune(g,per,iters=60,seed=1){if(!csOn(g.fe))return null;const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf));if(k<200)return null;
 const R=rng(seed*7919+k),cs=A.slice(-k),o={c:{amt:0},A,cs,off:(A.length-k)*tf,t1:Math.floor(k*.5),tr:Math.floor(k*.7),k};
@@ -704,7 +704,7 @@ ewc:['Елліотт: завершена корекція A-B-C вниз (1/0)',
 ewcs:['Елліотт: завершена корекція A-B-C вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).c,P=>60,'ewc'],
 ew5:['Елліотт: хвиля 5 вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,1).w5,P=>60,'ew5s'],
 ew5s:['Елліотт: хвиля 5 вниз (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).w5,P=>60,'ew5']});
-/* шаблони для Авто-майстра (вхід Long; для Short — дзеркало) */
+/* шаблони для Orbix Pilot (вхід Long; для Short — дзеркало) */
 const zf=(i,p,op,v)=>({a:{t:'f',i,tf:0,p},op,b:{t:'n',v}});
 FT.push(['dz',R=>zf('dzin',[pick(R,[1,1.2,1.5]),300],'>',.5)],['dzd',R=>zf('dzd',[1.2,300],'<',pick(R,[.5,1,2]))],
 ['lx',R=>zf('lxl',[pick(R,[2,3,5])],'>',.5)],['ld',R=>zf('ldu',[pick(R,[2,3])],'<',pick(R,[1,2,3]))],
@@ -716,7 +716,7 @@ for(const s of [1,-1]){const L=lqOf(A,s,3).L.filter(l=>l.e<0),cl=[];L.sort((a,b)
 for(let a=0;a<L.length&&cl.length<3;a++){let w=0,b=a;for(;b<L.length&&Math.abs(L[b].p/L[a].p-1)<=ZBAND;b++)w+=L[b].w;if(w>=3){const sl=L.slice(a,b);cl.push({s,p:sl.reduce((x,l)=>x+l.p*l.w,0)/w,w,L:[...new Set(sl.map(l=>l.L))].sort((x,y)=>x-y)});a=b-1}}out.lq.push(...cl)}
 for(const s of [1,-1]){const E=ewOf(A,o.em||3,s).W.slice(-1)[0];if(E&&E.at>n-150)out.ew.push({s,at:E.at,t:E.t,mk:E.mk.map(([p,l])=>({j:p.j,p:s>0?p.p:-p.p,l}))})}
 out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
-/* ---------- Авто-майстер: самостійний підбір фільтрів під пару (c.nf === −2) ----------
+/* ---------- Orbix Pilot: самостійний підбір фільтрів під пару (c.nf === −2) ----------
    Ті самі частини історії, що й в auto(): навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
    1) основа — звичайний пошук auto(): таймфрейм, напрям, готова стратегія, сітка (amCands, amRefine);
    2) до кожного з 12 кандидатів по одному додаються фільтри бібліотеки: спершу бектест кожного варіанта шаблонів FT,
@@ -730,7 +730,7 @@ out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
    Генератор віддає прогрес ({p: 0…1, t: текст}), результат — останнім ({done: [...]}). autoSel() — синхронна обгортка. */
 const NOSL=.95,SELMV=8; // SELMV — мінімум угод на відборі (50–70 %) для самостійного підбору
  // «без стопу»: стоп так далеко, що на практиці не спрацьовує; страхує перехресна маржа з балансом
-/* налаштування стопу Авто-майстра: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
+/* налаштування стопу Orbix Pilot: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
 function amNoStop(c,g){const base=c.amt>0?amBase({...c,sm:2},g)||g.base:g.base,M=base*ladder(g);return{sl:NOSL,mg:'c',base,cb:c.amt>0?c.amt:Math.round(3*M)}}
 function amStopFix(c,g){return c.sm===2?{...g,...amNoStop(c,g)}:g}
 /* усі варіанти шаблонів FT для таймфрейму tf (детерміновано): кожен шаблон із різними порогами й інтервалами */
