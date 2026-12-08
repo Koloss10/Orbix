@@ -25,7 +25,7 @@ npm run verify   # check + test
 - `supabase/functions/{exchange,runner}/{exchanges.ts,sign.js}` ← `supabase/functions/_shared/`
 - `supabase/functions/ai-assistant/{engine.js,risk.js}` ← `runner/engine.js`, `runner/risk.js` (Orbix AI рахує ризик тією самою логікою)
 
-Вручну пишуться: `runner/index.ts`, `runner/core.js`, `runner/mirror.js`, `runner/risk.js`, `runner/signal.js`, `runner/commands.js`, `tg-card/*`, `exchange/index.ts`, `tg-notify/*`, `_shared/*`, `ai-assistant/{index.ts,agent.js,provider.js,tools.js,docs.js}`.
+Вручну пишуться: `runner/index.ts`, `runner/core.js`, `runner/mirror.js`, `runner/grid.js`, `runner/risk.js`, `runner/signal.js`, `runner/commands.js`, `tg-card/*`, `exchange/index.ts`, `tg-notify/*`, `_shared/*`, `ai-assistant/{index.ts,agent.js,provider.js,tools.js,docs.js}`.
 
 ## Процес
 - Робота в гілці, злиття в `main` лише через PR після зеленого CI «Validate Orbix» (`.github/workflows/validate.yml`), злиття з `expectedHeadSha`, потім fast-forward робочої гілки до `main`.
@@ -66,6 +66,7 @@ npm run verify   # check + test
 - Вхід з відступом (v41): `g.eo`/`g.ew` — лімітний перший ордер (`this.po`, у стані сервера `b.po`), id на біржі — від часу створення ліміту (`ev.lt`, `pos.f[0].lo`), не від часу виконання. Події `po`/`pox` → дії `po`/`pox`; поки `fl.po`, `sync` не знімає ліміт входу.
 - Orbix Pilot v42: параметри підбору — лише через `amDom(c,k,LV)`, умови налаштувань — `amFits` у `amEval` (одне місце для всіх етапів, включно з фільтрами й виходами `selExits`); результат `auto`/`autoSelG` несе `scr` і `nev` для картки «Що перевірено».
 - Грід-бот (v43): `g.grd = 1`, поля `qlo`/`qhi`/`qn`/`qg`/`qsl`/`qrs` (не плутати з DCA `g.gs`/`g.gv`/`g.gm`). Бот створювати лише через `mkBot(g)`; стан сітки — `b.gs`. Комірка виконується не більше одного разу за свічку (сервер ставить зустрічний ордер лише після виконання).
+- Грід на біржі (v44): `runner/grid.js` (вручну), біржа головна — комірки `fl.gq.h` за фактичними виконаннями, модель дає лише `gstart`/`gend`. На біржі — лише вікно `GW` ордерів біля ціни; `byLink = null` — не перевиставляти.
 - Адмін-статистика: `public.admin_stats()` (лише для `private.admins`, з 2FA-сесією) віддає кількості, налаштування ботів і результати у %, **без пошти, ключів і сум** — так і лишати. ID акаунта — `profiles.public_no` (не змінюється, тригер `profiles_keep_public_no`).
 - Листи Auth (реєстрація, коди): вбудована пошта Supabase шле лише членам команди проєкту; для інших людей потрібен власний SMTP (Supabase → Authentication → Emails → SMTP).
 - `auth`: адреса повернення = `location.origin + location.pathname`. Після зміни адреси сайту (наприклад, перейменування репозиторію) її треба додати в Supabase → Authentication → URL Configuration.

@@ -12,7 +12,8 @@
 // Захист від повторних ордерів: кожен ордер має незмінний ідентифікатор (orderLinkId / newClientOrderId),
 // перед відправкою перевіряється, чи такий ордер уже є; дії спершу зберігаються в стані бота
 // (з перевіркою, що інший запуск не змінив його), і лише потім ідуть на біржу.
-import { liqPx, lv, mktDca, ocOn, rnd, tpsOn } from "./engine.js";
+import { gridOn, liqPx, lv, mktDca, ocOn, rnd, tpsOn } from "./engine.js";
+import { handleGrid } from "./grid.js";
 import { eventText } from "./core.js";
 import { tfMs } from "./engine.js";
 import { floorStep } from "./sign.js";
@@ -597,6 +598,7 @@ export async function results(ex, { symbol, xr }) {
  * card(ev) — необов'язково: надіслати картку сигналу замість тексту; true — надіслано (текст тоді не потрібен).
  */
 export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, log, notify, card = null, risk = null, now = Date.now() }) {
+  if (gridOn(g)) return handleGrid({ bot, g, r, symbol, mirror, native, ex, save, log, notify }); // грід-бот: свої дії й синхронізація (grid.js)
   const pend = [...(Array.isArray(bot.state?.pend) ? bot.state.pend : []), ...(mirror ? actionsFor(r.events, bot.id, native, g) : [])];
   const fl = { ...(bot.state?.fl || {}) }, fl0 = JSON.stringify(fl);
   // нейтральний бот (g.d = 0): біржа працює в напрямі поточної угоди моделі; fl.dd пам'ятає його, поки біржа ще закриває угоду
