@@ -16,7 +16,7 @@ export function restoreBot(g, state, funding = null, filters = null) {
   const b = new Bot(g, funding, filters);
   // глибока копія: обробка не змінює переданий стан
   const s = state && state.b ? JSON.parse(JSON.stringify(state.b)) : null;
-  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; } // стан без лічильника (до оновлення): рахуємо наявні угоди
+  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; b.po = s.po && s.po.px > 0 ? s.po : null; } // стан без лічильника (до оновлення): рахуємо наявні угоди
   return b;
 }
 
@@ -47,11 +47,15 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     const n0 = b.tr.length, p0 = b.pos, o0 = p0 ? p0.n : 0, c0 = p0 ? p0.cost : 0, q0 = p0 ? p0.q : 0, h0 = p0 ? !!p0.t1 : false, z0 = p0 ? p0.nbz || 0 : 0, k0 = p0 && p0.t1 ? p0.tk || 0 : 0; // p0 — той самий об'єкт, що змінює step: значення до свічки — копіями
     let en = e[i];
     if (en && !p0 && !entryOk) { en = false; skipped++; } // ліміт ризику: нову угоду не відкривати
+    const po0 = b.po ? b.po.t : 0;
     b.step(Math.floor(c.t / W), c, en, undefined, e.x && e.x[i], ocAt(e, i), e.s && e.s[i]);
+    // вхід з відступом (g.eo): новий лімітний ордер входу — на біржу; знятий без виконання — зняти й на біржі
+    if (b.po && b.po.t !== po0) events.push({ kind: "po", price: b.po.px, notional: g.base * (g.lev || 1) * (b.po.bf || 1), lt: b.po.t, t: ct, ...(g.d ? {} : { d: b.po.d }) });
+    if (b.pox) { events.push({ kind: "pox", lt: b.pox, t: ct }); b.pox = 0; }
     const v = b.eqv(c); pk = Math.max(pk, v); dd = Math.min(dd, v - pk);
     const p = b.pos, nd = g.d ? {} : { d: (p || p0)?.d || 1 }; // нейтральний бот: напрям угоди в кожній події
     if (b.tr.length > n0) { const l = b.tr[b.tr.length - 1]; events.push({ kind: l.liq ? "liq" : l.sl ? "sl" : "close", pnl: l.pnl, price: l.f[l.f.length - 1].p, t: ct, ...(l.xs ? { xs: 1 } : {}), ...(l.ss ? { ss: 1 } : {}), ...nd }); }
-    else if (!p0 && p) events.push({ kind: "open", notional: p.cost, price: c.c, t: ct, ...(p.bf > 1 ? { bf: p.bf } : {}) , ...nd }); // bf — множник реінвесту (драбина на біржі)
+    else if (!p0 && p) events.push({ kind: "open", notional: p.cost, price: p.f[0].lo ? p.f[0].p : c.c, t: ct, ...(p.f[0].lo ? { lt: p.f[0].lo } : {}), ...(p.bf > 1 ? { bf: p.bf } : {}) , ...nd }); // lt — вхід лімітом з відступом (id ордера) // bf — множник реінвесту (драбина на біржі)
     else if (p0 && p && p.n > o0) events.push({ kind: "dca", notional: p.cost - c0, price: p.last, n: p.n, t: ct , ...nd });
     // закриття в беззбиток (g.bz): модель закрила останні ордери — ту саму частку закрити й на біржі
     else if (p0 && p && (p.nbz || 0) > z0 && q0 > 0) events.push({ kind: "bz", share: 1 - p.q / q0, price: p.f[p.f.length - 1].p, n: p.n, t: ct, ...nd });
@@ -63,7 +67,7 @@ export function processBot({ g, state, candles, funding = null, filters = null, 
     }
   }
   const tr = b.tr.slice(-keepTrades);
-  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
+  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}), ...(b.po ? { po: b.po } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
 }
 
 /* текст події для журналу й Telegram */
@@ -71,6 +75,8 @@ export function eventText(ev, g) {
   const pair = g.pair + ((ev.d || g.d) < 0 ? " Short" : " Long");
   const f = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
   if (ev.kind === "open") return `Orbix (сервер): ${pair} — відкрито позицію по ${ev.price}`;
+  if (ev.kind === "po") return `Orbix (сервер): ${pair} — сигнал входу: лімітний ордер по ${ev.price}`;
+  if (ev.kind === "pox") return `Orbix (сервер): ${pair} — лімітний вхід знято: ціна не дійшла`;
   if (ev.kind === "dca") return `Orbix (сервер): ${pair} — докупівля №${ev.n} по ${ev.price}`;
   if (ev.kind === "bz") return `Orbix (сервер): ${pair} — закриття в беззбиток: закрито ${Math.round(ev.share * 100)} % позиції за ${ev.price}, лишилось ордерів: ${ev.n}`;
   if (ev.kind === "part") return `Orbix (сервер): ${pair} — часткова фіксація TP: закрито ${Math.round(ev.share * 100)} % позиції по ${ev.price}`;
