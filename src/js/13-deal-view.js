@@ -60,14 +60,43 @@ const P=dealPlan(x.g,p,px),v=vwOk(x.vw),h=v==='board'?dvBoard(x,P):v==='chart'?d
 /* вибір вигляду в меню «⋯» картки */
 const vwSel=x=>`<div class="vws" role="group" aria-label="Вигляд угоди на картці"><span class="mu">Вигляд угоди:</span>${VWS.map(([k,t])=>`<button class="b sm tg" data-a="vw" data-v="${k}" data-id="${x.id}" aria-pressed="${vwOk(x.vw)===k}">${t}</button>`).join('')}</div>`;
 
-/* грід-бот: діапазон, де ціна, позиція, оберти комірок */
-function gridView(x){const b=x.b,s=b.gs,g=x.g,T=b.tr,rt=T.filter(t=>t.gr&&!t.sl&&!t.liq),st=T.filter(t=>t.sl||t.liq);let c=null;try{c=lastC(dk(g))}catch(e){}
-const px=c&&+c.c,dg=v=>n2(v,v<1?5:2),rp=rt.reduce((a,t)=>a+t.pnl,0),rn=Math.max(rt.length,b.gn||0);
-if(!s)return`<p class="mu bwait">${st.length&&b.hs&&!+g.qrs?'Сітку закрито стопом за діапазоном — бот зупинено.':'Сітка запуститься після закриття свічки '+tfl(g.tf)+'.'}</p>${rt.length?`<p class="mu" style="margin:0">Обертів комірок: ${rt.length}, прибуток ${f(rp)} USDT</p>`:''}`;
-const L=s.L,lo=L[0],hi=L[L.length-1],pos=px>0?Math.max(0,Math.min(100,(px-lo)/(hi-lo)*100)):50,held=s.h.reduce((a,h,k)=>a+(h!==s.b[k]),0),u=px>0?b.eqv({c:px})-b.cum:0;
-return`<div class="grv"><div class="tr"><span class="mu">Діапазон</span><span class="mono">${dg(lo)} … ${dg(hi)}</span></div>
-<div class="grbar" role="img" aria-label="Ціна в діапазоні: ${n2(pos,0)} %"><i style="left:${pos}%"></i></div>
-<div class="tr"><span class="mu">Ціна${px>0&&(px<lo||px>hi)?' — поза діапазоном':''}</span><span class="mono">${px>0?dg(px):'—'}</span></div>
-<div class="tr"><span class="mu">Позиція</span><span class="mono">${s.P?(s.P>0?'Long ':'Short ')+n2(Math.abs(s.P),6).replace(/,?0+$/,'')+' по '+dg(s.A):'немає'} · комірок у роботі ${held} з ${L.length-1}</span></div>
-<div class="tr"><span class="mu">Обертів комірок</span><span class="mono">${rn}${rn>rt.length?` · останні ${rt.length}: `:' · '}${f(rp)} USDT</span></div>
-<div class="tr"><span class="mu">Відкритий результат</span><span class="mono ${cls(u)}">${f(u)} USDT</span></div></div>`}
+/* ---------- Грід-бот: драбина, табло, графік (вигляд обирається в «⋯», як для DCA) ----------
+   Стан комірок: для серверного бота з біржею — з біржі (x.srvGq: h і ордери, що стоять зараз), інакше — з моделі (b.gs). */
+function gridData(x){const b=x.b,s=b.gs,g=x.g;if(!s)return null;let c=null;try{c=lastC(dk(g))}catch(e){}const px=c&&+c.c>0?+c.c:b.lc||s.p0;
+const q=x.srvGq&&x.srvGq.t0&&x.tn?x.srvGq:null,L=q&&q.L||s.L,n=L.length-1,h=q?[...q.h].map(Number):s.h,on=new Set();
+if(q)for(const k in q.o)on.add(q.o[k].s==='b'?+k:+k+1); // рівень, на якому стоїть ордер біржі
+const T=b.tr,rt=T.filter(t=>t.gr&&!t.sl&&!t.liq),rp=rt.reduce((a,t)=>a+t.pnl,0),rn=Math.max(rt.length,b.gn||0),u=b.eqv({c:px})-b.cum,held=h.reduce((a,v,k)=>a+(v!==s.b[k]),0);
+return{s,g,L,n,h,q,on,px,rt,rp,rn,u,held,lo:L[0],hi:L[n],st:gridStops(g,L),P:s.P,A:s.A,ct:c&&c.t||s.t0}}
+const gpx=v=>n2(v,v<1?5:v<100?3:2);
+/* драбина: рівні зверху вниз біля ціни (±8), решта — у розгортанні */
+function gridLadder(x,G){const{L,n,h,on,px,q}=G,row=j=>{const buy=j<n&&h[j]===0,sell=j>0&&h[j-1]===1,ex=on.has(j);
+const t=buy&&sell?'купівля / продаж':buy?'купівля':sell?'продаж':'—',c=buy&&!sell?'var(--up)':sell&&!buy?'var(--dn)':'var(--mu)';
+return`<div class="glr${ex?' gon':''}"><span class="mono">${gpx(L[j])}</span><span style="color:${c}">${t}</span><span class="mu">${q?ex?'на біржі':'чекає черги':''}</span></div>`};
+let pi=L.findIndex(v=>v>px);if(pi<0)pi=n+1;const A=[];for(let j=n;j>=0;j--){if(j===pi-1)A.push(`<div class="glp"><span class="mono">${gpx(px)}</span><span>ціна зараз</span></div>`);A.push({j,html:row(j)})}
+if(pi===0)A.push(`<div class="glp"><span class="mono">${gpx(px)}</span><span>ціна нижче діапазону</span></div>`);if(pi>n)A.unshift(`<div class="glp"><span class="mono">${gpx(px)}</span><span>ціна вище діапазону</span></div>`);
+const near=A.filter(a=>typeof a==='string'||Math.abs(a.j-pi)<=8).map(a=>typeof a==='string'?a:a.html).join(''),all=A.map(a=>typeof a==='string'?a:a.html).join('');
+return`<div class="gld" role="list" aria-label="Рівні грід-бота">${near}</div>${n>17?`<details class="gldm"><summary>Усі ${n+1} рівнів</summary><div class="gld">${all}</div></details>`:''}
+<p class="mu" style="margin:6px 0 0;font-size:12px">${q?`На Bybit Demo стоять ${on.size} найближчих ордерів; решта виставляються, коли ціна підходить.`:'Купівлі — нижче ціни, продажі — на рівень вище купленого.'}</p>`}
+/* табло: оберти, результат, позиція, комірки, діапазон, стоп, тривалість */
+function gridBoard(x,G){const{rp,rn,u,P,A,held,n,px,lo,hi,st,s}=G,cell=(k,v,sub,c)=>`<div class="dbc"><div class="dbk">${k}</div><div class="dbv mono"${c?` style="color:${c}"`:''}>${v}</div><div class="dbs mono">${sub}</div></div>`;
+const pos=Math.max(0,Math.min(100,(px-lo)/(hi-lo)*100)),sl=st.lo&&st.hi?Math.min(Math.abs(px/st.lo-1),Math.abs(st.hi/px-1)):st.lo?px/st.lo-1:st.hi?st.hi/px-1:0,dur=Math.max(0,G.ct-s.t0);
+return`<div class="dvb">${cell('Обертів',String(rn),f(rp)+' USDT',dcol(rp))}${cell('Відкритий результат',f(u),'разом '+f(rp+u)+' USDT',dcol(u))}
+${cell('Позиція',P?(P>0?'Long':'Short'):'немає',P?(+Math.abs(P).toPrecision(4))+' по '+gpx(A):'—',P>0?'var(--up)':P<0?'var(--dn)':'')}${cell('Комірок у роботі',held+' з '+n,'крок ≈ '+n2(gridStep(x.g)*100,2)+' %')}
+${cell('Ціна в діапазоні',n2(pos,0)+' %',gpx(lo)+' … '+gpx(hi),px<lo||px>hi?'var(--dn)':'')}${cell('До стопу',sl?n2(sl*100,1)+' %':'—',st.lo||st.hi?gpx(st.lo||st.hi):'без стопу',sl&&sl<.02?'var(--dn)':'')}
+${cell('До нижньої межі',n2((px/lo-1)*100,1)+' %','до верхньої '+n2((hi/px-1)*100,1)+' %')}${cell('Сітка працює',dur>864e5?n2(dur/864e5,1)+' дн.':n2(dur/36e5,1)+' год','з '+new Date(s.t0).toLocaleDateString('uk-UA'))}</div>`}
+/* графік: закриття свічок від старту сітки, рівні (зелені — купівлі нижче ціни, червоні — продажі вище), межі, стоп, останні виконання */
+function gridChart(x,G){const{L,n,px,lo,hi,st,s,rt,u}=G;let C=[];try{C=aggC(D[dk(x.g)]||[],x.g.tf||1)}catch(e){}let i0=C.findIndex(c=>c.t>=s.t0);if(i0<0)i0=C.length;i0=Math.max(0,Math.min(i0-2,C.length-24));
+const cs=C.slice(i0).slice(-80),cl=cs.map(c=>c.c).concat(px),T0=cs.length?cs[0].t:s.t0,T1=cs.length?cs[cs.length-1].t:s.t0;
+const all=[...cl,lo,hi,...(st.lo?[st.lo]:[]),...(st.hi?[st.hi]:[])],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.06||mx*.002,Y=v=>8+(mx+pad-v)/(mx-mn+2*pad)*124,X=i=>i*(340/Math.max(1,cl.length-1)),XT=t=>T1>T0?(t-T0)/(T1-T0)*340*(cl.length-2)/Math.max(1,cl.length-1):0;
+const k=Math.max(1,Math.ceil((n+1)/30)),lv=L.map((v,j)=>j%k&&j!==n?'':`<line x1="0" x2="340" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke-width="${j===0||j===n?1.4:.7}" stroke-dasharray="${j===0||j===n?'5 4':'2 3'}" style="stroke:${v<px?'var(--up)':'var(--dn)'};opacity:${j===0||j===n?.9:.55}"/>`).join('');
+const sl=[st.lo,st.hi].filter(Boolean).map(v=>`<line x1="0" x2="340" y1="${Y(v)}" y2="${Y(v)}" stroke-dasharray="6 3" style="stroke:var(--dn)"/><text x="334" y="${Y(v)-4}" text-anchor="end" class="dvt" style="fill:var(--dn)">стоп ${gpx(v)}</text>`).join('');
+const mk=rt.slice(-24).flatMap(t=>(t.f||[]).filter(f=>f.t>=T0).map(f=>{const buy=(f.k==='e')===(t.d>0);return`<circle cx="${XT(f.t).toFixed(1)}" cy="${Y(f.p).toFixed(1)}" r="2.6" style="fill:${buy?'var(--up)':'var(--dn)'}"/>`})).join('');
+const pts=cl.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' '),c=dcol(u);
+return`<div class="dvc"><svg viewBox="0 0 340 140" width="100%" preserveAspectRatio="none" role="img" aria-label="Графік ціни з рівнями гріда">${lv}${sl}<text x="6" y="${Y(hi)-4}" class="dvt" style="fill:var(--dn)">верхня ${gpx(hi)}</text><text x="6" y="${Y(lo)+11}" class="dvt" style="fill:var(--up)">нижня ${gpx(lo)}</text>
+<polyline points="${pts}" fill="none" stroke-width="2" style="stroke:var(--tx)"/>${mk}<circle cx="340" cy="${Y(px)}" r="4.5" style="fill:${c}"/></svg>
+<div class="dvcp"><b class="mono" style="color:${c}">${f(u)} USDT</b><span class="mono">${gpx(px)}</span></div></div>
+<div class="dvch"><span>Обертів <b class="mono">${G.rn}</b></span><span>Прибуток сітки <b class="mono">${f(G.rp)}</b></span><span>Рівнів <b class="mono">${n+1}</b></span></div>`}
+/* грід-бот на картці: вигляд з «⋯»; без сітки — пояснення */
+function gridView(x){const b=x.b,g=x.g,G=gridData(x);if(!G){const st=b.tr.filter(t=>t.sl||t.liq),rt=b.tr.filter(t=>t.gr&&!t.sl&&!t.liq),rp=rt.reduce((a,t)=>a+t.pnl,0);
+return`<p class="mu bwait">${st.length&&b.hs&&!+g.qrs?'Сітку закрито стопом за діапазоном — бот зупинено.':'Сітка запуститься після закриття свічки '+tfl(g.tf)+'.'}</p>${rt.length?`<p class="mu" style="margin:0">Обертів комірок: ${Math.max(rt.length,b.gn||0)}, прибуток ${f(rp)} USDT</p>`:''}`}
+const v=vwOk(x.vw);return v==='board'?gridBoard(x,G):v==='chart'?gridChart(x,G):gridLadder(x,G)}
