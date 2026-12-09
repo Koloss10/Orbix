@@ -65,6 +65,10 @@ if(c.p2&&(c.p2===c.pair||!PAIRS[c.p2]||!listed(c.p2,c.ex)))c.p2='';
 withData(dk(c),o,()=>awWith2(c,o,()=>{o.innerHTML='<p class="mu">Підбираю конфігурацію…</p>';
 const done=t=>{if(!t.length)return o.innerHTML='<p class="dn">'+awNone(c)+'</p>';
 AW={r:t.map(x=>({...evalC(x,c),weak:x.sc<-1e8})),c,wf:null,wfp:'',scr:t.scr||null,nev:t.nev||0};if(c.p2)awP2(c);awi=0;if(c.grd)AW.wf={err:'Walk-forward поки рахується лише для DCA. Для гріда орієнтуйтесь на перевірку поза підбором (останні 30 % періоду) і стрес-сценарії.'};awShow(0);if(!c.grd)awWF(c)},fail=e=>{o.innerHTML='<p class="dn">Помилка розрахунку: '+esc(e.message)+'</p>'};
+const tok0=AW.tok={},keys=[dk(c),...(c.p2?[dk({...c,pair:c.p2})]:[])],bar=x=>{if(AW.tok!==tok0)return;o.innerHTML=`<p class="mu">${esc(x.t)}</p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(x.p*100)}"><i style="width:${Math.round(x.p*100)}%"></i></div>`};
+/* підбір у фоновому потоці — екран не зависає; без Worker — як раніше, у головному потоці */
+const bg=oxRun('pilot',{c},keys,[c.pair],bar);if(bg){bar({p:.02,t:c.grd?'Підбираю грід: напрями, діапазон, рівні…':'Порівнюю стратегії й таймфрейми на однакових сітках…'});
+bg.then(r=>{if(AW.tok!==tok0)return;done(Object.assign(r.list,{scr:r.scr,nev:r.nev}))},e=>{if(AW.tok===tok0)fail(e)});return}
 if(c.grd)return setTimeout(()=>{try{done(gridAuto(c))}catch(e){fail(e)}},30);
 if(c.nf!==-2)return setTimeout(()=>{try{done(auto(c,0))}catch(e){fail(e)}},30);
 /* самостійний підбір: крок за кроком із прогресом, щоб екран не зависав */
@@ -92,9 +96,11 @@ function topJob(force){const ws=lastSun();if(topBusy||MD.mode==='init'||(!force&
 const step=async()=>{if(i>=pairs.length){/* рейтинг — лише за перевіркою поза підбором (останні 30% періоду), щоб не винагороджувати підгонку */
 res.sort((a,b)=>((b.wf&&b.wf.v==='стабільна')-(a.wf&&a.wf.v==='стабільна'))||(b.troi+(b.tdd||0))-(a.troi+(a.tdd||0)));TOP={ts:ws,at:Date.now(),list:res.slice(0,30),v:5,m:MD.mode,skip:skipped,np:pairs.length};sv('ztop',TOP);topBusy=0;favs();seed();return}
 const p=pairs[i++];$('#tops').textContent=`Orbix Pilot оновлює топ на ${hsrc()} і робить walk-forward перевірку: ${i} з ${pairs.length}…`;
-try{await need(dk({pair:p,fut:1}));const ex=cx.find(e=>listed(p,e));if(ex){const c={pair:p,ex,amt:0,per:8760,tf:0,dr:0,fut:1,lev:0},t=auto(c,ws%997);
+try{await need(dk({pair:p,fut:1}));const ex=cx.find(e=>listed(p,e));if(ex){const c={pair:p,ex,amt:0,per:8760,tf:0,dr:0,fut:1,lev:0};
+/* у фоновому потоці: головний потік вільний (боти, вкладки, прокрутка) */
+const bg=oxRun('top',{c,salt:ws%997,tper:TPER},[dk(c)],[p]);if(bg){const r=await bg;if(r.wf&&(r.wf.v==='стабільна'||r.wf.v==='сумнівна'))for(const x of r.items)res.push({ex,...x,wf:r.wf});else skipped++}else{const t=auto(c,ws%997);
 /* у топ потрапляють лише пари, де підбір пройшов walk-forward перевірку */
-const w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe};if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)res.push({...pack(E,ex),wf})}else skipped++}}catch(e){}
+const w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe};if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)res.push({...pack(E,ex),wf})}else skipped++}}}catch(e){}
 setTimeout(step,20)};step()}
 function tfilter(){$('#tfl').innerHTML=sel('tf-per','Період',TPER,TF.per)+sel('tf-by','Сортувати за',[['roi','Дохідність, %'],['pnl','PnL, USDT'],['wr','Win rate'],['n','Кількість угод'],['dd','Найменша просадка']],TF.by)+sel('tf-dep','Депозит до',[[0,'Будь-який'],[100,'100 USDT'],[300,'300 USDT'],[500,'500 USDT'],[1000,'1 000 USDT'],[3000,'3 000 USDT']],TF.dep)+sel('tf-d','Напрямок',[[0,'Усі'],[1,'Long'],[-1,'Short']],TF.d)+sel('tf-tf','Таймфрейм',[[0,'Усі'],...TFS],TF.tf)+sel('tf-dd','Просадка до',[[0,'Будь-яка'],[5,'5%'],[10,'10%'],[20,'20%'],[35,'35%']],TF.dd)+sel('tf-ex','Біржа',[['','Усі'],...cx.map(e=>[e,e])],TF.ex);
 $('#tfl').onchange=()=>{TF={per:+$('#tf-per').value,by:$('#tf-by').value,dep:+$('#tf-dep').value,d:+$('#tf-d').value,tf:+$('#tf-tf').value,dd:+$('#tf-dd').value,ex:$('#tf-ex').value};sv('ztf',TF);favs()}}

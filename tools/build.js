@@ -15,10 +15,12 @@ function build() {
   const css = read('orbix.css');
   const vendor = read('vendor/lightweight-charts.standalone.production.js');
   const mods = fs.readdirSync(path.join(src, 'js')).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
-  const app = mods.map(f => read('js/' + f)).join('');
-  for (const [name, text] of [['vendor', vendor], ['app', app]])
+  // рушій (01–06) — окремий скрипт #oxeng: його ж текст запускається у фоновому потоці (Web Worker) для важких розрахунків
+  const engine = mods.filter(f => /^0\d-/.test(f)).map(f => read('js/' + f)).join('');
+  const app = mods.filter(f => !/^0\d-/.test(f)).map(f => read('js/' + f)).join('');
+  for (const [name, text] of [['vendor', vendor], ['engine', engine], ['app', app]])
     if (/<\/script/i.test(text)) throw new Error(`${name}: містить "</script", це зламає HTML`);
-  const parts = { '/*@css*/': css, '/*@vendor*/': vendor, '/*@app*/': app };
+  const parts = { '/*@css*/': css, '/*@vendor*/': vendor, '/*@engine*/': engine, '/*@app*/': app };
   let html = tpl;
   for (const [k, v] of Object.entries(parts)) {
     if (html.split(k).length !== 2) throw new Error(`у шаблоні має бути рівно одна мітка ${k}`);
