@@ -31,7 +31,7 @@ this.gs={L,q,h:H,b:d>0?H.map(()=>0):d<0?H.map(()=>1):H.slice(),e:H.map(()=>r.c),
 const s=this.gs,P0=q*(c0-K);s.c=c0;if(P0){this.gfill(P0,r.c,this.ft);s.P=P0}this.lc=r.c;this.nd++;this.gpos(r)}
 /* модельна «позиція» для показу й еквіті (eqv рушія) */
 gpos(r){const s=this.gs;if(!s||!s.P){this.pos=null;return}const q=Math.abs(s.P);let n=0;for(let k=0;k<s.h.length;k++)n+=s.h[k]!==s.b[k];
-this.pos={q,cost:q*s.A,real:0,fd:this.pos&&this.pos.fd||0,d:Math.sign(s.P),n,first:s.p0,last:r?r.c:s.p0,peak:s.p0,t1:0,f:[{t:s.t0,p:s.p0,k:'e'}],gr:1}}
+this.pos={q,cost:q*s.A,real:0,fd:this.pos&&this.pos.fd||0,d:Math.sign(s.P),n,first:s.p0,last:r?r.c:s.p0,peak:s.p0,t1:0,f:[{t:s.t0,p:s.p0,k:'e'}],gr:1,L:s.L}}
 gclose(x,r,h,kind){const s=this.gs,r0=this.cum,dd=Math.sign(s.P)||(this.g.d||1);if(s.P)this.gfill(-s.P,x,this.ft);s.P=0;
 this.tr.push({i:h,ts:r.t,pnl:this.cum-r0,n:1,d:dd,liq:kind==='liq'?1:0,sl:kind==='sl'?1:0,fd:0,gr:1,f:[{t:s.t0,p:s.p0,k:'e'},{t:r.t,p:x,k:'x'}]});
 if(kind==='sl'||kind==='liq')this.hs=1;this.gs=null;this.pos=null}
@@ -80,3 +80,5 @@ const x=ev(o,g);if(x&&(!best||x.sc>best.sc))best=x}
 scr.push({name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний'),tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best})}
 for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(QAM),['lev',LV]]){if(p==='lev'&&!o.g.fut)continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v},x=ev(o,g);nev.n++;if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;mv=1}}}if(!mv)break}amRob(o)}
 const out=amPick(C,cand).map(x=>({...x,off}));out.scr=scr;out.nev=nev.n;return out}
+/* стоп за діапазоном (ціни) для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва */
+function gridStops(g,L){const sl=+g.qsl>0?+g.qsl:0,d=g.d;return{lo:sl&&d>=0?L[0]*(1-sl):0,hi:sl&&d<=0?L[L.length-1]*(1+sl):0}}

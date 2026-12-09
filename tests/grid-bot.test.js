@@ -90,3 +90,12 @@ test('Перевірка форми: крок менший за комісії �
   assert.match(E.gridBad({ ...G(), qlo: 0.01, qhi: 0.01, qn: 200, fmk: 0.0002 }), /комісії/);
   assert.equal(E.gridBad({ ...G(), fmk: 0.0002 }), '');
 });
+
+test('Стоп для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва; позиція несе рівні', () => {
+  const L = E.gridLv(G(), 100);
+  assert.equal(JSON.stringify(E.gridStops(G({ qsl: 0.05 }), L)), JSON.stringify({ lo: 90 * 0.95, hi: 0 }));
+  near(E.gridStops(G({ d: -1, qsl: 0.05 }), L).hi, 110 * 1.05);
+  const n = E.gridStops(G({ d: 0, qsl: 0.05 }), L); assert.ok(n.lo > 0 && n.hi > 0);
+  assert.equal(JSON.stringify(E.gridStops(G({ qsl: 0 }), L)), '{"lo":0,"hi":0}');
+  const b = play(G(), [C(0, 100, 100, 100, 100)]); assert.equal(b.pos.L, b.gs.L);
+});
