@@ -394,3 +394,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .seg{display:inline-flex;gap:2px;padding:3px;margin:0 0 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}.seg button{border:0;background:none;color:var(--mu);padding:7px 14px;border-radius:9px;font:inherit;cursor:pointer;min-height:36px}.seg button[aria-pressed=true]{background:var(--ac);color:var(--actx);font-weight:600}.seg button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}.bd-hide,.gr-hide{display:none!important}
 
 .gld{display:grid;gap:2px;margin:6px 0 0}.glr,.glp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;font-size:13px}.glr{background:var(--pan2)}.glr.gon{box-shadow:inset 3px 0 0 var(--ac)}.glp{background:color-mix(in srgb,var(--ac) 16%,transparent);font-weight:600}.gldm summary{cursor:pointer;margin-top:6px;color:var(--mu);font-size:13px}
+/* ризик портфеля (v50) */
+.pfk{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 2px;border-bottom:1px solid var(--ln)}
+.pfk span{color:var(--mu);font-size:13px}.pfk b{font-variant-numeric:tabular-nums;text-align:right}
+.pfh{margin:4px 0 6px;font-size:12px;line-height:1.45}.pfl{margin:4px 0 6px;padding-left:18px;font-size:13px}
