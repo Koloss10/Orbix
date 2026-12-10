@@ -93,12 +93,12 @@ test('Дзеркальний набір для Short (csMirror) рівносил
 test('Авто-майстер з кількістю фільтрів: гнучкі боти з рівно N фільтрами; без перевірки на майбутньому', () => {
   const E2 = loadEngine(); E2.MD.mode = 'demo';
   for (const nf of [3, 4]) {
-    const c = { pair: 'BTC/USDT', ex: 'Binance', amt: 0, per: 2400, tf: 1, dr: 0, fut: 1, lev: 0, nf };
+    const c = { pair: 'BTC/USDT', ex: 'Binance', amt: 0, per: 2400, tf: 1, dr: 0, fut: 1, lev: 0, nf, rg: 0 };
     const out = E2.auto(c, 2);
     assert.ok(out.length > 0, `є результат для ${nf}`);
     for (const o of out) { assert.equal(o.g.flx, 1); assert.equal(o.g.fe[0].length, nf); assert.ok(o.g.name.startsWith('Гнучкі:')); }
   }
-  const c = { pair: 'BTC/USDT', ex: 'Binance', amt: 0, per: 2400, tf: 1, dr: 1, fut: 1, lev: 0, nf: 4 }, a = E2.auto(c, 3).map((o) => JSON.stringify(o.g));
+  const c = { pair: 'BTC/USDT', ex: 'Binance', amt: 0, per: 2400, tf: 1, dr: 1, fut: 1, lev: 0, nf: 4, rg: 0 }, a = E2.auto(c, 3).map((o) => JSON.stringify(o.g));
   const H = E2.DT['BTC/USDT'], from = H.length - Math.floor(2400 * 0.3) + 1;
   for (let i = from; i < H.length; i++) { const k = 1 + Math.sin(i) * 0.05; H[i] = { ...H[i], o: H[i].o * k, h: H[i].h * k * 1.01, l: H[i].l * k * 0.99, c: H[i].c * k }; }
   assert.deepEqual(E2.auto(c, 3).map((o) => JSON.stringify(o.g)), a);

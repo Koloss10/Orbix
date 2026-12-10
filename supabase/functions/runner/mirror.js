@@ -52,7 +52,7 @@ export function actionsFor(events, botId, native, g = null) {
   const out = [], mk = !!(g && mktDca(g)); // бот з умовами докупівлі: докупівлі на біржі — ринковими ордерами й у рідному режимі
   for (const ev of events) {
     // вхід з відступом: ідентифікатор входу — від часу створення лімітного ордера (ev.lt), щоб модель і біржа говорили про той самий ордер
-    if (ev.kind === "open") out.push({ id: linkId(botId, ev.lt || ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.lt ? { lim: 1 } : {}), ...(ev.bf > 1 ? { bf: ev.bf } : {}), tries: 0 });
+    if (ev.kind === "open") out.push({ id: linkId(botId, ev.lt || ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.lt ? { lim: 1 } : {}), ...(ev.bf && ev.bf !== 1 ? { bf: ev.bf } : {}), tries: 0 });
     else if (ev.kind === "po" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "po", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.d ? { d: ev.d } : {}), tries: 0 });
     else if (ev.kind === "pox" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "pox", t: ev.t, tries: 0 });
     else if (ev.kind === "dca") { if (!native || mk) out.push({ id: linkId(botId, ev.t, "a" + ev.n), kind: "dca", t: ev.t, notional: ev.notional, tries: 0 }); }
@@ -300,7 +300,7 @@ export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
     const e0 = a.price > 0 ? a.price : p.entry;
     let n = 0, lt = 0, gap = false;
     const top = liveTop(g, 1);
-    const gl = a.bf > 1 ? { ...g, base: g.base * a.bf } : g; // реінвест: драбина у тому ж масштабі, що й угода моделі
+    const gl = a.bf && a.bf !== 1 ? { ...g, base: g.base * a.bf } : g; // реінвест: драбина у тому ж масштабі, що й угода моделі
     for (const r of ladder(gl, e0, F)) {
       if (r.k > top) break;
       try { await once(ex, symbol, base + "d" + r.k, () => ex.limit(symbol, side, r.qty, r.price, base + "d" + r.k)); n++; if (!gap) lt = r.k; }
@@ -507,7 +507,7 @@ export async function restore(ex, { g, symbol, fl, mp }) {
   let n = 0, firstMiss = 0;
   const miss = [];
   const top = liveTop(g, mp.n);
-  const gl = mp.bf > 1 ? { ...g, base: g.base * mp.bf } : g; // реінвест — як при вході
+  const gl = mp.bf && mp.bf !== 1 ? { ...g, base: g.base * mp.bf } : g; // реінвест — як при вході
   for (const r of ladder(gl, fl.e0, F)) {
     if (r.k < mp.n) continue;
     if (r.k > top) break;
@@ -540,7 +540,7 @@ export async function topUp(ex, { g, symbol, fl, mp }) {
   if (!p || Math.sign(p.amt) !== Math.sign(g.d)) return null;
   const side = g.d > 0 ? "BUY" : "SELL", F = await ex.filt(symbol);
   let n = 0, err = null;
-  const gl = mp.bf > 1 ? { ...g, base: g.base * mp.bf } : g; // реінвест — як при вході
+  const gl = mp.bf && mp.bf !== 1 ? { ...g, base: g.base * mp.bf } : g; // реінвест — як при вході
   for (const r of ladder(gl, fl.e0, F)) {
     if (r.k <= have) continue;
     if (r.k > top) break;

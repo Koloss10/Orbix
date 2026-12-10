@@ -6,7 +6,7 @@ let OXW=null,OXN=0,OXBAD=0;const OXQ=new Map();
 const OXGLUE=`
 const oxPs=(g,dep,TP)=>{const p={};for(const[per]of TP){const s=summ(bt(g,per,dep,0),dep);p[per]={pnl:s.pnl,roi:s.roi,n:s.n,wr:s.wr,ddp:s.ddp}}return p};
 self.onmessage=e=>{const{id,op,a,md,dt,pr}=e.data;try{Object.assign(MD,md);for(const k in dt)DT[k]=dt[k];for(const k in pr)if(PAIRS[k])Object.assign(PAIRS[k],pr[k]);let r;
-if(op==='pilot'){const c=a.c;let t;if(c.grd)t=gridAuto(c);else if(c.nf!==-2)t=auto(c,0);else{const it=autoSelG(c,0);for(;;){const x=it.next().value;if(!x)break;if(x.done){t=x.done;break}self.postMessage({id,prog:{p:x.p,t:x.t}})}}
+if(op==='pilot'){const c=a.c;let t;if(c.grd)t=gridAuto(c);else if(c.trd)t=trendAuto(c);else if(c.nf!==-2)t=auto(c,0);else{const it=autoSelG(c,0);for(;;){const x=it.next().value;if(!x)break;if(x.done){t=x.done;break}self.postMessage({id,prog:{p:x.p,t:x.t}})}}
 r={list:Array.from(t||[]),scr:t&&t.scr||null,nev:t&&t.nev||0}}
 else if(op==='top'){const c=a.c,t=auto(c,a.salt),w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe},items=[];
 if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)items.push({g:E.g,need:E.need,M:E.M,res:E.reserve,troi:E.st.roi,tdd:E.st.ddp,tn:E.st.n,fund:E.fund,liq:E.sf.liq,p:oxPs(E.g,E.need,a.tper)})}

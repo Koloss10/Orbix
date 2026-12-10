@@ -33,10 +33,12 @@ const s=this.gs,P0=q*(c0-K);s.c=c0;if(P0){this.gfill(P0,r.c,this.ft);s.P=P0}this
 gpos(r){const s=this.gs;if(!s||!s.P){this.pos=null;return}const q=Math.abs(s.P);let n=0;for(let k=0;k<s.h.length;k++)n+=s.h[k]!==s.b[k];
 this.pos={q,cost:q*s.A,real:0,fd:this.pos&&this.pos.fd||0,d:Math.sign(s.P),n,first:s.p0,last:r?r.c:s.p0,peak:s.p0,t1:0,f:[{t:s.t0,p:s.p0,k:'e'}],gr:1,L:s.L}}
 gclose(x,r,h,kind){const s=this.gs,r0=this.cum,dd=Math.sign(s.P)||(this.g.d||1);if(s.P)this.gfill(-s.P,x,this.ft);s.P=0;
-this.tr.push({i:h,ts:r.t,pnl:this.cum-r0,n:1,d:dd,liq:kind==='liq'?1:0,sl:kind==='sl'?1:0,fd:0,gr:1,f:[{t:s.t0,p:s.p0,k:'e'},{t:r.t,p:x,k:'x'}]});
+this.tr.push({i:h,ts:r.t,pnl:this.cum-r0,n:1,d:dd,liq:kind==='liq'?1:0,sl:kind==='sl'?1:0,...(kind==='rg'?{rg:1}:{}),fd:0,gr:1,f:[{t:s.t0,p:s.p0,k:'e'},{t:r.t,p:x,k:'x'}]});
 if(kind==='sl'||kind==='liq')this.hs=1;this.gs=null;this.pos=null}
 step(i,r,en,h=i){const g=this.g;
-if(!this.gs){if(i<this.cd||(g.sls&&this.hs)||this.wp||(g.maxd>0&&this.nd>=g.maxd))return;if(this.hs&&!+g.qrs)return;this.gstart(i,r,h);return}
+if(!this.gs){if(!en||i<this.cd||(g.sls&&this.hs)||this.wp||(g.maxd>0&&this.nd>=g.maxd))return;if(this.hs&&!+g.qrs)return;this.gstart(i,r,h);return}
+/* режим ринку змінився на недозволений (g.rgx): сітку закрити ринком */
+if(+g.rgx&&+g.rgm>0&&!en){this.gclose(r.c*(1-Math.sign(this.gs.P||0)*(g.slip||0)),r,h,'rg');this.cd=i+1;return}
 if(this.pos){this.fund(r);this.cum+=this.pos.real;this.pos.real=0}
 const s=this.gs,L=s.L,n=L.length-1,d=g.d,lo=L[0],hi=L[n],sl=+g.qsl>0?+g.qsl:0,slLo=sl&&d>=0?lo*(1-sl):0,slHi=sl&&d<=0?hi*(1+sl):0,mv=new Uint8Array(n),mrg=g.mg==='c'?+g.cb||g.base:g.base;
 const up=r.c>=r.o,path=[r.o,...(up?[r.l,r.h]:[r.h,r.l]),r.c];let cur=this.lc||r.o;
@@ -53,7 +55,7 @@ if(slHi&&x>=slHi){this.gclose(slHi*(1+(g.slip||0)),r,h,'sl');this.cd=i+g.cd+1;re
 if(s.P){const u=this.cum-s.r0+s.P*(x-s.A);if(u<=-mrg*.95){this.gclose(x,r,h,'liq');this.tr[this.tr.length-1].pnl=Math.min(this.tr[this.tr.length-1].pnl,-mrg);if(g.mg==='c')this.wp=1;this.cd=i+g.cd+1;return}}}
 this.lc=r.c;
 /* перезапуск: Long — ціна вище діапазону (усе продано), Short — нижче; нейтральний — лише через стоп */
-if(+g.qrs&&((d>0&&r.c>hi&&!s.P)||(d<0&&r.c<lo&&!s.P))){this.gs=null;this.pos=null;this.gstart(i,r,h);return}
+if(+g.qrs&&((d>0&&r.c>hi&&!s.P)||(d<0&&r.c<lo&&!s.P))){this.gs=null;this.pos=null;if(en)this.gstart(i,r,h);return}
 this.gpos(r)}
 eqv(r){const s=this.gs;if(!s||!s.P)return this.cum;const v=Math.abs(s.P)*r.c;return this.cum+s.P*(r.c-s.A)-this.ft*v}}
 /* бот за типом налаштувань: грід або DCA */
@@ -71,14 +73,29 @@ const gridStep=g=>g.qg?((1+g.qhi)/(1-g.qlo))**(1/g.qn)-1:(g.qlo+g.qhi)/g.qn;
    3) вибір за стійкістю (amRob, amPick). Грід не має сигналу входу — сітка запускається одразу. */
 const QAM={qlo:[.03,.05,.08,.12,.2,.3],qhi:[.03,.05,.08,.12,.2,.3],qn:[10,20,30,40,60,80,120,160,200],qg:[0,1],qsl:[0,.03,.06,.1],qrs:[1,0]};
 function gridAuto(c){const tf=c.tf||1,H=hist(dk(c)),A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)return Object.assign([],{scr:[],nev:0});
-const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf,nev={n:0},mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),e=cs.map(()=>false),scr=[],cand=[];
+const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf,nev={n:0},RG=[amRg(c)],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),e=cs.map(()=>true),scr=[],cand=[];
 const C={...c,rr:0,on:0,trend:0},base=g=>{const b=c.amt>0?c.amt*(c.ch===1?.6:c.ch===3?.9:.75):100;return b>=5?b:0};
-const ev=(o,g)=>{if(gridBad(g,cs[0].c))return null;return amEval(o,g)};
+const T=cs.map(()=>true),ev=(o,g)=>{if(gridBad(g,cs[0].c))return null;const e=+g.rgm>0?rgF(cs,g):T,x=amEval({...o,e},g);if(x)x.e=e;return x};
 for(const d of c.fut===0?[1]:c.dr===9?[0]:c.dr?[c.dr]:[1,-1,0]){const o={c:C,A:cs,cs,off:0,t1,tr,k,nev,e};let best=null;
-for(const r of [.05,.1,.2])for(const qn of [20,60,120]){const g=normG({...DEF,pair:c.pair,ex:c.ex,grd:1,d,tf,fut:c.fut,lev:LV[(LV.length-1)>>1],qlo:r,qhi:r,qn,qg:0,qsl:.06,qrs:1,name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний')});g.base=base(g);if(!g.base)continue;
+for(const r of [.05,.1,.2])for(const qn of [20,60,120]){const g=normG({...DEF,pair:c.pair,ex:c.ex,grd:1,d,tf,rgm:amRg(c),fut:c.fut,lev:LV[(LV.length-1)>>1],qlo:r,qhi:r,qn,qg:0,qsl:.06,qrs:1,name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний')});g.base=base(g);if(!g.base)continue;
 const x=ev(o,g);if(x&&(!best||x.sc>best.sc))best=x}
-scr.push({name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний'),tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best})}
-for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(QAM),['lev',LV]]){if(p==='lev'&&!o.g.fut)continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v},x=ev(o,g);nev.n++;if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;mv=1}}}if(!mv)break}amRob(o)}
+scr.push({name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний'),tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best,e:best.e})}
+for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(QAM),['lev',LV],['rgm',RG],['rgx',[0,1]]]){if(p==='lev'&&!o.g.fut)continue;if(p==='rgx'&&!(o.g.rgm>0))continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v},x=ev(o,g);nev.n++;if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;o.e=x.e;mv=1}}}if(!mv)break}amRob(o)}
 const out=amPick(C,cand).map(x=>({...x,off}));out.scr=scr;out.nev=nev.n;return out}
 /* стоп за діапазоном (ціни) для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва */
 function gridStops(g,L){const sl=+g.qsl>0?+g.qsl:0,d=g.d;return{lo:sl&&d>=0?L[0]*(1-sl):0,hi:sl&&d<=0?L[L.length-1]*(1+sl):0}}
+/* ---------- Orbix Pilot для трендового бота ----------
+   Один вхід за ансамблем Дончіана (dne), вихід — Chandelier за ATR (xs = chx) або жорсткий стоп; тейку немає (тренд не обрізається).
+   Перебір: період ансамблю, множник ATR виходу, стоп, плече; ті самі частини історії й вибір за стійкістю, що й для DCA. */
+const TAM={dnp:[10,15,20,30,40,55],chk:[2,2.5,3,4,5],sl:[.03,.05,.08,.12]};
+function trendAuto(c){const tf0=c.tf?[c.tf]:[1,4,12,24],nev={n:0},scr=[],cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),H=hist(dk(c));
+for(const tf of tf0){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<160||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
+for(const d of c.fut===0?[1]:c.dr===9?[0]:c.dr?[c.dr]:[1,-1,0]){const name='Тренд (Дончіан) '+(d>0?'Long':d<0?'Short':'нейтральний');let best=null;
+const mk=p=>{const g=normG({...DEF,pair:c.pair,ex:c.ex,trd:1,sg:['dne'],k:1,d,tf,fut:c.fut,orders:1,tp:10,trail:0,xs:'chx',rgm:0,vs:c.vs?1:0,name,lev:LV[(LV.length-1)>>1],...p});g.base=amBase(c,g);return g.base?g:null};
+const ev=g=>{const o={c:{...c,rr:0,on:0,mn:5},A,cs,off,t1,tr,k,nev,e:entry(A,g).slice(-k)},x=amEval(o,g);return x?{...o,...x}:null};
+for(const dnp of [20,40])for(const chk of [3,4]){const g=mk({dnp,chk,sl:.08});if(!g)continue;const x=ev(g);if(x&&(!best||x.sc>best.sc))best=x}
+scr.push({name,tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push(best)}}
+cand.sort((a,b)=>b.sc-a.sc);const top=cand.slice(0,6);
+for(const o of top){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(TAM),['lev',LV]]){if(p==='lev'&&!o.g.fut)continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v};g.base=amBase(c,g);if(!g.base)continue;
+const e=p==='dnp'?entry(o.A,g).slice(-o.k):o.e,x=amEval({...o,e},g);if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;o.e=e;mv=1}}}if(!mv)break}amRob(o)}
+const out=amPick({...c,trend:0},top);out.scr=scr;out.nev=nev.n;return out}

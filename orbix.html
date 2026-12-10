@@ -721,10 +721,16 @@ sqz:A=>{const S=memo(A,'sqz',()=>squeeze(A));return A.map((_,i)=>i<41||!S.on[i-1
 ichi:A=>memo(A,'ichi',()=>ichimoku(A)),
 roc:A=>{const R=memo(A,'roc9',()=>rocA(cl(A),9));return A.map((x,i)=>i<10?0:R[i]>0&&R[i-1]<=0?1:R[i]<0&&R[i-1]>=0?-1:0)},
 don:A=>A.map((x,i)=>{if(i<21)return 0;const h=hhv(A,i-1,20),l=llv(A,i-1,20);return x.c>h?1:x.c<l?-1:0}),
+/* ансамбль Дончіана (трендовий бот): три канали — p, 2,75p, 5p свічок (g.dnp, за замовчуванням 20); кожен «у Long» після закриття вище
+   максимуму свого каналу, «у Short» — нижче мінімуму; сигнал — коли щонайменше 2 з 3 в одному боці */
+dne:(A,g)=>{const p=Math.max(5,Math.round(+g.dnp||20));return memo(A,'dne'+p,()=>{const P=[p,Math.round(p*2.75),p*5],st=[0,0,0],o=new Array(A.length).fill(0);
+for(let i=1;i<A.length;i++){for(let j=0;j<3;j++){const n=P[j];if(i>n){const h=hhv(A,i-1,n),l=llv(A,i-1,n);if(A[i].c>h)st[j]=1;else if(A[i].c<l)st[j]=-1}}const up=(st[0]>0)+(st[1]>0)+(st[2]>0),dn=(st[0]<0)+(st[1]<0)+(st[2]<0);o[i]=i>P[2]?(up>=2?1:dn>=2?-1:0):0}return o})},
+/* вихід Chandelier: Long — закриття нижче максимуму 22 свічок мінус k × ATR(22) (g.chk, за замовчуванням 3) → −1; Short — дзеркально → +1 */
+chx:(A,g)=>{const k=+g.chk>0?+g.chk:3;return memo(A,'chx'+k,()=>{const T=memo(A,'atr22',()=>atr(A,22));return A.map((x,i)=>{if(i<23)return 0;const h=hhv(A,i,22),l=llv(A,i,22);return x.c<h-k*T[i]?-1:x.c>l+k*T[i]?1:0})})},
 ta:A=>{const c=cl(A),R=memo(A,'r14',()=>rsi(c,14)),S=memo(A,'s',()=>stoch(A)),C=memo(A,'c20',()=>cci(A,20)),M=memo(A,'m',()=>macdH(c)),E1=memo(A,'e20',()=>ema(c,20)),E2=memo(A,'e50',()=>ema(c,50));
 return A.map((x,i)=>{const v=(R[i]<30?1:R[i]>70?-1:0)+(S[i]<20?1:S[i]>80?-1:0)+(C[i]<-100?1:C[i]>100?-1:0)+(M[i]>0?1:-1)+(x.c>E1[i]?1:-1)+(E1[i]>E2[i]?1:-1);return v>=3?1:v<=-3?-1:0})}};
-const SGN={rsi:'RSI',bb:'Bollinger',cci:'CCI',macd:'MACD',stoch:'Stochastic',ema:'EMA-тренд',pat:'Свічкові патерни',fib:'Fibonacci 0.618',lvl:'Рівні підтримки й опору',ta:'TA-рейтинг',st:'SuperTrend',kc:'Keltner Channel',psar:'Parabolic SAR',hma:'Hull MA',pc:'% зміни ціни',mfi:'Money Flow Index',wr:'Williams %R',srsi:'Stochastic RSI',crsi:'Connors RSI',wt:'WaveTrend (VuManChu)',sqz:'Squeeze Momentum',ichi:'Ichimoku',don:'Donchian (пробій)',roc:'ROC — розворот імпульсу'};
-const DEF={grd:0,qlo:.1,qhi:.1,qn:40,qg:0,qsl:.05,qrs:1,eo:0,ew:3,tf:1,d:1,fut:1,lev:1,sg:['rsi','bb'],k:2,rp:14,rm:35,bn:20,bk:2,cn:20,cv:100,base:100,orders:5,step:.015,smul:1,mult:1.3,tp:.01,s1:0,tp2:.02,be:0,trail:0,sl:.04,cd:0,maxd:0,rv:0,bz:0,adx:0,adxm:1,avl:0,avh:0,xs:'',xmin:0,fm:0,wk:0,wn:0,wb:.6,lq:0,lqt:.003,lqn:2,lqd:.03,ak:0,lk:0,htf:0,hte:50,live:0,pu:0,tps:[],sls:0,mg:'i',cb:0,gs:[],gv:[],oc:[],flx:0,fe:[],fes:[],fx:[],fsl:[],fee:.001,slip:.0005};
+const SGN={rsi:'RSI',bb:'Bollinger',cci:'CCI',macd:'MACD',stoch:'Stochastic',ema:'EMA-тренд',pat:'Свічкові патерни',fib:'Fibonacci 0.618',lvl:'Рівні підтримки й опору',ta:'TA-рейтинг',st:'SuperTrend',kc:'Keltner Channel',psar:'Parabolic SAR',hma:'Hull MA',pc:'% зміни ціни',mfi:'Money Flow Index',wr:'Williams %R',srsi:'Stochastic RSI',crsi:'Connors RSI',wt:'WaveTrend (VuManChu)',sqz:'Squeeze Momentum',ichi:'Ichimoku',don:'Donchian (пробій)',dne:'Donchian-ансамбль (тренд)',chx:'Chandelier — вихід за ATR',roc:'ROC — розворот імпульсу'};
+const DEF={dnp:20,chk:3,rgm:0,vs:0,rgx:0,grd:0,qlo:.1,qhi:.1,qn:40,qg:0,qsl:.05,qrs:1,eo:0,ew:3,tf:1,d:1,fut:1,lev:1,sg:['rsi','bb'],k:2,rp:14,rm:35,bn:20,bk:2,cn:20,cv:100,base:100,orders:5,step:.015,smul:1,mult:1.3,tp:.01,s1:0,tp2:.02,be:0,trail:0,sl:.04,cd:0,maxd:0,rv:0,bz:0,adx:0,adxm:1,avl:0,avh:0,xs:'',xmin:0,fm:0,wk:0,wn:0,wb:.6,lq:0,lqt:.003,lqn:2,lqd:.03,ak:0,lk:0,htf:0,hte:50,live:0,pu:0,tps:[],sls:0,mg:'i',cb:0,gs:[],gv:[],oc:[],flx:0,fe:[],fes:[],fx:[],fsl:[],fee:.001,slip:.0005};
 /* Фільтр китів (сплеск об'єму): свічка i — «кит», якщо її об'єм ≥ wk × середнього за попередні WHL свічок,
    оборот (об'єм × ціна) ≥ wn USDT і переважають покупці (Long) чи продавці (Short): частка taker-buy об'єму
    ≥ wb (Long) або ≤ 1 − wb (Short). Якщо біржа не дає taker-buy об'єму (Bybit, демо-дані), напрям — за кольором свічки.
@@ -823,7 +829,7 @@ const V=C.map(c=>({v:val(c.i,Math.max(+c.tf||tfb,tfb)),f:d<0?OCI[c.i][2]:x=>x,op
 o.push(A.map((_,j)=>V.every(c=>{const x=c.v[j];if(!isFinite(x))return false;const y=c.f(x);return c.op==='>'?y>c.t:y<c.t})))}return o}
 /* свічок таймфрейму бота, потрібних умовам (для сервера: біржа дає до 1000) */
 const ocNeed=g=>{if(!ocOn(g))return 0;const tfb=g.tf||1;let n=0;for(const C of g.oc)if(Array.isArray(C)&&!csIsNew(C))for(const c of C){const H=Math.max(+c.tf||tfb,tfb),w=OCI[c.i]?OCI[c.i][1]:30;n=Math.max(n,Math.ceil((w*2+3)*H/tfb))}return n};
-const needOf=g=>Math.max(htfNeed(g),ocNeed(g),flexNeed(g));
+const needOf=g=>Math.max(htfNeed(g),ocNeed(g),flexNeed(g),rgNeed(g),Array.isArray(g.sg)&&g.sg.includes('dne')?5*Math.max(5,Math.round(+g.dnp||20))+10:0);
 /* умови на свічці i для кроку рушія: (d, k) → чи виконані умови ордера k+1 */
 const ocAt=(e,i)=>e&&e.oc?(d,k)=>{const O=e.oc[d<0?-1:1];return!!(O&&O[k]&&O[k][i])}:null;
 /* масив входів із додатковим масивом виходів за сигналом (.x); зріз зберігає .x — без нього e.slice() у бектестах втратив би виходи */
@@ -841,9 +847,21 @@ const dOf=(g,p)=>p&&p.d||g.d||1;
 const gOf=(g,p)=>!g.d&&p&&p.d?{...g,d:p.d}:g;
 /* Режим ринку (як у професійного трейдера): ADX (14) — adxm 1: лише боковик (ADX < adx), 2: лише тренд (ADX > adx);
    ATR (14) у % від ціни в межах [avl, avh] (0 — без межі): не входити, коли ринок завмер чи надто «дикий» */
+/* режим ринку за закритими свічками: 1 — тренд вгору, 2 — флет, 4 — тренд вниз, 8 — висока волатильність.
+   Висока волатильність — ATR% (14) понад 1,8 × середнього ATR% за 100 свічок; тренд — ADX(14) ≥ 25, ціна по той бік EMA50 і EMA50 росте/падає 5 свічок; решта — флет.
+   g.rgm — сума дозволених режимів (бітова маска); 0 — без фільтра. Short нейтрального бота — дзеркало (вгору ↔ вниз). */
+const RGN=120,RGH=1.8;
+function regime(A){return memo(A,'rgm',()=>{const X=memo(A,'adx',()=>adx(A,14)),T=memo(A,'atr14',()=>atr(A,14)),C=A.map(x=>x.c),E=ema(C,50),n=A.length,o=new Int8Array(n);let s=0;
+for(let i=0;i<n;i++){const ap=T[i]/C[i];s+=ap;if(i>=100)s-=T[i-100]/C[i-100];if(i<RGN)continue;const m=s/100;
+o[i]=ap>RGH*m?8:X[i]>=25&&C[i]>E[i]&&E[i]>E[i-5]?1:X[i]>=25&&C[i]<E[i]&&E[i]<E[i-5]?4:2}return o})}
+function rgF(A,g){const R=regime(A),m=+g.rgm,mir=!!(g._nm&&g.d<0);return Array.from(R,r=>!!r&&!!(m&(mir?(r===1?4:r===4?1:r):r)))}
+/* розмір від волатильності (g.vs): множник суми угоди = середній ATR% за 100 свічок ÷ поточний ATR%, у межах 0,5…1,5 */
+function volF(A){return memo(A,'volf',()=>{const T=memo(A,'atr14',()=>atr(A,14)),n=A.length,o=new Float64Array(n).fill(1);let s=0;
+for(let i=0;i<n;i++){const ap=T[i]/A[i].c;s+=ap;if(i>=100)s-=T[i-100]/A[i-100].c;if(i>=100&&ap>0)o[i]=Math.max(.5,Math.min(1.5,s/100/ap))}return o})}
+const rgNeed=g=>+g.rgm>0||+g.vs?RGN+10:0;
 function adxF(A,g){const X=memo(A,'adx',()=>adx(A,14)),t=+g.adx,m=+g.adxm===2?2:1;return X.map((x,i)=>i>=28&&(m===1?x<t:x>t))}
 function atrF(A,g){const T=memo(A,'atr14',()=>atr(A,14)),lo=+g.avl||0,hi=+g.avh||0;return A.map((x,i)=>{if(i<14)return false;const p=T[i]/x.c*100;return(!lo||p>=lo)&&(!hi||p<=hi)})}
-function entry(A,g){if(!g.d){const L=entry(A,{...g,d:1,_nm:1}),S=entry(A,{...g,d:-1,_nm:1}),o=L.map((v,i)=>v&&!S[i]?1:S[i]&&!v?-1:0);
+function entry(A,g){if(gridOn(g))return +g.rgm>0?rgF(A,g):A.map(()=>true);if(!g.d){const L=entry(A,{...g,d:1,_nm:1}),S=entry(A,{...g,d:-1,_nm:1}),o=L.map((v,i)=>v&&!S[i]?1:S[i]&&!v?-1:0);
 const oc=ocOn(g)?{1:ocArr(A,g,1),'-1':ocArr(A,g,-1)}:null,sx=(P,Q)=>P.map((v,i)=>v?-1:Q[i]?1:0);
 return L.x||L.s||oc?withX(o,L.x?sx(L.x,S.x):null,oc,L.s?sx(L.s,S.s):null):o}
 /* гнучкі індикатори: набір входу/виходу для напрямку угоди. Нейтральний бот: Long — як написано, Short — окремий набір (fes) або дзеркало */
@@ -851,7 +869,7 @@ const fxMir=g=>!!(g._nm&&g.d<0),fxEnt=g=>g.flx&&csOn(g.fe),fxOn=g=>!!g.flx&&csOn
 const S=g.sg.map(k=>SIG[k](A,g)),n=A.length,o=new Array(n).fill(false),f=PAIRS[g.pair],
 w=Math.max(g.rp,g.bn,g.cn,30,g.sg.includes('ema')?100:0,g.sg.includes('lvl')?100:0,g.sg.includes('fib')?50:0,g.sg.includes('hma')||g.sg.includes('kc')||g.sg.includes('st')?60:0,g.sg.some(k=>k==='crsi'||k==='ichi'||k==='sqz')?101:g.sg.some(k=>k==='wt'||k==='srsi')?45:0),k=Math.min(g.k||S.length,S.length);
 if(fxEnt(g)){const sh=g._nm&&g.d<0&&csOn(g.fes),E=csEval(A,g,sh?g.fes:g.fe,g.d,fxMir(g)&&!sh);for(let i=0;i<n;i++)o[i]=E[i]}
-else if(!S.length||(g.fm&&f&&f.f<g.fm))return o;const WH=+g.wk>0?whale(A,g):null,FL=[+g.lq>0?liq(A,g):null,+g.ak>0?act(A,g):null,+g.lk>0?casc(A,g):null,+g.htf>0?htf(A,g):null,+g.adx>0?adxF(A,g):null,+g.avl>0||+g.avh>0?atrF(A,g):null].filter(Boolean);
+else if(!S.length||(g.fm&&f&&f.f<g.fm))return o;const WH=+g.wk>0?whale(A,g):null,FL=[+g.lq>0?liq(A,g):null,+g.ak>0?act(A,g):null,+g.lk>0?casc(A,g):null,+g.htf>0?htf(A,g):null,+g.adx>0?adxF(A,g):null,+g.avl>0||+g.avh>0?atrF(A,g):null,+g.rgm>0?rgF(A,g):null].filter(Boolean);
 const FX=fxEnt(g);if(FX)for(let i=0;i<n;i++)o[i]=o[i]&&(!WH||WH[i])&&FL.every(F=>F[i]);else for(let i=Math.max(w,WH?WHL:0,FL.length?AVN:0);i<n;i++){let c=0;for(const s of S)if(s[i]===g.d)c++;o[i]=c>=k&&(!WH||WH[i])&&FL.every(F=>F[i])}
 const oc=ocOn(g)?{[g.d<0?-1:1]:ocArr(A,g,g.d)}:null,X=fxOn(g)?csEval(A,g,g.fx,g.d,fxMir(g)):hasXs(g)?exitArr(A,g,w):null,SS=csOn(g.fsl)?csEval(A,g,g.fsl,g.d,fxMir(g)):null;
 return X||oc||SS?withX(o,X,oc,SS):o}
@@ -867,7 +885,7 @@ const lbT=(F,t)=>{let lo=0,hi=F.length;while(lo<hi){const m=(lo+hi)>>1;if(F[m].t
 class Bot{constructor(g,fr,flt){this.g=g;this.F=flt!==undefined?flt:(typeof fltOf==='function'?fltOf(g):null);this.pos=null;this.tr=[];this.cd=0;this.cum=0;this.nd=0;this.ft=g.ftk!=null?g.ftk:g.fee;this.fmk=g.fmk!=null?g.fmk:g.fee;
 this.fr=fr!==undefined?fr:(g.fut&&typeof frOf==='function'?frOf(g.pair):null)}
 /* реінвест: множник розміру нової угоди — частка g.rv накопиченого прибутку додається до маржі сітки (без зменшення після збитків) */
-bf(){return reinvestFactor(this.g,this.cum)}
+bf(){return reinvestFactor(this.g,this.cum)*(this.vf||1)}
 /* кількість за сумою й ціною з урахуванням кроку, мін. кількості й мін. ордера; 0 — біржа не прийме ордер */
 qty(s,px){const F=this.F;if(!F)return s/px;const q=rnd(s/px,F.step,'floor');return q>0&&q>=(F.minQty||0)&&q*px>=(F.minN||0)-1e-9?q:0}
 lp(x,up){const F=this.F;return F&&F.tick?rnd(x,F.tick,up?'ceil':'floor'):x}
@@ -927,7 +945,7 @@ if(!x&&(ss===true||ss===-d)&&this.pos&&d*(r.c-p.cost/p.q)<0){x=r.c;tk=1;p.ssig=1
 if(x){let pnl;if(lq&&g.mg!=='c')pnl=p.real-p.cost/L;else{const v=p.q*x;pnl=p.real+d*(v-p.cost)-(tk?this.ft:this.fmk)*v}this.cum+=pnl;
 if(stop||p.ssig)this.hs=1;if(lq&&g.mg==='c')this.wp=1; // перехресна маржа: ліквідація з'їдає рахунок — нових угод немає // «зупинити бота після стопу» (g.sls)
 this.tr.push({i:h,ts:r.t,pnl,n:p.n,...(p.d?{d:p.d}:{}),liq:lq,sl:stop&&!lq,...(p.xsig?{xs:1}:{}),...(p.ssig?{ss:1}:{}),fd:p.fd,f:p.f.concat({t:r.t,p:x,k:'x'})});this.pos=null;this.nd++;this.cd=i+g.cd+1}}}
-function run(A,e,g,off=0,keep=0,dep=0){const b=mkBot(g),tf=g.tf||1,M=dep?g.base*ladder(g):0,eq=keep?[]:null;let pk=0,dd=0,v=0,broke=0;for(let i=0;i<A.length;i++){const ok=!dep||dep+v>=M;if(!ok)broke=1;b.step(i,A[i],ok?e[i]:false,off+i*tf,e.x&&e.x[i],ocAt(e,i),e.s&&e.s[i]);v=b.eqv(A[i]);if(v>pk)pk=v;if(v-pk<dd)dd=v-pk;if(keep)eq.push(v)}return{b,dd,last:v,eq,broke,pk}}
+function run(A,e,g,off=0,keep=0,dep=0){const b=mkBot(g),tf=g.tf||1,M=dep?g.base*ladder(g):0,eq=keep?[]:null,VF=+g.vs?volF(A):null;let pk=0,dd=0,v=0,broke=0;for(let i=0;i<A.length;i++){const ok=!dep||dep+v>=M;if(!ok)broke=1;if(VF)b.vf=VF[i];b.step(i,A[i],ok?e[i]:false,off+i*tf,e.x&&e.x[i],ocAt(e,i),e.s&&e.s[i]);v=b.eqv(A[i]);if(v>pk)pk=v;if(v-pk<dd)dd=v-pk;if(keep)eq.push(v)}return{b,dd,last:v,eq,broke,pk}}
 function summ(R,dep){const tr=R.b.tr;let w=0,gp=0,gl=0,o=0;for(const t of tr){if(t.pnl>0){w++;gp+=t.pnl}else gl-=t.pnl;o+=t.n}const n=tr.length,s=R.eq?Math.ceil(R.eq.length/240):1;
 return{n,wr:n?w/n*100:0,pnl:R.last,real:R.b.cum,unr:R.last-R.b.cum,dd:R.dd,ddp:R.dd/dep*100,roi:R.last/dep*100,pf:gl?gp/gl:gp?Infinity:0,avg:n?R.b.cum/n:0,ao:n?o/n:0,liq:tr.filter(t=>t.liq).length,fund:tr.reduce((a,t)=>a+(t.fd||0),0)+(R.b.pos?R.b.pos.fd||0:0),broke:R.broke,cur:R.eq?R.eq.filter((_,i)=>i%s===0):[]}}
 const ladder=g=>{if(g&&+g.grd)return 1;let u=0;for(let k=0;k<g.orders;k++)u+=volAt(g,k);return u};
@@ -948,6 +966,11 @@ const pick=(R,a)=>a[R()*a.length|0];
 const AMG={orders:[2,3,4,5,6,8,10,12],mult:[1,1.1,1.2,1.3,1.5,1.7],step:[.006,.008,.012,.016,.022,.03,.04],smul:[1,1.2,1.5],tp:[.004,.005,.008,.012,.018,.025],sl:[.03,.04,.06,.08,.1,.12],trail:[0,.005,.01],eo:[0,.002,.004,.007]};
 /* співвідношення стоп/тейк (c.rr = 3…5): тейк щонайменше в rr разів більший за стоп, уся сітка — до стопу */
 const AMR={orders:[1,2,3,4],step:[.002,.003,.005,.008],tp:[.015,.02,.03,.04,.06,.08,.12],sl:[.004,.006,.008,.01,.015,.02,.03]};
+/* режим ринку в Pilot (c.rg): 2 — входи лише у флеті, 0 — без фільтра, 1 / не задано — авто: «лише флет» для готових стратегій і гріда,
+   без фільтра для «Підібрати самостійно» (там фільтр погіршив результат: −3,25 % замість +3,22 % на 18 вікнах). Не підбирається перебором:
+   на реальних свічках Bybit (6 пар × 8 вікон) перебір режиму погіршив результат поза підбором (підгонка), а фіксоване правило
+   «лише флет» для DCA покращило: середня дохідність +1,14 % замість −0,25 %, у плюсі 31 з 48 замість 28 */
+const amRg=c=>!c||c.rg===2?2:c.rg===0?0:c.nf===-2||c._sel?0:2;
 /* характер бота (c.ch): 1 — обережний (просадка важить удвічі більше, мартингейл до 1,3), 2 — збалансований, 3 — агресивний */
 /* «Стоп-лос: авто» порівнює варіант без стопу лише для агресивного характеру: на реальних свічках (6 пар, 8 вікон по 100 днів)
    саме він давав найгірші просадки (−58…−78 %) */
@@ -958,7 +981,7 @@ const amSc=(s,c)=>s.roi+amW(c)*s.ddp-(s.liq?500:0)-(s.broke?500:0)-(s.pf<1?20:0)
 const amDepth=g=>{let x=1;for(let k=1;k<(g.orders|0);k++)x*=1-stepAt(g,k);return 1-x};
 /* значення параметра k, з яких вибирає Pilot, з урахуванням налаштувань c */
 function amDom(c,k,LV){const rr=c.rr>0;if(k==='lev')return LV;if(k==='orders')return c.on>0?[c.on]:rr?AMR.orders:AMG.orders;
-if(k==='mult')return c.ch===1?[1,1.1,1.2,1.3]:c.ch===3?[1.2,1.3,1.5,1.7,2]:AMG.mult;if(k==='eo')return c.eo===0?[0]:AMG.eo;
+if(k==='mult')return c.ch===1?[1,1.1,1.2,1.3]:c.ch===3?[1.2,1.3,1.5,1.7,2]:AMG.mult;if(k==='rgm')return[amRg(c)];if(k==='vs')return[c.vs?1:0];if(k==='eo')return c.eo===0?[0]:AMG.eo;
 if(rr&&AMR[k])return AMR[k];if(rr&&k==='trail')return[0];return AMG[k]}
 /* умови з налаштувань Pilot: стоп/тейк, мінімум угод на тиждень */
 function amFits(c,g){if(!c)return true;if(c.rr>0){if(g.sl>=NOSL||g.tp<c.rr*g.sl-1e-9||amDepth(g)>=g.sl*.9||tpsOn(g))return false}return true}
@@ -970,8 +993,8 @@ const amWk=(o,a,b)=>Math.max(1e-9,(b-a)*o.g.tf/168); // тижнів у част
 /* на навчанні (половина періоду) щонайменше 10 угод: інакше на перевірці (30 %) їх майже не буде; c.mt — мінімум угод на тиждень */
 /* оцінка — гірша з двох половин навчання (темп на годину): параметри, що працюють лише в одному відрізку, програють.
    Так повний перебір параметрів не підганяється під одну вдалу ділянку історії */
-function amEval(o,g){const c=o.c;if(!amFits(c,g))return null;const h=o.t1>>1,a=amRun(o,g,0,h);if(a.n<4)return null;const b=amRun(o,g,h,o.t1),n=a.n+b.n;
-if(n<10||(c&&c.mt>0&&n/Math.max(1e-9,o.t1*g.tf/168)<c.mt))return null;if(o.nev)o.nev.n++;const s={...b,n,pnl:a.pnl+b.pnl,roi:a.roi+b.roi,ddp:Math.min(a.ddp,b.ddp),liq:a.liq||b.liq,broke:a.broke||b.broke};
+function amEval(o,g){const c=o.c;if(!amFits(c,g))return null;const h=o.t1>>1,a=amRun(o,g,0,h);if(a.n<(c&&c.mn?2:4))return null;const b=amRun(o,g,h,o.t1),n=a.n+b.n;
+if(n<(c&&c.mn||10)||(c&&c.mt>0&&n/Math.max(1e-9,o.t1*g.tf/168)<c.mt))return null;if(o.nev)o.nev.n++;const s={...b,n,pnl:a.pnl+b.pnl,roi:a.roi+b.roi,ddp:Math.min(a.ddp,b.ddp),liq:a.liq||b.liq,broke:a.broke||b.broke};
 return{g,s,sc:Math.min(amSc(a,c)/h,amSc(b,c)/(o.t1-h))*100}}
 /* стійкість: темп і на навчанні, і на відборі (гірший з двох); відбір у мінусі чи з 1–2 угодами — кандидат відкидається.
    Фільтри оцінюються саме так: їхня користь — у зміні ринку, якої навчання може не містити */
@@ -979,7 +1002,8 @@ function amRob(o){const h=o.t1>>1,a=amRun(o,o.g,0,h),b=amRun(o,o.g,h,o.t1),v=amR
 /* повний перебір по одному параметру: кожне значення з amDom, найкраще лишається; два проходи (параметри впливають один на одного) */
 const AMK=['orders','step','mult','tp','sl','smul','trail','lev','eo'];
 function amSweep(o,c,LV){for(let pass=0;pass<2;pass++){let moved=0;for(const k of AMK){if(k==='sl'&&o.g.sl>=NOSL)continue;if(k==='lev'&&!o.g.fut)continue;
-for(const v of amDom(c,k,LV)){if(o.g[k]===v)continue;let g=amFix(c,{...o.g,[k]:v,...(k==='eo'?{ew:3}:{})});g.base=amBase(c,g);if(!g.base)continue;g=amStopFix(c,g);const r=amEval(o,g);if(r&&r.sc>o.sc){o.g=g;o.s=r.s;o.sc=r.sc;moved=1}}}if(!moved)break}}
+for(const v of amDom(c,k,LV)){if(o.g[k]===v)continue;let g=amFix(c,{...o.g,[k]:v,...(k==='eo'?{ew:3}:{})});g.base=amBase(c,g);if(!g.base)continue;g=amStopFix(c,g);
+/* режим ринку змінює сигнали входу — перерахувати їх для цього варіанта */const e=k==='rgm'?entry(o.A,g).slice(-o.k):o.e,r=amEval(k==='rgm'?{...o,e}:o,g);if(r&&r.sc>o.sc){o.g=g;o.s=r.s;o.sc=r.sc;o.e=e;moved=1}}}if(!moved)break}}
 function amFlt(g){const V=[],H=g.tf<4?4:g.tf<24?24:g.tf<168?168:0;if(H)V.push({htf:H,hte:50});V.push({wk:2.5,wn:0,wb:.6},{ak:2},{lk:2},...(g.flx?[]:[{xs:g.sg[0]}]),{avl:.3,avh:3});if(!g.adx)V.push({adx:25,adxm:1},{adx:20,adxm:2});return V}
 /* напрями пошуку: c.dr = 1 / −1 — лише він, 9 — лише нейтральний, 0 — Long і Short (на споті лише Long) */
 /* «Лише за денним трендом» (c.trend, за замовчуванням увімкнено): підібраному боту на таймфреймі до 12 год додається
@@ -998,7 +1022,7 @@ for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.p
 /* гнучкі набори (c.nf — кількість фільтрів; −1 — від 2 до 6): випадкові комбінації шаблонів FT замість готових стратегій */
 const SETS=nf?Array.from({length:36},()=>{const n=nf>0?nf:2+(R()*5|0);return['',null,1,null,flexPick(R,n,tf)]}):STR;
 for(const [name0,sg0,kk,fx,FL] of SETS)for(const d of amDirs(c)){const fe=FL?(d<0?csMirror(FL):FL):null,name=FL?'Гнучкі: '+csName(fe):name0,sg=FL?['rsi']:sg0;
-const g0=normG({...DEF,pair:c.pair,ex:c.ex,sg,k:kk,d,tf,rm:35,fut:c.fut,rv:c.rv||0,name,...(fx||{}),...(FL?{flx:1,fe}:{})}),o={c,A,cs,off,t1,tr,k,nev,e:entry(A,g0).slice(-k)};let best=null;
+const g0=normG({...DEF,pair:c.pair,ex:c.ex,sg,k:kk,d,tf,rm:35,fut:c.fut,rv:c.rv||0,name,rgm:amRg(c),vs:c.vs?1:0,...(fx||{}),...(FL?{flx:1,fe}:{})}),o={c,A,cs,off,t1,tr,k,nev,e:entry(A,g0).slice(-k)};let best=null;
 for(const p of PR){let g=amFix(c,{...g0,...p});g.base=amBase(c,g);if(!g.base)continue;const gx=amStopFix(c,g);
 const r=amEval(o,gx);if(r&&(!best||r.sc>best.sc))best=r}
 scr.push({name,tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best})}}
@@ -1225,10 +1249,12 @@ const s=this.gs,P0=q*(c0-K);s.c=c0;if(P0){this.gfill(P0,r.c,this.ft);s.P=P0}this
 gpos(r){const s=this.gs;if(!s||!s.P){this.pos=null;return}const q=Math.abs(s.P);let n=0;for(let k=0;k<s.h.length;k++)n+=s.h[k]!==s.b[k];
 this.pos={q,cost:q*s.A,real:0,fd:this.pos&&this.pos.fd||0,d:Math.sign(s.P),n,first:s.p0,last:r?r.c:s.p0,peak:s.p0,t1:0,f:[{t:s.t0,p:s.p0,k:'e'}],gr:1,L:s.L}}
 gclose(x,r,h,kind){const s=this.gs,r0=this.cum,dd=Math.sign(s.P)||(this.g.d||1);if(s.P)this.gfill(-s.P,x,this.ft);s.P=0;
-this.tr.push({i:h,ts:r.t,pnl:this.cum-r0,n:1,d:dd,liq:kind==='liq'?1:0,sl:kind==='sl'?1:0,fd:0,gr:1,f:[{t:s.t0,p:s.p0,k:'e'},{t:r.t,p:x,k:'x'}]});
+this.tr.push({i:h,ts:r.t,pnl:this.cum-r0,n:1,d:dd,liq:kind==='liq'?1:0,sl:kind==='sl'?1:0,...(kind==='rg'?{rg:1}:{}),fd:0,gr:1,f:[{t:s.t0,p:s.p0,k:'e'},{t:r.t,p:x,k:'x'}]});
 if(kind==='sl'||kind==='liq')this.hs=1;this.gs=null;this.pos=null}
 step(i,r,en,h=i){const g=this.g;
-if(!this.gs){if(i<this.cd||(g.sls&&this.hs)||this.wp||(g.maxd>0&&this.nd>=g.maxd))return;if(this.hs&&!+g.qrs)return;this.gstart(i,r,h);return}
+if(!this.gs){if(!en||i<this.cd||(g.sls&&this.hs)||this.wp||(g.maxd>0&&this.nd>=g.maxd))return;if(this.hs&&!+g.qrs)return;this.gstart(i,r,h);return}
+/* режим ринку змінився на недозволений (g.rgx): сітку закрити ринком */
+if(+g.rgx&&+g.rgm>0&&!en){this.gclose(r.c*(1-Math.sign(this.gs.P||0)*(g.slip||0)),r,h,'rg');this.cd=i+1;return}
 if(this.pos){this.fund(r);this.cum+=this.pos.real;this.pos.real=0}
 const s=this.gs,L=s.L,n=L.length-1,d=g.d,lo=L[0],hi=L[n],sl=+g.qsl>0?+g.qsl:0,slLo=sl&&d>=0?lo*(1-sl):0,slHi=sl&&d<=0?hi*(1+sl):0,mv=new Uint8Array(n),mrg=g.mg==='c'?+g.cb||g.base:g.base;
 const up=r.c>=r.o,path=[r.o,...(up?[r.l,r.h]:[r.h,r.l]),r.c];let cur=this.lc||r.o;
@@ -1245,7 +1271,7 @@ if(slHi&&x>=slHi){this.gclose(slHi*(1+(g.slip||0)),r,h,'sl');this.cd=i+g.cd+1;re
 if(s.P){const u=this.cum-s.r0+s.P*(x-s.A);if(u<=-mrg*.95){this.gclose(x,r,h,'liq');this.tr[this.tr.length-1].pnl=Math.min(this.tr[this.tr.length-1].pnl,-mrg);if(g.mg==='c')this.wp=1;this.cd=i+g.cd+1;return}}}
 this.lc=r.c;
 /* перезапуск: Long — ціна вище діапазону (усе продано), Short — нижче; нейтральний — лише через стоп */
-if(+g.qrs&&((d>0&&r.c>hi&&!s.P)||(d<0&&r.c<lo&&!s.P))){this.gs=null;this.pos=null;this.gstart(i,r,h);return}
+if(+g.qrs&&((d>0&&r.c>hi&&!s.P)||(d<0&&r.c<lo&&!s.P))){this.gs=null;this.pos=null;if(en)this.gstart(i,r,h);return}
 this.gpos(r)}
 eqv(r){const s=this.gs;if(!s||!s.P)return this.cum;const v=Math.abs(s.P)*r.c;return this.cum+s.P*(r.c-s.A)-this.ft*v}}
 /* бот за типом налаштувань: грід або DCA */
@@ -1263,17 +1289,32 @@ const gridStep=g=>g.qg?((1+g.qhi)/(1-g.qlo))**(1/g.qn)-1:(g.qlo+g.qhi)/g.qn;
    3) вибір за стійкістю (amRob, amPick). Грід не має сигналу входу — сітка запускається одразу. */
 const QAM={qlo:[.03,.05,.08,.12,.2,.3],qhi:[.03,.05,.08,.12,.2,.3],qn:[10,20,30,40,60,80,120,160,200],qg:[0,1],qsl:[0,.03,.06,.1],qrs:[1,0]};
 function gridAuto(c){const tf=c.tf||1,H=hist(dk(c)),A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)return Object.assign([],{scr:[],nev:0});
-const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf,nev={n:0},mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),e=cs.map(()=>false),scr=[],cand=[];
+const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf,nev={n:0},RG=[amRg(c)],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),e=cs.map(()=>true),scr=[],cand=[];
 const C={...c,rr:0,on:0,trend:0},base=g=>{const b=c.amt>0?c.amt*(c.ch===1?.6:c.ch===3?.9:.75):100;return b>=5?b:0};
-const ev=(o,g)=>{if(gridBad(g,cs[0].c))return null;return amEval(o,g)};
+const T=cs.map(()=>true),ev=(o,g)=>{if(gridBad(g,cs[0].c))return null;const e=+g.rgm>0?rgF(cs,g):T,x=amEval({...o,e},g);if(x)x.e=e;return x};
 for(const d of c.fut===0?[1]:c.dr===9?[0]:c.dr?[c.dr]:[1,-1,0]){const o={c:C,A:cs,cs,off:0,t1,tr,k,nev,e};let best=null;
-for(const r of [.05,.1,.2])for(const qn of [20,60,120]){const g=normG({...DEF,pair:c.pair,ex:c.ex,grd:1,d,tf,fut:c.fut,lev:LV[(LV.length-1)>>1],qlo:r,qhi:r,qn,qg:0,qsl:.06,qrs:1,name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний')});g.base=base(g);if(!g.base)continue;
+for(const r of [.05,.1,.2])for(const qn of [20,60,120]){const g=normG({...DEF,pair:c.pair,ex:c.ex,grd:1,d,tf,rgm:amRg(c),fut:c.fut,lev:LV[(LV.length-1)>>1],qlo:r,qhi:r,qn,qg:0,qsl:.06,qrs:1,name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний')});g.base=base(g);if(!g.base)continue;
 const x=ev(o,g);if(x&&(!best||x.sc>best.sc))best=x}
-scr.push({name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний'),tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best})}
-for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(QAM),['lev',LV]]){if(p==='lev'&&!o.g.fut)continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v},x=ev(o,g);nev.n++;if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;mv=1}}}if(!mv)break}amRob(o)}
+scr.push({name:'Грід '+(d>0?'Long':d<0?'Short':'нейтральний'),tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push({...o,...best,e:best.e})}
+for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(QAM),['lev',LV],['rgm',RG],['rgx',[0,1]]]){if(p==='lev'&&!o.g.fut)continue;if(p==='rgx'&&!(o.g.rgm>0))continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v},x=ev(o,g);nev.n++;if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;o.e=x.e;mv=1}}}if(!mv)break}amRob(o)}
 const out=amPick(C,cand).map(x=>({...x,off}));out.scr=scr;out.nev=nev.n;return out}
 /* стоп за діапазоном (ціни) для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва */
 function gridStops(g,L){const sl=+g.qsl>0?+g.qsl:0,d=g.d;return{lo:sl&&d>=0?L[0]*(1-sl):0,hi:sl&&d<=0?L[L.length-1]*(1+sl):0}}
+/* ---------- Orbix Pilot для трендового бота ----------
+   Один вхід за ансамблем Дончіана (dne), вихід — Chandelier за ATR (xs = chx) або жорсткий стоп; тейку немає (тренд не обрізається).
+   Перебір: період ансамблю, множник ATR виходу, стоп, плече; ті самі частини історії й вибір за стійкістю, що й для DCA. */
+const TAM={dnp:[10,15,20,30,40,55],chk:[2,2.5,3,4,5],sl:[.03,.05,.08,.12]};
+function trendAuto(c){const tf0=c.tf?[c.tf]:[1,4,12,24],nev={n:0},scr=[],cand=[],mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),H=hist(dk(c));
+for(const tf of tf0){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<160||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
+for(const d of c.fut===0?[1]:c.dr===9?[0]:c.dr?[c.dr]:[1,-1,0]){const name='Тренд (Дончіан) '+(d>0?'Long':d<0?'Short':'нейтральний');let best=null;
+const mk=p=>{const g=normG({...DEF,pair:c.pair,ex:c.ex,trd:1,sg:['dne'],k:1,d,tf,fut:c.fut,orders:1,tp:10,trail:0,xs:'chx',rgm:0,vs:c.vs?1:0,name,lev:LV[(LV.length-1)>>1],...p});g.base=amBase(c,g);return g.base?g:null};
+const ev=g=>{const o={c:{...c,rr:0,on:0,mn:5},A,cs,off,t1,tr,k,nev,e:entry(A,g).slice(-k)},x=amEval(o,g);return x?{...o,...x}:null};
+for(const dnp of [20,40])for(const chk of [3,4]){const g=mk({dnp,chk,sl:.08});if(!g)continue;const x=ev(g);if(x&&(!best||x.sc>best.sc))best=x}
+scr.push({name,tf,d,ok:!!best,n:best?best.s.n:0,roi:best?best.s.roi:0,ddp:best?best.s.ddp:0,sc:best?best.sc:-1e9});if(best)cand.push(best)}}
+cand.sort((a,b)=>b.sc-a.sc);const top=cand.slice(0,6);
+for(const o of top){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [...Object.entries(TAM),['lev',LV]]){if(p==='lev'&&!o.g.fut)continue;for(const v of V){if(o.g[p]===v)continue;const g={...o.g,[p]:v};g.base=amBase(c,g);if(!g.base)continue;
+const e=p==='dnp'?entry(o.A,g).slice(-o.k):o.e,x=amEval({...o,e},g);if(x&&x.sc>o.sc){o.g=g;o.s=x.s;o.sc=x.sc;o.e=e;mv=1}}}if(!mv)break}amRob(o)}
+const out=amPick({...c,trend:0},top);out.scr=scr;out.nev=nev.n;return out}
 /* ---------- зони покупців і продавців, зони ліквідацій, хвилі Елліотта ----------
    Усе рахується лише за закритими свічками: зона чи хвиля з'являється на свічці, яка її підтверджує, і не раніше.
    Для Short — дзеркально (на перевернутих свічках або парним індикатором, FI[id][6]).
@@ -1417,7 +1458,7 @@ return added}
 /* фільтр бібліотеки як самостійний сигнал входу на сітці кандидата o: найкращий за стійкістю, з активністю на відборі */
 function selSolo(o,c,lib){let best=null;for(const x of lib){const ff=o.g.d<0?csMirror([[x.f]])[0][0]:x.f,g={...o.g,flx:1,fe:[[ff]],sg:['rsi'],k:1,n0:'',name:'Фільтр: '+csName([[ff]])},e=entry(o.A,g).slice(-o.k),q={...o,e},r=amEval(q,g);
 if(!r)continue;Object.assign(q,r);amRob(q);if(q.ok&&q.v.n>=SELMV&&(!best||q.rob>best.rob))best=q}return best}
-function* autoSelG(c,salt=0){yield{p:.02,t:'Порівнюю стратегії й таймфрейми на однакових сітках…'};const{top,R,LV,scr,nev}=amCands({...c,nf:0},salt),ALL={},solo=[];
+function* autoSelG(c,salt=0){yield{p:.02,t:'Порівнюю стратегії й таймфрейми на однакових сітках…'};const{top,R,LV,scr,nev}=amCands({...c,nf:0,_sel:1},salt),ALL={},solo=[];
 for(let i=0;i<top.length;i++){const o=top[i],lib=ALL[o.g.tf]||(ALL[o.g.tf]=ftAll(o.g.tf));yield{p:.05+.9*i/top.length,t:`Підбираю параметри й фільтри для варіанта ${i+1} з ${top.length} (${tfl0(o.g.tf)}, ${o.g.d>0?'Long':o.g.d<0?'Short':'нейтральний'})…`};
 amRefine(o,c,R,LV);if(!c.nf2){const q=selSolo(o,c,lib);if(q){for(const f of selExits(c,q.g))amTry(q,f);solo.push(q)}}
 selBoost(o,c,lib);for(const f of selExits(c,o.g))amTry(o,f)}
@@ -1948,14 +1989,16 @@ $('#res').addEventListener('click',e=>{const box=e.target.closest('.rpt');if(!bo
 let key=box.dataset.s,ord=+box.dataset.o,lim=+box.dataset.n;if(th){const k=th.dataset.k;ord=k===key?-ord:-1;key=k}else lim+=100;
 box.dataset.s=key;box.dataset.o=ord;box.dataset.n=lim;box.innerHTML=btTable($('#res')._rows,key,ord,lim)});
 /* ---------- форма конструктора ---------- */
-const NUM=[['frp','RSI період','rp',1],['frs','RSI поріг','rm',1],['fbn','Bollinger період','bn',1],['fbk','Bollinger k','bk',1],['fcn','CCI період','cn',1],['fcv','CCI рівень','cv',1],['fb','Сума на бота (маржа), USDT','base',1],['fo','Ордерів DCA','orders',1],['fs','Крок, %','step',100],['fx','Множник кроку','smul',1],['fm','Множник ордера (мартингейл)','mult',1],['ft','Take-Profit, %','tp',100],['fs1','Multi-TP: частка на TP1, %','s1',100],['ft2','Multi-TP: другий TP, %','tp2',100],['fr','Trailing, %','trail',100],['fl','Stop-Loss, %','sl',100],['fc','Пауза після угоди, свічок','cd',1],['fmd','Зупинити після N угод (0 — без ліміту)','maxd',1],['fbz','Закриття в беззбиток: останніх ордерів (0 — вимкнено)','bz',1],['fpu','Підтяжка сітки, % (0 — вимкнено)','pu',100],['feo','Вхід з відступом, % (0 — ринком)','eo',100],['few','Вхід з відступом: чекати свічок','ew',1],['fcb','Баланс рахунку для перехресної маржі, USDT (0 — сума бота)','cb',1],['fxm','Вихід за сигналом: мін. прибуток, %','xmin',100],['frv','Реінвест прибутку, %','rv',100],['fk','Мін. сигналів із вибраних','k',1],['ffm','Фундаментальний фільтр: мін. бал','fm',1],['fadx','ADX — сила тренду: поріг (0 — вимкнено)','adx',1],['favl','ATR: мін. волатильність, % від ціни (0 — без межі)','avl',1],['favh','ATR: макс. волатильність, % від ціни (0 — без межі)','avh',1],['fwk','Кити: сплеск об\'єму, × від середнього (0 — вимкнено)','wk',1],['fwn','Кити: мін. оборот свічки, USDT','wn',1],['fwb','Кити: частка покупців (Long) / продавців (Short), %','wb',100],['flqt','Ліквідність: допуск зони, %','lqt',100],['flqn','Ліквідність: мін. дотиків','lqn',1],['flqd','Рух до ліквідності: макс. відстань, %','lqd',100],['fak','Сплеск активності (проти свічки), × розмаху (0 — вимкнено)','ak',1],['flk','Каскад ліквідацій, × об\'єму (0 — вимкнено)','lk',1],['fhte','Тренд: період EMA старшого таймфрейму','hte',1],['flive','Ордерів DCA одночасно на біржі (0 — усі)','live',1],['flv','Плече','lev',1],['fql','Нижня межа, % нижче ціни запуску','qlo',100],['fqh','Верхня межа, % вище ціни запуску','qhi',100],['fqn','Кількість рівнів (2–200)','qn',1],['fqsl','Стоп за межею діапазону, % (0 — без стопу)','qsl',100]];
+const NUM=[['frp','RSI період','rp',1],['frs','RSI поріг','rm',1],['fbn','Bollinger період','bn',1],['fbk','Bollinger k','bk',1],['fcn','CCI період','cn',1],['fcv','CCI рівень','cv',1],['fb','Сума на бота (маржа), USDT','base',1],['fo','Ордерів DCA','orders',1],['fs','Крок, %','step',100],['fx','Множник кроку','smul',1],['fm','Множник ордера (мартингейл)','mult',1],['ft','Take-Profit, %','tp',100],['fs1','Multi-TP: частка на TP1, %','s1',100],['ft2','Multi-TP: другий TP, %','tp2',100],['fr','Trailing, %','trail',100],['fl','Stop-Loss, %','sl',100],['fc','Пауза після угоди, свічок','cd',1],['fmd','Зупинити після N угод (0 — без ліміту)','maxd',1],['fbz','Закриття в беззбиток: останніх ордерів (0 — вимкнено)','bz',1],['fpu','Підтяжка сітки, % (0 — вимкнено)','pu',100],['feo','Вхід з відступом, % (0 — ринком)','eo',100],['few','Вхід з відступом: чекати свічок','ew',1],['fcb','Баланс рахунку для перехресної маржі, USDT (0 — сума бота)','cb',1],['fxm','Вихід за сигналом: мін. прибуток, %','xmin',100],['frv','Реінвест прибутку, %','rv',100],['fk','Мін. сигналів із вибраних','k',1],['ffm','Фундаментальний фільтр: мін. бал','fm',1],['fadx','ADX — сила тренду: поріг (0 — вимкнено)','adx',1],['favl','ATR: мін. волатильність, % від ціни (0 — без межі)','avl',1],['favh','ATR: макс. волатильність, % від ціни (0 — без межі)','avh',1],['fwk','Кити: сплеск об\'єму, × від середнього (0 — вимкнено)','wk',1],['fwn','Кити: мін. оборот свічки, USDT','wn',1],['fwb','Кити: частка покупців (Long) / продавців (Short), %','wb',100],['flqt','Ліквідність: допуск зони, %','lqt',100],['flqn','Ліквідність: мін. дотиків','lqn',1],['flqd','Рух до ліквідності: макс. відстань, %','lqd',100],['fak','Сплеск активності (проти свічки), × розмаху (0 — вимкнено)','ak',1],['flk','Каскад ліквідацій, × об\'єму (0 — вимкнено)','lk',1],['fhte','Тренд: період EMA старшого таймфрейму','hte',1],['flive','Ордерів DCA одночасно на біржі (0 — усі)','live',1],['flv','Плече','lev',1],['fql','Нижня межа, % нижче ціни запуску','qlo',100],['fdnp','Період каналу Дончіана (свічок)','dnp',1],['ftsl','Стоп-лос, % від входу','_tsl',100],['fchk','Вихід: множник ATR (Chandelier)','chk',1],['fqh','Верхня межа, % вище ціни запуску','qhi',100],['fqn','Кількість рівнів (2–200)','qn',1],['fqsl','Стоп за межею діапазону, % (0 — без стопу)','qsl',100]];
 const sel=(id,l,o,v)=>`<label>${l}<select id="${id}">${o.map(([a,b])=>`<option value="${a}"${a==v?' selected':''}>${b}</option>`).join('')}</select></label>`;
 $('#pl').innerHTML=PK.map(k=>`<option value="${k}">`).join('');
 /* поля згруповано в розділи, що згортаються; ідентифікатори полів ті самі, тож cfg()/fill()/bad() не змінюються */
-const FGR=[['main','Основне',1],['grd','Сітка грід-бота',1],['sig','Сигнали входу'],['dca','Сітка DCA'],['ex','Вихід: TP, SL, трейлінг'],['flt','Фільтри'],['bt','Бектест']],
-FGI={fql:'grd',fqh:'grd',fqn:'grd',fqsl:'grd',fb:'main',flv:'main',frp:'sig',frs:'sig',fbn:'sig',fbk:'sig',fcn:'sig',fcv:'sig',fk:'sig',fo:'dca',fs:'dca',fx:'dca',fm:'dca',flive:'dca',ft:'ex',fs1:'ex',ft2:'ex',fr:'ex',fl:'ex',fc:'ex',fmd:'main',fbz:'dca',fpu:'dca',feo:'main',few:'main',fcb:'main',frv:'main',fxm:'ex',ffm:'flt'},
+/* режими ринку (бітова маска g.rgm): 1 — тренд вгору, 2 — флет, 4 — тренд вниз, 8 — висока волатильність */
+const RGO=[[0,'Будь-який (без фільтра)'],[2,'Лише флет'],[3,'Флет і тренд вгору'],[1,'Лише тренд вгору'],[6,'Флет і тренд вниз'],[4,'Лише тренд вниз'],[7,'Усі, крім високої волатильності']];
+const FGR=[['main','Основне',1],['grd','Сітка грід-бота',1],['trd','Трендовий бот',1],['sig','Сигнали входу'],['dca','Сітка DCA'],['ex','Вихід: TP, SL, трейлінг'],['flt','Фільтри'],['bt','Бектест']],
+FGI={ftsl:'trd',fdnp:'trd',fchk:'trd',fql:'grd',fqh:'grd',fqn:'grd',fqsl:'grd',fb:'main',flv:'main',frp:'sig',frs:'sig',fbn:'sig',fbk:'sig',fcn:'sig',fcv:'sig',fk:'sig',fo:'dca',fs:'dca',fx:'dca',fm:'dca',flive:'dca',ft:'ex',fs1:'ex',ft2:'ex',fr:'ex',fl:'ex',fc:'ex',fmd:'main',fbz:'dca',fpu:'dca',feo:'main',few:'main',fcb:'main',frv:'main',fxm:'ex',ffm:'flt'},
 fin=([i,l,k,m])=>`<label>${l}<input id="${i}" type="number" inputmode="decimal" step="any" value="${k==='base'?+(DEF.base*ladder(DEF)).toFixed(2):+(DEF[k]*m).toFixed(4)}"></label>`,fgn=g=>NUM.filter(n=>(FGI[n[0]]||'flt')===g).map(fin).join(''),
-FGH={grd:()=>sel('fqg','Рівні',[[0,'Арифметичні — однаковий крок у USDT'],[1,'Геометричні — однаковий крок у %']],0)+fgn('grd')+sel('fqrs','Коли ціна вийшла з діапазону',[[1,'Перезапустити сітку від нової ціни'],[0,'Зупинитись']],1)+'<p class="mu fw" id="fqinfo"></p>',main:()=>sel('fbty','Тип бота',[[0,'DCA — докупівлі проти руху'],[1,'Грід — сітка купівель і продажів у діапазоні']],0)+sel('fe','Біржа',[])+sel('fp','Пара',PK.map(k=>[k,k]))+sel('fmk','Ринок',[[1,'Futures'],[0,'Spot']])+sel('fdr','Напрямок',[[1,'Long'],[-1,'Short'],[0,'Нейтральний (Long або Short за сигналом)']])+sel('ftf','Таймфрейм свічок',TFS,1)+sel('fmg','Тип маржі (ф\'ючерси)',[['i','Ізольована'],['c','Перехресна']],'i')+fgn('main'),
+FGH={trd:()=>fgn('trd')+'<p class="mu fw">Вхід — коли щонайменше 2 з 3 каналів Дончіана (період, ×2,75, ×5) показують пробій у бік угоди. Вихід — Chandelier: закриття далі ніж k × ATR(22) від екстремуму 22 свічок, або стоп. Тейку немає: тренд не обрізається.</p>',grd:()=>sel('fqg','Рівні',[[0,'Арифметичні — однаковий крок у USDT'],[1,'Геометричні — однаковий крок у %']],0)+fgn('grd')+sel('fqrs','Коли ціна вийшла з діапазону',[[1,'Перезапустити сітку від нової ціни'],[0,'Зупинитись']],1)+'<p class="mu fw" id="fqinfo"></p>',main:()=>sel('fbty','Тип бота',[[0,'DCA — докупівлі проти руху'],[1,'Грід — сітка купівель і продажів у діапазоні'],[2,'Тренд — вхід на пробої, вихід за ATR']],0)+sel('frgm','Режим ринку для входу',RGO,0)+sel('fvs','Розмір угоди від волатильності',[[0,'Ні — завжди однаковий'],[1,'Так — менший у бурхливому ринку']],0)+sel('frgx','Грід: коли режим став недозволеним',[[0,'Лишити сітку'],[1,'Закрити сітку']],0)+sel('fe','Біржа',[])+sel('fp','Пара',PK.map(k=>[k,k]))+sel('fmk','Ринок',[[1,'Futures'],[0,'Spot']])+sel('fdr','Напрямок',[[1,'Long'],[-1,'Short'],[0,'Нейтральний (Long або Short за сигналом)']])+sel('ftf','Таймфрейм свічок',TFS,1)+sel('fmg','Тип маржі (ф\'ючерси)',[['i','Ізольована'],['c','Перехресна']],'i')+fgn('main'),
 sig:()=>sel('fflx','Режим індикаторів',[[0,'Прості індикатори'],[1,'Гнучкі індикатори']],0)+'<div class="smp"><label class="fw">Готова стратегія<select id="fst"></select></label><div class="sgr fw" id="fsg"></div>'+fgn('sig')+'</div>'+
 '<div class="flx fw csb"><b>Умови входу</b><span class="mu"> — угода відкривається, коли виконана хоча б одна група (усі її фільтри разом).</span><div class="cs" id="cs-fe"></div><div class="fcalc"><button type="button" class="ghost" id="fcalc">Розрахувати пороги</button><span class="mu" id="fcalcm">Підбере пороги й періоди вибраних фільтрів на історії пари (індикатори лишаються ваші).</span></div><div class="nsh"><b>Умови входу в Short</b><span class="mu"> — для нейтрального бота; порожньо — дзеркально до умов Long.</span><div class="cs" id="cs-fes"></div></div></div>',
 dca:()=>fgn('dca')+gridHtml(),ex:()=>tpHtml()+sel('fbe','SL у беззбиток після TP1',[[0,'Ні'],[1,'На нулі'],[2,'На ціні TP1']])+'<div class="smp">'+sel('fxs','Вихід за сигналом: індикатор',[['','Немає'],...Object.entries(SGN)])+'</div>'+fgn('ex')+
@@ -1971,7 +2014,7 @@ for(const k in S){const e=$('#fgs-'+k);if(e)e.textContent=S[k]}}
 $('#fsg').innerHTML=Object.entries(SGN).map(([k,l])=>`<label class="ck"><input type="checkbox" data-sg="${k}"${DEF.sg.includes(k)?' checked':''}>${l}</label>`).join('');
 $('#fst').innerHTML='<option value="">Власний набір сигналів</option>'+STR.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
 $('#fst').onchange=e=>{const s=STR[+e.target.value];if(!s)return;$$('[data-sg]').forEach(c=>c.checked=s[1].includes(c.dataset.sg));$('#fk').value=s[2];pv()};
-function cfg(){const g={mg:$('#fmg').value,htf:+$('#fhtf').value,adxm:+$('#fadxm').value,lq:+$('#flq').value,d:+$('#fdr').value,tf:+$('#ftf').value,fut:+$('#fmk').value,be:+$('#fbe').value,xs:$('#fxs').value,pair:$('#fp').value,sg:$$('[data-sg]').filter(c=>c.checked).map(c=>c.dataset.sg),fee:.001,slip:.0005};NUM.forEach(([i,,k,m])=>g[k]=+$('#'+i).value/m);gridRead(g);tpRead(g);g.oc=ocRead();g.flx=+$('#fflx').value;g.fe=csRead($('#cs-fe'));g.fes=csRead($('#cs-fes'));g.fx=csRead($('#cs-fx'));g.fsl=csRead($('#cs-fsl'));g.grd=+$('#fbty').value;g.qg=+$('#fqg').value;g.qrs=+$('#fqrs').value;g.qn=Math.max(2,Math.min(QMAX,Math.round(g.qn)||2));['orders','rp','bn','cn','cd','k','maxd','bz','live','lqn','hte','ew'].forEach(k=>g[k]=Math.round(g[k]));if(!g.fut)g.lev=1;{const u=ladder(g);if(u>0)g.base/=u}return{g,ex:$('#fe').value,per:+$('#fper').value,dep:+$('#fdp').value}}
+function cfg(){const g={mg:$('#fmg').value,htf:+$('#fhtf').value,adxm:+$('#fadxm').value,lq:+$('#flq').value,d:+$('#fdr').value,tf:+$('#ftf').value,fut:+$('#fmk').value,be:+$('#fbe').value,xs:$('#fxs').value,pair:$('#fp').value,sg:$$('[data-sg]').filter(c=>c.checked).map(c=>c.dataset.sg),fee:.001,slip:.0005};NUM.forEach(([i,,k,m])=>g[k]=+$('#'+i).value/m);gridRead(g);tpRead(g);g.oc=ocRead();g.flx=+$('#fflx').value;g.fe=csRead($('#cs-fe'));g.fes=csRead($('#cs-fes'));g.fx=csRead($('#cs-fx'));g.fsl=csRead($('#cs-fsl'));{const bt=+$('#fbty').value;g.grd=bt===1?1:0;g.trd=bt===2?1:0;if(g.trd){/* трендовий бот: один вхід за ансамблем Дончіана, вихід Chandelier за ATR або стоп, без тейку */g.sg=['dne'];g.k=1;g.orders=1;g.tp=10;g.xs='chx';g.trail=0;g.s1=0;g.tps=null;g.sl=g._tsl>0?g._tsl:.08;g.flx=0}delete g._tsl}g.rgm=+$('#frgm').value;g.vs=+$('#fvs').value;g.rgx=+$('#frgx').value;g.qg=+$('#fqg').value;g.qrs=+$('#fqrs').value;g.qn=Math.max(2,Math.min(QMAX,Math.round(g.qn)||2));['orders','rp','bn','cn','cd','k','maxd','bz','live','lqn','hte','ew','dnp'].forEach(k=>g[k]=Math.round(g[k]));if(!g.fut)g.lev=1;{const u=ladder(g);if(u>0)g.base/=u}return{g,ex:$('#fe').value,per:+$('#fper').value,dep:+$('#fdp').value}}
 /* сітка вручну й умови докупівлі: довжини, межі, таймфрейми умов (не менші за таймфрейм бота, історія для сервера) */
 function gridBad(g){const n=g.orders;if(g.gs.length&&(g.gs.length!==n-1||g.gs.some(x=>!(x>0&&x<1))))return`Відступи вручну: потрібно по одному числу на кожну докупівлю (докупівель — ${n-1}), кожне від 0 до 100 %, через пробіл.`;
 if(g.gv.length&&(g.gv.length!==n||g.gv.some(x=>!(x>0))))return`Обсяги вручну: потрібно по одному числу на кожен ордер, включно з першим (ордерів — ${n}), кожне більше за 0, через пробіл.`;
@@ -1979,7 +2022,7 @@ for(let k=1;k<g.oc.length;k++)for(const c of csIsNew(g.oc[k])?[]:g.oc[k]||[]){if
 if(!OCI[c.i]||!(c.op==='<'||c.op==='>')||!isFinite(c.v))return`Ордер ${k+1}: умова заповнена не повністю.`;if(c.tf&&c.tf<g.tf)return`Ордер ${k+1}: таймфрейм умови не може бути меншим за таймфрейм бота (${tfl(g.tf)}).`}
 for(let k=n;k<g.oc.length;k++)if(csOn(g.oc[k]))return`Умови задано для ордера ${k+1}, а ордерів лише ${n}.`;const nd=needOf(g);if(nd>970)return`Індикатори старшого інтервалу: серверу знадобиться ${nd} свічок ${tfl(g.tf)}, а біржа дає до 1000. Оберіть менший таймфрейм умов або більший таймфрейм бота.`;return''}
 function bad(c){const g=c.g;if(!c.ex)return'Підключіть біржу в профілі.';if(!PAIRS[g.pair]||!listed(g.pair,c.ex))return'Ця пара не торгується на вибраній біржі.';if(gridOn(g)){let px=0;try{px=lastC(dk(g)).c}catch(e){}const m=gridBad(g,px);if(m)return m}else if(!g.sg.length)return'Оберіть хоча б один сигнал входу.';if(Object.values(g).some(v=>typeof v==='number'&&!isFinite(v)))return'Усі числові поля мають бути заповнені.';if(!(g.base>0&&g.step>0&&g.tp>0&&g.sl>0&&g.mult>0&&g.smul>0&&g.tp2>0&&c.dep>0))return'Сума на бота, крок, TP, SL, множники й депозит мають бути більшими за 0.';if(g.orders<1||g.orders>30)return'Ордерів DCA: від 1 до 30.';if(g.xs&&!Object.prototype.hasOwnProperty.call(SGN,g.xs))return'Невідомий індикатор виходу за сигналом.';if(g.xmin<-1||g.xmin>10)return'Вихід за сигналом: мін. прибуток від −100 до 1000 %.';if(g.bz<0||g.bz!==Math.floor(g.bz)||g.bz>0&&g.bz>=g.orders)return'Закриття в беззбиток: ціле число від 0 до кількості ордерів мінус 1 (хоча б один ордер іде до TP).';{if(!(g.pu>=0&&g.pu<=.1))return'Підтяжка сітки: від 0 до 10 %.';if(!(g.cb>=0))return'Баланс для перехресної маржі не може бути від\'ємним.';const e=gridBadMode(g)||tpBad(g)||gridBad(g)||flexBad(g);if(e)return e}if(g.maxd<0||g.maxd>10000)return'Зупинка після N угод: від 0 (без ліміту) до 10000.';if(g.rv<0||g.rv>1)return'Реінвест прибутку: від 0 до 100 %.';if(g.wk<0||g.wn<0)return'Фільтр китів: значення не можуть бути від\'ємними.';if(g.wk>0&&(g.wb<.5||g.wb>1))return'Фільтр китів: частка покупців чи продавців — від 50 до 100%.';if(g.lq>0&&(g.lqt<.0005||g.lqt>.03))return'Ліквідність: допуск зони — від 0,05 до 3%.';if(g.lq>0&&(g.lqn<2||g.lqn>10))return'Ліквідність: мінімум дотиків — від 2 до 10.';if(g.lq===2&&(g.lqd<.005||g.lqd>.2))return'Рух до ліквідності: відстань — від 0,5 до 20%.';if(g.htf>0&&g.htf<=g.tf)return'Тренд старшого таймфрейму: оберіть таймфрейм, більший за таймфрейм бота ('+tfl(g.tf)+').';if(g.htf>0&&(g.hte<5||g.hte>200))return'Тренд: період EMA — від 5 до 200 свічок старшого таймфрейму.';if(g.htf>0&&htfNeed(g)>970)return`Тренд: серверу знадобиться ${htfNeed(g)} свічок ${tfl(g.tf)}, а біржа дає до 1000. Зменшіть період EMA до ${Math.floor(970*g.tf/g.htf)-2} або оберіть менший старший таймфрейм.`;if(g.ak!==0&&(g.ak<1.2||g.ak>20))return'Сплеск активності: множник 0 (вимкнено) або від 1,2 до 20.';if(g.adx!==0&&(g.adx<10||g.adx>60))return'ADX: поріг 0 (вимкнено) або від 10 до 60.';if(g.avl<0||g.avh<0||g.avl>20||g.avh>20)return'ATR: межі волатильності від 0 до 20 %.';if(g.avl>0&&g.avh>0&&g.avh<=g.avl)return'ATR: максимум має бути більшим за мінімум.';if(g.lk!==0&&(g.lk<1.2||g.lk>20))return'Каскад ліквідацій: множник 0 (вимкнено) або від 1,2 до 20.';if(g.live<0||g.live>30)return'Ордерів DCA одночасно на біржі: від 0 (усі) до 30.';if(g.rp<2||g.bn<2||g.cn<2)return'Періоди індикаторів мають бути не менші за 2.';if(!g.d&&!g.fut)return'Нейтральний режим доступний лише на ф\'ючерсах: на споті немає Short.';if(g.d<0&&!g.fut)return'Short доступний лише на Futures.';const m=maxLev(g.pair,c.ex);if(g.lev<1||g.lev>m)return'Плече для цієї пари на цій біржі: від 1 до '+m+'×.';if(g.s1<0||g.s1>=1)return'Частка Multi-TP: від 0 до 99%.';const F=fltOf(g);if(F&&F.minN){const mo=g.base*(g.fut?g.lev:1)*Math.min(...Array.from({length:g.orders},(_,k)=>volAt(g,k)));if(mo<F.minN-1e-9)return`Біржа не прийме такий ордер: мінімум ${n2(F.minN,2)} USDT на ордер для ${g.pair}${g.fut?' (ф\'ючерси)':''}. ${g.mult<1?'Найменший ордер сітки':'Перший ордер з плечем'}: ${n2(mo,2)} USDT.`}if(g.k<1)return'Мін. сигналів має бути не менше 1.';{const r=minFirst(g);if(r&&g.base<r.min-1e-9)return minText(r)}return''}
-function fill(g,ex){g={...DEF,...g};$('#fp').value=g.pair;if(ex&&cx.includes(ex))$('#fe').value=ex;$('#fdr').value=g.d;$('#fxs').value=g.xs||'';$('#ftf').value=g.tf;$('#fmk').value=g.fut;$('#fbe').value=g.be;$('#fmg').value=g.mg==='c'?'c':'i';$('#fbty').value=+g.grd?1:0;$('#fqg').value=+g.qg?1:0;$('#fqrs').value=g.qrs==null||+g.qrs?1:0;$('#flq').value=g.lq||0;$('#fhtf').value=g.htf||0;$('#fadxm').value=g.adxm||1;NUM.forEach(([i,,k,m])=>$('#'+i).value=+(g[k]*m).toFixed(4));$('#fb').value=+(g.base*ladder(g)).toFixed(2);$$('[data-sg]').forEach(c=>c.checked=g.sg.includes(c.dataset.sg));gridFill(g);flxFill(g);tpFill(g)}
+function fill(g,ex){g={...DEF,...g};$('#fp').value=g.pair;if(ex&&cx.includes(ex))$('#fe').value=ex;$('#fdr').value=g.d;$('#fxs').value=g.xs||'';$('#ftf').value=g.tf;$('#fmk').value=g.fut;$('#fbe').value=g.be;$('#fmg').value=g.mg==='c'?'c':'i';$('#fbty').value=+g.grd?1:+g.trd?2:0;$('#ftsl').value=+g.trd?+(g.sl*100).toFixed(2):8;$('#frgm').value=RGO.some(o=>o[0]===+g.rgm)?+g.rgm:0;$('#fvs').value=+g.vs?1:0;$('#frgx').value=+g.rgx?1:0;$('#fqg').value=+g.qg?1:0;$('#fqrs').value=g.qrs==null||+g.qrs?1:0;$('#flq').value=g.lq||0;$('#fhtf').value=g.htf||0;$('#fadxm').value=g.adxm||1;NUM.forEach(([i,,k,m])=>$('#'+i).value=+(g[k]*m).toFixed(4));$('#fb').value=+(g.base*ladder(g)).toFixed(2);$$('[data-sg]').forEach(c=>c.checked=g.sg.includes(c.dataset.sg));gridFill(g);flxFill(g);tpFill(g)}
 const MODES=[{step:.025,orders:4,mult:1.15,tp:.006,sl:.06},{step:.015,orders:5,mult:1.3,tp:.01,sl:.05},{step:.01,orders:7,mult:1.6,tp:.015,sl:.08}];
 $$('[data-m]').forEach(b=>b.onclick=()=>{const c=cfg();{const T=c.g.base*ladder(c.g),n={...c.g,...MODES[+b.dataset.m]};n.base=T/ladder(n);fill(n,c.ex)};pv()});
 /* округлення кількості на демо-біржі: кожен ордер сітки (вхід і докупівлі) біржа округлює вниз до кроку кількості,
@@ -2290,7 +2333,7 @@ tpDraw([[1,50],[2,50]]);tpMode();
    Простий показує лише головне: біржу, пару, ринок, напрям, таймфрейм, суму, плече, готову стратегію, сітку (ордери, крок,
    мартингейл), TP і SL, період і депозит. Решта полів лише ховається — їхні значення діють як є. Якщо в прихованих розділах
    щось увімкнено (гнучкі індикатори, свій режим сітки, кілька тейків, фільтри…), під формою з'являється підказка. */
-const BDS=new Set(['fbty','fqg','fql','fqh','fqn','fqsl','fqrs','fqinfo','fe','fp','fmk','fdr','ftf','fb','flv','fflx','fst','fgm','fo','fs','fm','ftpm','ft','fl','fr','fper','fdp']);
+const BDS=new Set(['fbty','frgm','fdnp','fchk','ftsl','fqg','fql','fqh','fqn','fqsl','fqrs','fqinfo','fe','fp','fmk','fdr','ftf','fb','flv','fflx','fst','fgm','fo','fs','fm','ftpm','ft','fl','fr','fper','fdp']);
 const BDK='orbix_bdm';
 let bdSimple=(()=>{try{return localStorage.getItem(BDK)!=='a'}catch(e){return true}})();
 /* елемент форми видимий у простому режимі, якщо сам має «простий» id або містить такий керувальний елемент */
@@ -2300,9 +2343,9 @@ if(v('fflx')==='1')L.push('гнучкі індикатори');if(v('fgm')&&v('f
 if(n('fhtf'))L.push('тренд старшого ТФ');if(n('flq'))L.push('ліквідність');if(v('fmg')==='c')L.push('перехресна маржа');
 for(const[id,t]of[['fbz','беззбиток'],['fpu','підтяжка'],['feo','вхід з відступом'],['frv','реінвест'],['fmd','зупинка після N угод'],['fadx','ADX'],['fwk','кити'],['flk','каскад ліквідацій'],['fs1','Multi-TP']])if(n(id))L.push(t);return L}
 function bdApply(){const fg=$('#fg');if(!fg)return;fg.classList.toggle('bd-simple',bdSimple);
-const grd=+(($('#fbty')||{}).value||0),GH={sig:1,dca:1,ex:1,flt:1};
-for(const id of ['feo','few','fbz','fpu','frv']){const e=$('#'+id);if(e)e.closest('label').classList.toggle('gr-hide',!!grd)}
-for(const d of fg.querySelectorAll('details.fgs')){const g0=d.dataset.g,show=(!bdSimple||g0!=='flt')&&(grd?!GH[g0]:g0!=='grd');d.hidden=!show;
+const bty=+(($('#fbty')||{}).value||0),grd=bty===1,trd=bty===2,GH={sig:1,dca:1,ex:1,flt:1};
+for(const id of ['feo','few','fbz','fpu','frv']){const e=$('#'+id);if(e)e.closest('label').classList.toggle('gr-hide',grd||trd)}{const e=$('#fvs');if(e)e.closest('label').classList.toggle('gr-hide',grd)}{const e=$('#frgx');if(e)e.closest('label').classList.toggle('gr-hide',!grd)}
+for(const d of fg.querySelectorAll('details.fgs')){const g0=d.dataset.g,show=(!bdSimple||g0!=='flt')&&(grd?!GH[g0]:trd?!GH[g0]&&g0!=='grd':g0!=='grd'&&g0!=='trd');d.hidden=!show;
 for(const el of d.querySelectorAll('.fg > *, .smp > *'))el.classList.toggle('bd-hide',bdSimple&&!bdKeep(el))}
 for(const b of document.querySelectorAll('#bdm button'))b.setAttribute('aria-pressed',String((b.dataset.v==='s')===bdSimple));
 const h=$('#bdmh'),A=bdSimple?bdActive():[];if(h){h.hidden=!A.length;h.textContent=A.length?'Діють розширені налаштування: '+A.join(', ')+'. Перемкніть на «Розширений», щоб побачити й змінити їх.':''}}
@@ -2316,10 +2359,10 @@ bdInit();
 const bdFill0=fill;fill=function(...a){const r=bdFill0.apply(this,a);bdApply();return r};
 /* ---------- Orbix Pilot ---------- */
 const AWP=[[168,'1 тиждень'],[720,'1 місяць'],[4380,'6 місяців'],[8760,'1 рік'],[17520,'2 роки'],[26208,'3 роки']];
-$('#awf').innerHTML=sel('awgt','Тип бота',[[0,'DCA'],[1,'Грід (сітка в діапазоні)']],0)+sel('awe','Біржа',[])+sel('awp','Пара',PK.map(k=>[k,k]),'BTC/USDT')+'<label>Депозит, USDT (0 = підібрати)<input id="awa" type="number" inputmode="decimal" step="any" value="1000"></label>'+sel('awr2','Період бектесту',AWP,8760)+sel('awt','Таймфрейм свічок',[[0,'Авто (1г, 4г, 12г, 1д, 1т)'],...TFS])+sel('awd','Напрямок',[[0,'Авто'],[1,'Long'],[-1,'Short'],[9,'Нейтральний']])+sel('awnf','Фільтри входу',[[-2,'Підібрати самостійно'],[0,'Лише готові стратегії']],-2)+sel('awnf2','Скільки фільтрів додати',[[0,'Визначить сам'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],0)+sel('awsm','Стоп-лос',[[0,'Авто: порівняти'],[1,'Зі стопом'],[2,'Без стопу']],0)+sel('awrv','Реінвестування прибутку',[[0,'Вимкнено'],[.25,'25 %'],[.5,'50 %'],[1,'100 %']],0)+sel('awtr','Лише за денним трендом',[[1,'Так — менше угод, менше збитків'],[0,'Ні']])+sel('awm','Ринок',[[1,'Futures'],[0,'Spot']])+sel('awl','Плече',[[0,'Авто (за характером)'],[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×'],[10,'10×']])
+$('#awf').innerHTML=sel('awgt','Тип бота',[[0,'DCA'],[1,'Грід (сітка в діапазоні)'],[2,'Тренд (пробій і вихід за ATR)']],0)+sel('awe','Біржа',[])+sel('awp','Пара',PK.map(k=>[k,k]),'BTC/USDT')+'<label>Депозит, USDT (0 = підібрати)<input id="awa" type="number" inputmode="decimal" step="any" value="1000"></label>'+sel('awr2','Період бектесту',AWP,8760)+sel('awt','Таймфрейм свічок',[[0,'Авто (1г, 4г, 12г, 1д, 1т)'],...TFS])+sel('awd','Напрямок',[[0,'Авто'],[1,'Long'],[-1,'Short'],[9,'Нейтральний']])+sel('awnf','Фільтри входу',[[-2,'Підібрати самостійно'],[0,'Лише готові стратегії']],-2)+sel('awnf2','Скільки фільтрів додати',[[0,'Визначить сам'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],0)+sel('awsm','Стоп-лос',[[0,'Авто: порівняти'],[1,'Зі стопом'],[2,'Без стопу']],0)+sel('awrv','Реінвестування прибутку',[[0,'Вимкнено'],[.25,'25 %'],[.5,'50 %'],[1,'100 %']],0)+sel('awtr','Лише за денним трендом',[[1,'Так — менше угод, менше збитків'],[0,'Ні']])+sel('awm','Ринок',[[1,'Futures'],[0,'Spot']])+sel('awl','Плече',[[0,'Авто (за характером)'],[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×'],[10,'10×']])
 +sel('awo','Ордерів у сітці',[[0,'Самостійно (2–12)'],...[1,2,3,4,5,6,8,10,12,15,20,25].map(n=>[n,'Рівно '+n])],0)
 +sel('awrr','Стоп / тейк',[[0,'Авто — класичний DCA'],[3,'1 : 3 — тейк утричі більший'],[4,'1 : 4'],[5,'1 : 5']],0)
-+sel('awch','Характер бота',[[2,'Збалансований'],[1,'Обережний'],[3,'Агресивний']],2)
++sel('awch','Характер бота',[[2,'Збалансований'],[1,'Обережний'],[3,'Агресивний']],2)+sel('awrg','Режим ринку',[[1,'Авто (рекомендовано)'],[2,'Входи лише у флеті'],[0,'Без фільтра режиму']],1)
 +sel('aweo','Вхід з відступом',[[1,'Перевірити й вибрати'],[0,'Ні — вхід ринком']],1)
 +sel('awmt','Мінімум угод на тиждень',[[0,'Без вимоги'],[1,'1'],[2,'2'],[3,'3'],[5,'5'],[7,'7 (щодня)']],0)
 +sel('awp2','Перевірити ще на парі',[['','Ні'],...PK.map(k=>[k,k])],'');
@@ -2367,7 +2410,7 @@ ${awP2Html(E,c)}<div class="card" id="awwf">${wfHtml(AW.wf,AW.wfp)}</div>${awScr
 function awOrdFit(c){if(!(c.on>0)||!(c.amt>0))return'';const L=c.fut===0?1:c.lev||(c.ch===3?5:3),mn=minN(c)*1.05,a=c.amt*(c.sm===2?.5:1)*L,k=Math.floor(a/mn);
 return k>=c.on?'':`З депозитом ${n2(c.amt,0)} USDT${L>1?' і плечем до '+L+'×':''} ${c.on} ордерів не вмістяться: кожен ордер має бути щонайменше ${n2(mn,1)} USDT (мінімум біржі). Влізе до ${Math.max(0,k)} ордерів — зменште кількість або збільште суму.`}
 function awNone(c){const L=['Не знайшлося конфігурації з достатньою кількістю угод.'];if(c.rr>0)L.push(`Зі стопом, меншим за тейк у ${c.rr} рази, на цій парі не знайшлося стійкого варіанта — така стратегія ловить рідкі сильні рухи. Спробуйте «Стоп / тейк: авто», інший таймфрейм або довший період.`);
-if(c.mt>0)L.push(`Вимога «щонайменше ${c.mt} угод на тиждень» відсіяла всі варіанти — зменште її.`);if(c.on>0)L.push(`Сітка рівно з ${c.on} ордерів не дала результату — спробуйте «Самостійно».`);L.push('Можна також збільшити період або суму (мінімальний ордер ~5 USDT).');return L.join(' ')}
+if(c.rg===2&&!c.grd)L.push('Фільтр «входи лише у флеті» відсіює багато сигналів — спробуйте «Без фільтра режиму» або довший період.');if(c.trd)L.push('Трендовий бот торгує рідко (лише на пробоях): візьміть довший період (6–12 місяців) або таймфрейм 1 год.');if(c.mt>0)L.push(`Вимога «щонайменше ${c.mt} угод на тиждень» відсіяла всі варіанти — зменште її.`);if(c.on>0)L.push(`Сітка рівно з ${c.on} ордерів не дала результату — спробуйте «Самостійно».`);L.push('Можна також збільшити період або суму (мінімальний ордер ~5 USDT).');return L.join(' ')}
 /* друга пара для перевірки: дані вантажаться до підбору */
 function awWith2(c,o,fn){if(!c.p2)return fn();withData(dk({...c,pair:c.p2}),o,fn,c.per+300)}
 /* перевірка підібраних ботів на другій парі (параметри на ній не підбирались — увесь період поза підбором) */
@@ -2380,23 +2423,23 @@ if(c.tf&&Math.floor(c.per/c.tf)<60)return o.innerHTML='<p class="dn">Для ць
 if(c.p2&&(c.p2===c.pair||!PAIRS[c.p2]||!listed(c.p2,c.ex)))c.p2='';
 withData(dk(c),o,()=>awWith2(c,o,()=>{o.innerHTML='<p class="mu">Підбираю конфігурацію…</p>';
 const done=t=>{if(!t.length)return o.innerHTML='<p class="dn">'+awNone(c)+'</p>';
-AW={r:t.map(x=>({...evalC(x,c),weak:x.sc<-1e8})),c,wf:null,wfp:'',scr:t.scr||null,nev:t.nev||0};if(c.p2)awP2(c);awi=0;if(c.grd)AW.wf={err:'Walk-forward поки рахується лише для DCA. Для гріда орієнтуйтесь на перевірку поза підбором (останні 30 % періоду) і стрес-сценарії.'};awShow(0);if(!c.grd)awWF(c)},fail=e=>{o.innerHTML='<p class="dn">Помилка розрахунку: '+esc(e.message)+'</p>'};
+AW={r:t.map(x=>({...evalC(x,c),weak:x.sc<-1e8})),c,wf:null,wfp:'',scr:t.scr||null,nev:t.nev||0};if(c.p2)awP2(c);awi=0;if(c.grd||c.trd)AW.wf={err:'Walk-forward поки рахується лише для DCA. Для гріда орієнтуйтесь на перевірку поза підбором (останні 30 % періоду) і стрес-сценарії.'};awShow(0);if(!c.grd&&!c.trd)awWF(c)},fail=e=>{o.innerHTML='<p class="dn">Помилка розрахунку: '+esc(e.message)+'</p>'};
 const tok0=AW.tok={},keys=[dk(c),...(c.p2?[dk({...c,pair:c.p2})]:[])],bar=x=>{if(AW.tok!==tok0)return;o.innerHTML=`<p class="mu">${esc(x.t)}</p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(x.p*100)}"><i style="width:${Math.round(x.p*100)}%"></i></div>`};
 /* підбір у фоновому потоці — екран не зависає; без Worker — як раніше, у головному потоці */
-const bg=oxRun('pilot',{c},keys,[c.pair],bar);if(bg){bar({p:.02,t:c.grd?'Підбираю грід: напрями, діапазон, рівні…':'Порівнюю стратегії й таймфрейми на однакових сітках…'});
+const bg=oxRun('pilot',{c},keys,[c.pair],bar);if(bg){bar({p:.02,t:c.trd?'Підбираю трендовий бот: канали, вихід за ATR, стоп…':c.grd?'Підбираю грід: напрями, діапазон, рівні…':'Порівнюю стратегії й таймфрейми на однакових сітках…'});
 bg.then(r=>{if(AW.tok!==tok0)return;done(Object.assign(r.list,{scr:r.scr,nev:r.nev}))},e=>{if(AW.tok===tok0)fail(e)});return}
-if(c.grd)return setTimeout(()=>{try{done(gridAuto(c))}catch(e){fail(e)}},30);
+if(c.grd)return setTimeout(()=>{try{done(gridAuto(c))}catch(e){fail(e)}},30);if(c.trd)return setTimeout(()=>{try{done(trendAuto(c))}catch(e){fail(e)}},30);
 if(c.nf!==-2)return setTimeout(()=>{try{done(auto(c,0))}catch(e){fail(e)}},30);
 /* самостійний підбір: крок за кроком із прогресом, щоб екран не зависав */
 const tok=AW.tok={},it=autoSelG(c,0),tick=()=>{if(AW.tok!==tok)return;try{const x=it.next().value;if(!x)return;if(x.done)return done(x.done);
 o.innerHTML=`<p class="mu">${esc(x.t)}</p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(x.p*100)}"><i style="width:${Math.round(x.p*100)}%"></i></div>`;setTimeout(tick,15)}catch(e){fail(e)}};setTimeout(tick,30)}),c.per+300)}
-$('#awb').onclick=()=>{let p=$('#awp').value.trim().toUpperCase();if(!p.includes('/'))p+='/USDT';awRun({pair:p,ex:$('#awe').value,amt:+$('#awa').value||0,per:+$('#awr2').value,tf:+$('#awt').value,dr:+$('#awd').value,trend:+$('#awtr').value,nf:+$('#awnf').value,nf2:+$('#awnf2').value,sm:+$('#awrr').value>0?1:+$('#awsm').value,rv:+$('#awrv').value,fut:+$('#awm').value,lev:+$('#awl').value,grd:+$('#awgt').value,on:+$('#awo').value,rr:+$('#awrr').value,ch:+$('#awch').value,eo:+$('#aweo').value?undefined:0,mt:+$('#awmt').value,p2:$('#awp2').value})};
+$('#awb').onclick=()=>{let p=$('#awp').value.trim().toUpperCase();if(!p.includes('/'))p+='/USDT';awRun({pair:p,ex:$('#awe').value,amt:+$('#awa').value||0,per:+$('#awr2').value,tf:+$('#awt').value,dr:+$('#awd').value,trend:+$('#awtr').value,nf:+$('#awnf').value,nf2:+$('#awnf2').value,sm:+$('#awrr').value>0?1:+$('#awsm').value,rv:+$('#awrv').value,fut:+$('#awm').value,lev:+$('#awl').value,grd:+$('#awgt').value===1?1:0,trd:+$('#awgt').value===2?1:0,on:+$('#awo').value,rr:+$('#awrr').value,ch:+$('#awch').value,rg:+$('#awrg').value,eo:+$('#aweo').value?undefined:0,mt:+$('#awmt').value,p2:$('#awp2').value})};
 $('#awr').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.v!=null){awi=+t.dataset.v;awShow(awi);return}
 const E=AW.r[awi],c=AW.c;if(t.dataset.a==='a'){withData(dk(E.g),null,()=>{mk(E.g,c.ex);sbots();lst();go(VARIANT===2?'bots':'ov')})}else if(t.dataset.a==='f'){addFav(E,c.ex);t.textContent='Додано в топові'}else{fill(E.g,c.ex);$('#fper').value=c.per;$('#fdp').value=Math.round(c.amt||E.need);go('bd')}};
 $('#awg').onclick=()=>go('aw');
 /* «Скільки фільтрів додати» — лише для самостійного підбору */
 const AWD=['awnf','awnf2','awsm','awrr','awo','aweo','awtr','awrv'];
-const awTg=()=>{const gr=+$('#awgt').value===1;for(const id of AWD)$('#'+id).closest('label').hidden=gr;if(!gr){$('#awnf2').closest('label').hidden=+$('#awnf').value!==-2;$('#awsm').closest('label').hidden=+$('#awrr').value>0}};
+const awTg=()=>{const gr=+$('#awgt').value>0;for(const id of AWD)$('#'+id).closest('label').hidden=gr;if(!gr){$('#awnf2').closest('label').hidden=+$('#awnf').value!==-2;$('#awsm').closest('label').hidden=+$('#awrr').value>0}};
 for(const id of ['awnf','awrr','awgt'])$('#'+id).addEventListener('change',awTg);awTg();
 
 /* ---------- топові боти: щонеділі перераховує Orbix Pilot ---------- */
@@ -2462,7 +2505,7 @@ let OXW=null,OXN=0,OXBAD=0;const OXQ=new Map();
 const OXGLUE=`
 const oxPs=(g,dep,TP)=>{const p={};for(const[per]of TP){const s=summ(bt(g,per,dep,0),dep);p[per]={pnl:s.pnl,roi:s.roi,n:s.n,wr:s.wr,ddp:s.ddp}}return p};
 self.onmessage=e=>{const{id,op,a,md,dt,pr}=e.data;try{Object.assign(MD,md);for(const k in dt)DT[k]=dt[k];for(const k in pr)if(PAIRS[k])Object.assign(PAIRS[k],pr[k]);let r;
-if(op==='pilot'){const c=a.c;let t;if(c.grd)t=gridAuto(c);else if(c.nf!==-2)t=auto(c,0);else{const it=autoSelG(c,0);for(;;){const x=it.next().value;if(!x)break;if(x.done){t=x.done;break}self.postMessage({id,prog:{p:x.p,t:x.t}})}}
+if(op==='pilot'){const c=a.c;let t;if(c.grd)t=gridAuto(c);else if(c.trd)t=trendAuto(c);else if(c.nf!==-2)t=auto(c,0);else{const it=autoSelG(c,0);for(;;){const x=it.next().value;if(!x)break;if(x.done){t=x.done;break}self.postMessage({id,prog:{p:x.p,t:x.t}})}}
 r={list:Array.from(t||[]),scr:t&&t.scr||null,nev:t&&t.nev||0}}
 else if(op==='top'){const c=a.c,t=auto(c,a.salt),w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe},items=[];
 if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)items.push({g:E.g,need:E.need,M:E.M,res:E.reserve,troi:E.st.roi,tdd:E.st.ddp,tn:E.st.n,fund:E.fund,liq:E.sf.liq,p:oxPs(E.g,E.need,a.tper)})}
@@ -3022,6 +3065,10 @@ const HG=[
 ['fqsl','Стоп за межею діапазону','Захист від сильного руху.','Long: якщо ціна впала нижче нижньої межі ще на цей відсоток — уся позиція закривається ринком. Short — вище верхньої. Нейтральний — з обох боків. 0 — без стопу (ризик ліквідації).'],
 ['fqg','Рівні','Арифметичні чи геометричні.','Арифметичні — однаковий крок у USDT, геометричні — однаковий крок у відсотках (краще для широкого діапазону).'],
 ['fqrs','Вихід з діапазону','Що робити, коли ціна пішла за межу.','«Перезапустити» — Long, коли ціна вище верхньої межі (усе продано), будує нову сітку від нової ціни; Short — нижче нижньої; після стопу — через паузу. «Зупинитись» — бот чекає.'],
+['awrg','Режим ринку','Коли боту дозволено входити.','Режим визначається за закритими свічками: тренд вгору, тренд вниз, флет або висока волатильність (ADX, EMA50, ATR). «Авто» — для готових стратегій і гріда входи лише у флеті (DCA і грід заробляють на коливаннях і програють на тренді: на реальних свічках Bybit поза підбором +1,1 % замість −0,25 % для DCA і вдвічі менша найгірша просадка гріда), для «Підібрати самостійно» — без фільтра (там фільтр погіршував результат).'],
+['frgm','Режим ринку для входу','Фільтр входу за станом ринку.','Тренд — ADX(14) не менше 25, ціна вище (нижче) EMA50 і EMA50 росте (падає). Висока волатильність — ATR% у 1,8 раза вищий за середній за 100 свічок. Решта — флет. Для Short нейтрального бота «вгору» і «вниз» міняються місцями. Для гріда — коли дозволено запускати сітку.'],
+['fvs','Розмір від волатильності','Менша угода в бурхливому ринку.','Сума угоди множиться на (середній ATR% за 100 свічок ÷ поточний ATR%), від 0,5 до 1,5: у спокійному ринку угода більша, у бурхливому — менша. Уся сітка DCA масштабується разом із першим ордером.'],
+['frgx','Грід і режим','Що робити з сіткою, коли режим став недозволеним.','«Закрити сітку» — позиція закривається ринком, нова сітка запуститься, коли режим знову дозволений. «Лишити» — сітка працює далі, лише нові запуски чекають дозволеного режиму.'],
 ['awo','Ордерів у сітці','Скільки ордерів DCA буде в боті.','«Самостійно» — Pilot перебирає від 2 до 12 і бере стійкіший варіант. «Рівно N» — лише ця кількість (до 25). Сума бота ділиться на всі ордери, тож що більше ордерів, то менший кожен; якщо ордер виходить меншим за мінімум біржі (~5 USDT), Pilot підкаже, скільки ордерів реально влізе.'],
 ['awrr','Стоп / тейк','Яким має бути стоп порівняно з тейком.','«Авто» — класичний DCA: бот докуповує проти руху, тож стоп стоїть за останнім ордером сітки і він більший за тейк (часті малі тейки, рідкий стоп). «1 : 3», «1 : 4», «1 : 5» — тейк щонайменше у 3–5 разів більший за стоп: уся сітка вміщується до стопу (1–4 ордери, вузький крок). Таких угод менше, частина закривається стопом, а прибуток дають рідкі сильні рухи. Якщо на парі це не працює, Pilot так і скаже.'],
 ['awch','Характер бота','Скільки ризику допускає Pilot.','Обережний — просадка важить удвічі більше, мартингейл до 1,3, плече до 2×, без варіанта «без стопу». Збалансований — як раніше. Агресивний — більше важить прибуток, мартингейл до 2, плече до 5×, порівнюється і варіант без стопу (перехресна маржа).'],
