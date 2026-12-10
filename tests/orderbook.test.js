@@ -32,3 +32,29 @@ test('Стрічка: нові спереду, дельта лише за вік
   const d5 = E.tpDelta(T, now, 3e5); assert.equal(d5.d, -8);
   assert.equal(E.tpBig(T, 3).length, 1);
 });
+
+test('Скальп: Long при сильних покупцях і перекосі, Short — дзеркально, суперечливе — без входу', () => {
+  const c = { dt: 0.3, it: 0.2, ww: 0, dir: 0, cd: 60, mh: 6, ml: 20, mls: 3 }, st = { pos: null, last: 0, n: [], dl: 0, ls: 0 }, now = 1e9;
+  assert.equal(E.scDecide(c, { mid: 100, d1: 0.5, v1: 10, im: 0.3 }, st, now).d, 1);
+  assert.equal(E.scDecide(c, { mid: 100, d1: -0.5, v1: 10, im: -0.3 }, st, now).d, -1);
+  assert.equal(E.scDecide(c, { mid: 100, d1: 0.5, v1: 10, im: -0.3 }, st, now).d, 0, 'дельта й стакан розходяться');
+  assert.equal(E.scDecide({ ...c, dir: -1 }, { mid: 100, d1: 0.5, v1: 10, im: 0.3 }, st, now).d, 0, 'лише Short');
+  assert.equal(E.scDecide({ ...c, ww: 0.002 }, { mid: 100, d1: 0.5, v1: 10, im: 0.3, wb: 0.005 }, st, now).d, 0, 'стіна покупців задалеко');
+  assert.equal(E.scDecide({ ...c, ww: 0.002 }, { mid: 100, d1: 0.5, v1: 10, im: 0.3, wb: 0.001 }, st, now).d, 1);
+});
+
+test('Скальп: блоки — позиція, пауза, ліміт за годину, збиток за добу, збиткові поспіль', () => {
+  const c = { cd: 60, mh: 2, ml: 20, mls: 3 }, now = 1e9, S = (o) => ({ pos: null, last: 0, n: [], dl: 0, ls: 0, ...o });
+  assert.equal(E.scBlock(c, S({ pos: { d: 1 } }), now), 'позиція відкрита');
+  assert.equal(E.scBlock(c, S({ last: now - 30e3 }), now), 'пауза після угоди');
+  assert.equal(E.scBlock(c, S({ n: [now - 1e3, now - 2e3] }), now), 'ліміт угод за годину');
+  assert.equal(E.scBlock(c, S({ n: [now - 4e6, now - 5e6] }), now), '', 'старі входи не рахуються');
+  assert.equal(E.scBlock(c, S({ dl: 20 }), now), 'ліміт збитку за добу');
+  assert.equal(E.scBlock(c, S({ ls: 3 }), now), 'збиткові угоди поспіль');
+});
+
+test('Скальп: відстань до найближчих стін', () => {
+  const V = { mid: 100 }, W = { b: [{ p: 99 }, { p: 99.5 }], a: [{ p: 101 }] }, r = E.scWalls(V, W);
+  assert.ok(Math.abs(r.wb - 0.005) < 1e-12 && Math.abs(r.wa - 0.01) < 1e-12);
+  assert.equal(E.scWalls(V, { b: [], a: [] }).wb, 0);
+});

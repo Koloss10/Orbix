@@ -408,3 +408,4 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .bid b{color:var(--up,#22c55e)}.ask b{color:var(--dn,#ef4444)}.obw{outline:1px solid currentColor;outline-offset:-1px;font-weight:700}
 .obm{text-align:center;font-weight:700;padding:4px 0;margin:2px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 @media (max-width:380px){.obg{grid-template-columns:1fr}.obtp{max-height:320px;overflow:auto}}
+.scg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.scg input,.scg select{width:100%}
