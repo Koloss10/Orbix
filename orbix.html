@@ -401,6 +401,10 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .seg{display:inline-flex;gap:2px;padding:3px;margin:0 0 12px;border:1px solid var(--ln);border-radius:12px;background:var(--pan2)}.seg button{border:0;background:none;color:var(--mu);padding:7px 14px;border-radius:9px;font:inherit;cursor:pointer;min-height:36px}.seg button[aria-pressed=true]{background:var(--ac);color:var(--actx);font-weight:600}.seg button:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}.bd-hide,.gr-hide{display:none!important}
 
 .gld{display:grid;gap:2px;margin:6px 0 0}.glr,.glp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;font-size:13px}.glr{background:var(--pan2)}.glr.gon{box-shadow:inset 3px 0 0 var(--ac)}.glp{background:color-mix(in srgb,var(--ac) 16%,transparent);font-weight:600}.gldm summary{cursor:pointer;margin-top:6px;color:var(--mu);font-size:13px}
+/* ризик портфеля (v50) */
+.pfk{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0 2px;border-bottom:1px solid var(--ln)}
+.pfk span{color:var(--mu);font-size:13px}.pfk b{font-variant-numeric:tabular-nums;text-align:right}
+.pfh{margin:4px 0 6px;font-size:12px;line-height:1.45}.pfl{margin:4px 0 6px;padding-left:18px;font-size:13px}
 </style>
 </head>
 <body>
@@ -466,6 +470,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 
 <section id="v-st" class="s" hidden>
 <div class="card"><h2>Статистика за період</h2><div id="sp"></div></div>
+<div class="card"><h2>Ризик портфеля</h2><div id="prk"></div></div>
 <div class="k" id="sk"></div>
 <div class="card"><h2>Статистика ботів</h2><div class="sc" tabindex="0" role="region" aria-label="Таблиця, гортайте вбік"><table id="stt"></table></div></div>
 <div class="card"><h2>PnL за ботами</h2><div id="sb"></div></div>
@@ -1523,6 +1528,24 @@ return{F,n,pos,folds:F.length,oos,wfe,worst,liq,verdict,trH:plan.trH,teH:plan.te
 function wfo(c,o={}){const plan=wfPlan(c,o);if(!plan)return null;return wfSum(plan.P.map(p=>wfFold(c,p,o)),plan)}
 
 
+/* ---------- Ризик портфеля (v50): кореляції пар і загальний ризик відкритих позицій ----------
+   P — позиції [{pair, v}] (v — вартість у USDT зі знаком: Long > 0, Short < 0; одна пара може повторюватись),
+   S — годинні свічки пар {pair: [{t, c}]}; рахується за останні n годин спільної історії (лише закриті свічки).
+   Повертає: денний VaR 95 % з урахуванням кореляцій (var) і без них — якби все впало разом (sum), кореляції пар (cr),
+   чисту ставку на ринок у BTC-еквіваленті (beta: Σ v × β до BTC) і пари без історії (miss). */
+const PF_Z=1.645,PF_H=720;
+function pfRet(A,T){const m=new Map(A.map(x=>[x.t,x.c])),r=[];for(let k=1;k<T.length;k++){const a=m.get(T[k-1]),b=m.get(T[k]);r.push(a>0&&b>0?Math.log(b/a):0)}return r}
+function pfCov(x,y){const n=x.length;if(n<2)return 0;let mx=0,my=0;for(let i=0;i<n;i++){mx+=x[i];my+=y[i]}mx/=n;my/=n;let s=0;for(let i=0;i<n;i++)s+=(x[i]-mx)*(y[i]-my);return s/(n-1)}
+function pfRisk(P,S,n=PF_H,btc='BTC/USDT'){const W={},miss=[];for(const p of P||[]){if(!(Math.abs(+p.v)>0))continue;if(!S[p.pair]||S[p.pair].length<48){if(!miss.includes(p.pair))miss.push(p.pair);continue}W[p.pair]=(W[p.pair]||0)+ +p.v}
+const K=Object.keys(W);if(!K.length)return{var:0,sum:0,cr:[],beta:0,miss,n:0,pairs:[]};
+/* спільні години: перетин часу всіх пар, останні n */
+let T=S[K[0]].map(x=>x.t);for(const k of K.slice(1)){const s=new Set(S[k].map(x=>x.t));T=T.filter(t=>s.has(t))}T=T.slice(-(n+1));
+const R=K.map(k=>pfRet(S[k],T)),m=R[0]?R[0].length:0,C=K.map((_,i)=>K.map((_,j)=>pfCov(R[i],R[j])));
+let v2=0,sum=0;for(let i=0;i<K.length;i++){sum+=Math.abs(W[K[i]])*Math.sqrt(Math.max(0,C[i][i]));for(let j=0;j<K.length;j++)v2+=W[K[i]]*W[K[j]]*C[i][j]}
+const d=Math.sqrt(24)*PF_Z,cr=[];for(let i=0;i<K.length;i++)for(let j=i+1;j<K.length;j++){const s=Math.sqrt(C[i][i]*C[j][j]);cr.push({a:K[i],b:K[j],r:s>0?C[i][j]/s:0})}cr.sort((x,y)=>y.r-x.r);
+/* β до BTC: за спільними годинами BTC (якщо його історія є) */let beta=0;const B=S[btc]&&S[btc].length>=48?S[btc]:null;
+if(B){const s=new Set(B.map(x=>x.t)),Tb=T.filter(t=>s.has(t)),rb=pfRet(B,Tb),vb=pfCov(rb,rb);if(vb>0)for(const k of K)beta+=W[k]*pfCov(pfRet(S[k],Tb),rb)/vb}
+return{var:Math.sqrt(Math.max(0,v2))*d,sum:sum*d,cr,beta,miss,n:m,pairs:K.map((k,i)=>({pair:k,v:W[k],vol:Math.sqrt(Math.max(0,C[i][i]))*Math.sqrt(24)}))}}
 /* ---------- Якість стратегії: витрати, ринкові режими, стабільність ----------
    Та сама конфігурація проганяється кілька разів:
    - з витратами бектесту (комісії біржі, funding, прослизання стопу);
@@ -2628,12 +2651,27 @@ $('#pfb').onclick=()=>{const o=$('#pft2');o.textContent='Рахую…';needAll(
 o.innerHTML=KV('100 бектестів, 1 рік',Math.round(a)+' мс')+KV('Orbix Pilot, 1 рік, усі таймфрейми',Math.round(b)+' мс')+KV('Пар у пам’яті',Object.keys(D).length+' з '+PK.length)+KV('Активних ботів',bots.filter(x=>x.on).length)+KV('Джерело даних',MD.mode==='live'?MD.src+(MD.fut?' + '+MD.fsrc:''):'демо')},30)).catch(e=>o.textContent='Помилка: '+e.message)};
 
 /* ---------- статистика ---------- */
-function sta(){staPeriod();const R=bots.map(x=>{const t=x.b.tr,w=t.filter(a=>a.pnl>0).length,gp=t.filter(a=>a.pnl>0).reduce((a,b)=>a+b.pnl,0),gl=-t.filter(a=>a.pnl<=0).reduce((a,b)=>a+b.pnl,0);return{x,n:t.length,wr:t.length?w/t.length*100:0,v:bv(x),pf:gl?gp/gl:gp?Infinity:0,dd:x.dd,fd:fdBot(x)}});
+function sta(){staPeriod();try{prRisk()}catch(e){const el=$('#prk');if(el)el.textContent='Не вдалося порахувати ризик: '+e.message}const R=bots.map(x=>{const t=x.b.tr,w=t.filter(a=>a.pnl>0).length,gp=t.filter(a=>a.pnl>0).reduce((a,b)=>a+b.pnl,0),gl=-t.filter(a=>a.pnl<=0).reduce((a,b)=>a+b.pnl,0);return{x,n:t.length,wr:t.length?w/t.length*100:0,v:bv(x),pf:gl?gp/gl:gp?Infinity:0,dd:x.dd,fd:fdBot(x)}});
 const T={n:R.reduce((a,r)=>a+r.n,0),w:R.reduce((a,r)=>a+r.wr*r.n/100,0),v:R.reduce((a,r)=>a+r.v,0),dca:bots.reduce((a,x)=>a+(x.b.pos?x.b.pos.n:0),0),dd:Math.min(0,...R.map(r=>r.dd)),fd:R.reduce((a,r)=>a+r.fd,0),fut:bots.some(x=>x.g.fut)};
 $('#sk').innerHTML=K('Угод',T.n)+K('Win rate',(T.n?T.w/T.n*100:0).toFixed(0)+'%')+K('PnL з відкритими, USDT',f(T.v),cls(T.v))+K('Боти працюють',bots.filter(x=>x.on).length+' з '+bots.length)+K('Відкриті DCA-ордери',T.dca)+K('Макс. просадка',f(T.dd,0),cls(T.dd))+(T.fut?K('Фандінг, USDT',f(T.fd),cls(T.fd)):'');
 $('#stt').innerHTML='<tr><th>Бот</th><th>Угод</th><th>Win</th><th>PnL</th><th>PF</th><th>Просадка</th><th>Фандінг</th></tr>'+R.map(r=>`<tr><td>${ttl(r.x)}<div class="mu">${r.x.ex}</div></td><td>${r.n}</td><td>${r.wr.toFixed(0)}%</td><td class="mono ${cls(r.v)}">${f(r.v)}</td><td>${r.n?(isFinite(r.pf)?r.pf.toFixed(2):'∞'):'—'}</td><td class="mono ${cls(r.dd)}">${f(r.dd)}</td><td class="mono ${r.x.g.fut?cls(r.fd):''}">${r.x.g.fut?f(r.fd):'—'}</td></tr>`).join('');
 const m=Math.max(1,...R.map(r=>Math.abs(r.v)));$('#sb').innerHTML=R.map(r=>`<div class="tr" style="gap:10px;align-items:center"><span style="width:96px;flex:none">${r.x.g.pair.split('/')[0]} ${!r.x.g.d?'N':r.x.g.d<0?'S':'L'}</span><span style="flex:1;background:var(--pan2);border-radius:6px"><i style="display:block;height:14px;border-radius:6px;width:${Math.abs(r.v)/m*100}%;background:${r.v<0?'var(--dn)':'var(--up)'}"></i></span><span class="mono ${cls(r.v)}">${f(r.v)}</span></div>`).join('')||'<p class="mu">Ботів ще немає.</p>'}
 
+/* ---------- Ризик портфеля (v50): картка на сторінці «Статистика» ----------
+   Позиції всіх ботів (у браузері й на сервері) зараз і «якщо всі докупівлі виконаються»; кореляції пар — з годинних свічок за 30 днів (pfRisk рушія). */
+const pfSer=p=>D[p+FK]||D[p]||null;
+const pfUsd=x=>Math.round(Math.abs(x)).toLocaleString('uk-UA')+' USDT';
+function pfItems(full){const P=[];for(const x of bots){const g=x.g,pos=x.b&&x.b.pos,dir=pos&&pos.d?pos.d:g.d||1;let px=0;try{px=lastC(g.pair).c}catch(e){}
+if(full){const v=gridOn(g)?(+g.base||0)*(+g.lev||1):(+g.base||0)*(+g.lev||1)*ladder(g);if(pos||!x.stop)P.push({pair:g.pair,v:dir*v});continue}
+if(pos&&pos.q>0&&px>0)P.push({pair:g.pair,v:dir*pos.q*px})}return P}
+function prRisk(){const el=$('#prk');if(!el)return;const S={};for(const x of [...bots.map(b=>b.g.pair),'BTC/USDT']){const a=pfSer(x);if(a)S[x]=a}
+const now=pfRisk(pfItems(0),S),all=pfRisk(pfItems(1),S),tot=P=>P.reduce((a,p)=>a+Math.abs(p.v),0),N=tot(pfItems(0));
+if(!bots.length){el.innerHTML='<p class="mu">Ботів ще немає.</p>';return}
+const hi=all.cr.filter(c=>c.r>=.7).slice(0,4),li=(t,v,h)=>`<div class="pfk"><span>${t}</span><b>${v}</b></div>${h?`<p class="mu pfh">${h}</p>`:''}`;
+el.innerHTML=(N>0?li('Відкриті позиції',pfUsd(N))+li('Можливий збиток за добу (95 %)',pfUsd(now.var),`Якби всі пари рухались однаково — ${pfUsd(now.sum)}. Приблизно один день із двадцяти буває гіршим.`)+li('Чиста ставка на ринок',(now.beta>=0?'Long ':'Short ')+pfUsd(now.beta)+' у BTC',`Скільки позиції разом рухаються як BTC. Близько нуля — Long і Short урівноважують одне одного.`):'<p class="mu">Зараз відкритих позицій немає.</p>')+
+li('Якщо всі докупівлі виконаються',pfUsd(tot(pfItems(1)))+' · за добу до '+pfUsd(all.var),'Повні драбини всіх активних ботів одночасно.')+
+(hi.length?`<p class="pfh">Пари, що рухаються майже однаково (кілька ботів на них — фактично одна ставка):</p><ul class="pfl">${hi.map(c=>`<li>${c.a.replace('/USDT','')} і ${c.b.replace('/USDT','')} — ${Math.round(c.r*100)} %</li>`).join('')}</ul>`:'')+
+(all.miss.length?`<p class="mu pfh">Без історії свічок (не враховано): ${all.miss.join(', ')}.</p>`:'')}
 /* ---------- налаштування ---------- */
 function setR(){$('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${SET.theme===k}"><i style="background:linear-gradient(90deg,${t.v['--bg']} 0 30%,${t.v['--pan']} 30% 55%,${t.v['--ac']} 55% 75%,${t.v['--ac2']} 75% 90%,${t.v['--up']} 90%)"></i>${t.n}</button>`).join('');
 $('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Orbix');
