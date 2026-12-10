@@ -37,7 +37,7 @@ export function ladderNotional(g) {
    позиції */
 export function exposure(g, state) {
   const pos = state && state.b && state.b.pos;
-  return Math.max(ladderNotional(g) * (pos && pos.bf > 1 ? +pos.bf : 1), pos ? +pos.cost || 0 : 0);
+  return Math.max(ladderNotional(g) * (pos && pos.bf > 0 ? +pos.bf : 1), pos ? +pos.cost || 0 : 0);
 }
 
 /* повна драбина НОВОЇ угоди цього бота: з урахуванням реінвесту (множник від накопиченого прибутку) */
