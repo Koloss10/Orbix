@@ -2,7 +2,7 @@
    Простий показує лише головне: біржу, пару, ринок, напрям, таймфрейм, суму, плече, готову стратегію, сітку (ордери, крок,
    мартингейл), TP і SL, період і депозит. Решта полів лише ховається — їхні значення діють як є. Якщо в прихованих розділах
    щось увімкнено (гнучкі індикатори, свій режим сітки, кілька тейків, фільтри…), під формою з'являється підказка. */
-const BDS=new Set(['fbty','frgm','fdnp','fchk','ftsl','fqg','fql','fqh','fqn','fqsl','fqrs','fqinfo','fe','fp','fmk','fdr','ftf','fb','flv','fflx','fst','fgm','fo','fs','fm','ftpm','ft','fl','fr','fper','fdp']);
+const BDS=new Set(['fbty','frgm','fdnp','fchk','ftsl','fqg','fql','fqh','fqn','fqa','fqsl','fqrs','fqinfo','fe','fp','fmk','fdr','ftf','fb','flv','fflx','fst','fgm','fo','fs','fm','ftpm','ft','fl','fr','fper','fdp']);
 const BDK='orbix_bdm';
 let bdSimple=(()=>{try{return localStorage.getItem(BDK)!=='a'}catch(e){return true}})();
 /* елемент форми видимий у простому режимі, якщо сам має «простий» id або містить такий керувальний елемент */

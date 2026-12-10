@@ -16,7 +16,7 @@ export function restoreBot(g, state, funding = null, filters = null) {
   const b = mkBot(g, funding, filters);
   // глибока копія: обробка не змінює переданий стан
   const s = state && state.b ? JSON.parse(JSON.stringify(state.b)) : null;
-  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; b.po = s.po && s.po.px > 0 ? s.po : null; if (gridOn(g)) { b.gs = s.gs || null; b.lc = s.lc || 0; } } // стан без лічильника (до оновлення): рахуємо наявні угоди
+  if (s) { b.pos = s.pos ?? null; b.tr = Array.isArray(s.tr) ? s.tr : []; b.cd = s.cd ?? 0; b.cum = s.cum ?? 0; b.nd = s.nd ?? b.tr.length; b.hs = s.hs ? 1 : 0; b.wp = s.wp ? 1 : 0; b.po = s.po && s.po.px > 0 ? s.po : null; if (gridOn(g)) { b.gs = s.gs || null; b.lc = s.lc || 0; b.at = s.at || 0; b.pc = s.pc || 0; b.an = s.an || 0; } } // стан без лічильника (до оновлення): рахуємо наявні угоди
   return b;
 }
 
@@ -39,6 +39,7 @@ export function processBot({ g, state, candles, funding = null, oi = null, filte
   let lt = state && Number.isFinite(state.lt) ? state.lt : (A.length ? A[A.length - 1].t + W : now);
   let pk = state?.pk ?? 0, dd = state?.dd ?? 0;
   const events = [], e = A.length ? entry(A, g) : [], VF = +g.vs && A.length ? volF(A) : null; // VF — розмір угоди від волатильності
+  if (gridOn(g) && +g.qa > 0 && !b.an) for (const c of A) if (c.t + W <= lt) b.gatr(c); // крок сітки за ATR: прогріти ATR на історії до першого старту
   let skipped = 0, gx = 0; // gx — обертів комірок гріда за цей запуск
   for (let i = 0; i < A.length; i++) {
     const c = A[i], ct = c.t + W;
@@ -51,7 +52,7 @@ export function processBot({ g, state, candles, funding = null, oi = null, filte
     if (en && !p0 && !entryOk) { en = false; skipped++; } // ліміт ризику: нову угоду не відкривати
     if (gridOn(g)) { // грід-бот: старт / кінець сітки — події для біржі; оберти комірок — лише в моделі (біржа веде свої ордери)
       const gs0 = b.gs ? b.gs.t0 : 0;
-      if (!b.gs && !entryOk) { skipped++; continue; } // ліміт ризику: нову сітку не запускати
+      if (!b.gs && !entryOk) { b.gatr(c); skipped++; continue; } // ліміт ризику: нову сітку не запускати (ATR — далі)
       b.step(Math.floor(c.t / W), c, !!en);
       for (const l of b.tr.slice(n0)) if (l.sl || l.liq || l.rg) events.push({ kind: "gend", why: l.liq ? "liq" : l.rg ? "rg" : "sl", pnl: l.pnl, price: l.f[l.f.length - 1].p, lt: gs0, t: ct });
       const gs = b.gs;
@@ -81,7 +82,7 @@ export function processBot({ g, state, candles, funding = null, oi = null, filte
     }
   }
   const tr = b.tr.slice(-keepTrades);
-  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}), ...(b.po ? { po: b.po } : {}), ...(gridOn(g) ? { gs: b.gs, lc: b.lc, gn: (state?.b?.gn || 0) + gx } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
+  return { state: { b: { pos: b.pos, tr, cd: b.cd, cum: b.cum, nd: b.nd, ...(b.hs ? { hs: 1 } : {}), ...(b.wp ? { wp: 1 } : {}), ...(b.po ? { po: b.po } : {}), ...(gridOn(g) ? { gs: b.gs, lc: b.lc, at: b.at, pc: b.pc, an: b.an, gn: (state?.b?.gn || 0) + gx } : {}) }, pk, dd, lt, equity: A.length ? b.eqv(A[A.length - 1]) : b.cum }, events, skipped };
 }
 
 /* текст події для журналу й Telegram */

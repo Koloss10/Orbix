@@ -108,7 +108,7 @@ el._d=draw;el._tf=v=>{if(v&&v!==S.tf){S.tf=v;S.sig=''}};el._poll=async()=>{if(mk
 function gridLines(g,L,last){const C=TH(),o=[],n=L.length-1,k=Math.max(1,Math.ceil((n+1)/40)),st=gridStops(g,L);
 L.forEach((p,j)=>{if(j===0||j===n||j%k===0)o.push({p,c:p<last?C.up:C.dn,t:j===0?'нижня межа':j===n?'верхня межа':'',d:j!==0&&j!==n})});
 if(st.lo)o.push({p:st.lo,c:C.dn,t:'стоп'});if(st.hi)o.push({p:st.hi,c:C.dn,t:'стоп'});return o}
-function lines(g,pos,pair){if(gridOn(g)){let last=0;try{last=lastC(pair).c}catch(e){}const L=pos&&pos.L||gridLv(g,last);return L.length?gridLines(g,L,last):[]}g=gOf(g,pos);if(!g.d)g={...g,d:1};const C=TH(),last=lastC(pair).c,A=lv(g,pos?pos.first:last,fltOf(g)),n=pos?pos.n:0,avg=pos?pos.cost/pos.q:A.avg,L=g.lev||1,o=[];
+function lines(g,pos,pair){if(gridOn(g)){let last=0;try{last=lastC(pair).c}catch(e){}const L=pos&&pos.L||gridLv(g,last,x=>x,+g.qa>0?gridAp(aggC(D[pair]||[],g.tf||1)):0);return L.length?gridLines(g,L,last):[]}g=gOf(g,pos);if(!g.d)g={...g,d:1};const C=TH(),last=lastC(pair).c,A=lv(g,pos?pos.first:last,fltOf(g)),n=pos?pos.n:0,avg=pos?pos.cost/pos.q:A.avg,L=g.lev||1,o=[];
 A.L.forEach((l,k)=>o.push({p:l.p,c:k<n?C.ac:C.mu,t:'#'+(k+1),d:k>=n}));
 /* трейлінг: TP лише вмикає трейлінг (угода не закривається на TP); після активації (pos.ta) — лінія стопа трейлінгу від максимуму */
 const tr=+g.trail>0,ta=tr&&pos&&pos.ta&&pos.peak>0;
