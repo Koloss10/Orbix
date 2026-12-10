@@ -27,6 +27,15 @@ const[j,m]=await Promise.all([jget(`${MD.fbase}/fapi/v1/klines?${q}`),jget(`${MD
 const mm=new Map((m||[]).map(r=>[+r[0],r]));return j.map(r=>withMark(bc(r),mm.get(+r[0])))}
 if(MD.k==='by'){const j=await jget(`${MD.base}/v5/market/kline?category=spot&symbol=${s}&interval=${by}&limit=${lim}${end?'&end='+end:''}${start?'&start='+start:''}`);if(j.retCode)throw new Error(j.retMsg||'Bybit');return(j.result.list||[]).map(bc).reverse()}
 const j=await jget(`${MD.base}/api/v3/klines?symbol=${s}&interval=${bn}&limit=${lim}${end?'&endTime='+end:''}${start?'&startTime='+start:''}`);return j.map(bc)}
+/* відкритий інтерес пари (Bybit, 1 год): перше завантаження — 90 днів, далі дозавантаження; {t, v} у базовій монеті */
+const oiOf=p=>MD.oi&&MD.oi[p]||null;
+/* сервер (runner): фандинг і відкритий інтерес пари для умов рушія — ті самі дані, що в браузері дають frLoad/oiLoad */
+function setMx(p,fr,oi){MD.fr=MD.fr||{};MD.oi=MD.oi||{};if(fr)MD.fr[p]=fr;if(oi)MD.oi[p]=oi}
+async function oiLoad(p){if(!MD.fut)return;MD.oi=MD.oi||{};const key='oi:'+p,s=sym(p),now=Date.now();let O=MD.oi[p]||(await IDB.get(key))||[];
+const from=O.length?O[O.length-1].t+1:now-90*864e5,seen=new Set(O.map(x=>x.t));let end=now;
+for(let g=0;g<12;g++){const j=await jget(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${s}&intervalTime=1h&limit=200&endTime=${end}`);const L=(j.result&&j.result.list||[]).map(r=>({t:+r.timestamp,v:+r.openInterest}));
+for(const x of L)if(x.t>=from&&isFinite(x.v)&&!seen.has(x.t)){O.push(x);seen.add(x.t)}if(L.length<200||L[L.length-1].t<=from)break;end=L[L.length-1].t-1}
+O.sort((a,b)=>a.t-b.t);MD.oi[p]=O;IDB.set(key,O);return O}
 /* історія funding rate пари (події кожні 8 год) */
 const frOf=p=>MD.fr&&MD.fr[p]||null;
 async function frLoad(p){if(!MD.fut)return;const key='fr:'+MD.fk+':'+p,s=sym(p),now=Date.now();let F=MD.fr[p]||(await IDB.get(key))||[];
@@ -46,7 +55,7 @@ if(a.length){for(let g=0;g<40;g++){const b=split(p,await kl(p,{start:a[a.length-
 else a=split(p,await kl(p));
 for(let g=0;g<40&&a.length&&a.length<hours;g++){const b=(await kl(p,{end:a[0].t-S})).filter(c=>c.t<a[0].t);if(!b.length)break;a=b.concat(a);if(b.length<999)break}
 if(a.length<60)throw new Error('замало історії для '+p);
-if(isF(p))try{await frLoad(pairOf(p))}catch(e){}
+if(isF(p)){try{await frLoad(pairOf(p))}catch(e){}try{await oiLoad(pairOf(p))}catch(e){}}
 DT[p]=a;IDB.set(key,pack1(a.length>30000?a.slice(-30000):a));return a}
 function need(p,hours=depthK(p)){if(MD.mode==='init')return MD.ip.then(()=>need(p,hours));if(MD.mode!=='live')return Promise.resolve();if(!PAIRS[pairOf(p)])return Promise.reject(new Error('невідома пара '+p));
 const h=DT[p];if(h&&(h.length>=hours||h._full))return Promise.resolve();const q=MD.load[p];if(q&&q.h>=hours)return q;

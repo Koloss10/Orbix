@@ -19,7 +19,17 @@ type C = { t: number; o: number; h: number; l: number; c: number; v: number; bv?
 
 async function getJson(u: string) { const r = await fetch(u); if (!r.ok) throw new Error(`HTTP ${r.status} ${u.split("?")[0]}`); return r.json(); }
 /* ринкові дані: Binance (ф'ючерси з mark price і funding або спот), резерв — Bybit */
+/* відкритий інтерес (Bybit, 1 год, останні 200 записів): для гнучкої умови «Відкритий інтерес» */
+async function openInterest(symbol: string): Promise<{ t: number; v: number }[] | null> {
+  const j = await getJson(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${symbol}&intervalTime=1h&limit=200`).catch(() => null);
+  const L = (j?.result?.list ?? []).map((r: any) => ({ t: +r.timestamp, v: +r.openInterest })).filter((x: any) => isFinite(x.t) && isFinite(x.v));
+  return L.length ? L.reverse() : null;
+}
 async function market(symbol: string, iv: string, fut: boolean, lim = 400) {
+  const m = await marketRaw(symbol, iv, fut, lim);
+  return { ...m, oi: fut ? await openInterest(symbol) : null };
+}
+async function marketRaw(symbol: string, iv: string, fut: boolean, lim = 400) {
   try {
     const base = fut ? "https://fapi.binance.com/fapi/v1" : "https://api.binance.com/api/v3";
     const k = await getJson(`${base}/klines?symbol=${symbol}&interval=${iv}&limit=${lim}`);
@@ -179,7 +189,7 @@ Deno.serve(async (req) => {
         bot.state = a.state; cmdRes = a.results; cmdNotes = a.notes;
       }
       const blk = mirror ? riskBlock({ limits: limitsOf(lims.get(bot.user_id)), self: { g, state: bot.state }, peers, now: Date.now() }) : null;
-      const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa }); // fl.sa — «Пауза до кінця угоди»
+      const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa }); // fl.sa — «Пауза до кінця угоди»
       evCount += r.events.length;
       if (tnBots.has(bot.id)) tnBots.get(bot.id)!.state = { ...(bot.state || {}), ...r.state }; // нова угода цього запуску займає ліміт для наступних ботів
       if (want && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);
