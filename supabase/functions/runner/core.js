@@ -1,6 +1,6 @@
 // Ядро серверного запуску бота: чиста функція без мережі й бази (тестується в Node: tests/runner-core.test.mjs).
 // Відновлює стан бота, проганяє закриті свічки після останньої обробленої (lt) і повертає новий стан і події.
-import { DEF, entry, gridOn, mkBot, normG, ocAt, tfMs, volF } from "./engine.js";
+import { DEF, entry, gridOn, mkBot, normG, ocAt, pairOf, setMx, tfMs, volF } from "./engine.js";
 
 /* інтервали бірж для таймфреймів бота (години → рядок API) */
 export const INTERVAL = { [1 / 12]: "5m", 0.25: "15m", 1: "1h", 4: "4h", 12: "12h", 24: "1d", 168: "1w" };
@@ -31,8 +31,9 @@ export function restoreBot(g, state, funding = null, filters = null) {
  *                 в skipped, а позиція, що вже є, обробляється як завжди (докупівлі, TP, SL, трейлінг)
  * Новий бот починає з поточного моменту: історія не «програється» заднім числом.
  */
-export function processBot({ g, state, candles, funding = null, filters = null, now = Date.now(), keepTrades = 200, spans = null, entryOk = true }) {
+export function processBot({ g, state, candles, funding = null, oi = null, filters = null, now = Date.now(), keepTrades = 200, spans = null, entryOk = true }) {
   const act = (t) => !Array.isArray(spans) || !spans.length || spans.some(([a, b]) => t > a && (b == null || t <= b));
+  if (g.pair) setMx(pairOf(g.pair), funding, oi); // гнучкі умови «Фандинг» і «Відкритий інтерес» беруть дані пари звідси
   const W = tfMs(g.tf || 1), A = candles.filter((c) => c.t + W <= now);
   const b = restoreBot(g, state, funding, filters);
   let lt = state && Number.isFinite(state.lt) ? state.lt : (A.length ? A[A.length - 1].t + W : now);

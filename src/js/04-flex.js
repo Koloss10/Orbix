@@ -34,9 +34,18 @@ const macdL=(c,f,s)=>{const a=ema(c,f),b=ema(c,s);return a.map((x,i)=>x-b[i])};
 /* реєстр: id → [назва, категорія, вид, параметри [[ключ, назва, типове]], обчислення (B, P) → масив, розігрів (P) → свічок, пара для дзеркала]
    вид: 'o' — осцилятор (дзеркало m), 'l' — рівень ціни, 'a' — без дзеркала; m — функція дзеркала осцилятора */
 const N_=(k,n,v)=>[k,n,v];
+/* дельта свічки: обсяг агресивних покупок (bv, свічки Binance) мінус продажів; без bv — оцінка за тілом свічки (позначено в підказці) */
+const dqOf=x=>{const v=+x.v||0;return x.bv!=null?2*x.bv-v:x.h>x.l?v*(x.c-x.o)/(x.h-x.l):0};
+const dltOf=x=>{const v=+x.v||0;return v>0?dqOf(x)/v*100:0};
+/* фандинг і відкритий інтерес пари для поточного розрахунку умов (csEval ставить їх з A._fr/A._oi або з даних браузера) */
+let FRX=null,OIX=null;
 const FI={
 vol:['Обсяг (базовий)','i','a',[],B=>B.map(x=>+x.v||0),()=>0],
 volq:['Обсяг (номінальний), USDT','i','a',[],B=>B.map(x=>(+x.v||0)*x.c),()=>0],
+dlt:['Дельта обсягу, % (покупці − продавці)','i','o',[N_('n','Згладжування, свічок',1)],(B,P)=>{const D=B.map(dltOf);return P.n>1?ema(D,P.n):D},P=>P.n,null,x=>-x],
+cvd:['CVD — накопичена дельта за n свічок, % обсягу','i','o',[N_('n','Свічок',24)],(B,P)=>{const o=[];let sd=0,sv=0;for(let i=0;i<B.length;i++){const x=B[i],v=+x.v||0;sd+=dqOf(x);sv+=v;if(i>=P.n){const y=B[i-P.n];sd-=dqOf(y);sv-=+y.v||0}o.push(sv>0?sd/sv*100:0)}return o},P=>P.n,null,x=>-x],
+fr:['Фандинг, % за 8 год','i','o',[],B=>{const F=FRX;if(!F||!F.length)return B.map(()=>0);let k=0;return B.map(x=>{while(k<F.length&&F[k].t<=x.t)k++;return k?F[k-1].r*100:0})},()=>0,null,x=>-x],
+oi:['Відкритий інтерес: зміна за n свічок, %','i','a',[N_('n','Свічок',24)],(B,P)=>{const O=OIX;if(!O||!O.length)return B.map(()=>0);let k=0;const v=B.map(x=>{while(k<O.length&&O[k].t<=x.t)k++;return k?O[k-1].v:0});return v.map((x,i)=>i>=P.n&&v[i-P.n]>0&&x>0?(x/v[i-P.n]-1)*100:0)},P=>P.n],
 vsp:['Детектор стрибків обсягу (× середнього)','i','a',[N_('n','Період',20)],(B,P)=>{const v=B.map(x=>+x.v||0),m=smaA(v,P.n);return v.map((x,i)=>m[i]>0?x/m[i]:1)},P=>P.n],
 rsi:['RSI','i','o',[N_('n','Період',14)],(B,P)=>rsi(cl(B),P.n),P=>P.n*2,null,x=>100-x],
 rvi:['RVI','i','o',[N_('n','Період',14)],(B,P)=>rviA(cl(B),P.n),P=>P.n*2+10,null,x=>100-x],
@@ -102,7 +111,7 @@ return G[2]==='o'?base.map(G[7]):G[2]==='l'?base.map(x=>-x):base}
 function sigSeries(A,tfb,o){const H=Math.max(+o.tf||tfb,tfb),f=SIG[o.i];if(!f)return A.map(()=>0);
 return memo(A,'fs'+o.i+'|'+H,()=>{if(H<=tfb){const s=f(A,DEF);return A.map((_,j)=>j>=60?s[j]:0)}const T=memo(A,'oct'+H,()=>ocTf(A,H,tfb)),s=f(T.B,DEF);return T.m.map(j=>j>=60?s[j]:0)})}
 /* набір умов → масив true/false по свічках A; d — напрям угоди, mir — дзеркало для Short нейтрального бота */
-function csEval(A,g,cs,d=1,mir=false){const n=A.length,tfb=g.tf||1,out=new Array(n).fill(false);if(!csOn(cs))return out;
+function csEval(A,g,cs,d=1,mir=false){const n=A.length,tfb=g.tf||1,out=new Array(n).fill(false);if(!csOn(cs))return out;{const pp=g.pair?pairOf(g.pair):'';FRX=A._fr||frOf(pp);OIX=A._oi||oiOf(pp)}
 for(const gr of cs){if(!Array.isArray(gr)||!gr.length)continue;const parts=[];let bad=false;
 for(const f of gr){if(!f||!f.a){bad=true;break}
 if(f.a.t==='s'){const s=sigSeries(A,tfb,f.a);parts.push(i=>s[i]===d);continue}
@@ -123,7 +132,9 @@ if(f.b&&f.b.t==='f'){e=chk(f.b);if(e)return e}else if(!f.b||!isFinite(+f.b.v))re
 /* ---------- Orbix Pilot: гнучкі набори з заданою кількістю фільтрів ----------
    Шаблони фільтрів для Long (R — генератор випадкових чисел, H — старший інтервал або 0). Для Short бот отримує
    віддзеркалений набір (csMirror), для нейтрального — Long-набір (Short дзеркалиться в рушії). */
-const FT=[['rsi',(R,H)=>({a:{t:'f',i:'rsi',tf:H,p:[pick(R,[7,14])]},op:'<',b:{t:'n',v:pick(R,[25,30,35,40])}})],
+const FT=[['fr',R=>({a:{t:'f',i:'fr',tf:0,p:[]},op:'<',b:{t:'n',v:pick(R,[0,.003,.005,.008])}})],
+['cvd',(R,H)=>({a:{t:'f',i:'cvd',tf:H,p:[pick(R,[12,24,48])]},op:'<',b:{t:'n',v:pick(R,[-4,-2,0])}})],
+['rsi',(R,H)=>({a:{t:'f',i:'rsi',tf:H,p:[pick(R,[7,14])]},op:'<',b:{t:'n',v:pick(R,[25,30,35,40])}})],
 ['wr',R=>({a:{t:'f',i:'wr',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[-80,-85,-90])}})],
 ['stk',R=>({a:{t:'f',i:'stk',tf:0,p:[14]},op:'<',b:{t:'n',v:pick(R,[15,20,25])}})],
 ['cci',R=>({a:{t:'f',i:'cci',tf:0,p:[20]},op:'<',b:{t:'n',v:pick(R,[-100,-150])}})],

@@ -17,7 +17,7 @@ OXW.onmessage=e=>{const m=e.data,q=OXQ.get(m.id);if(!q)return;if(m.prog){q.prog&
 OXW.onerror=e=>{OXBAD=1;try{OXW.terminate()}catch(_){}OXW=null;for(const q of OXQ.values())q.no(new Error('фоновий потік недоступний: '+(e.message||'помилка')));OXQ.clear()}}catch(e){OXBAD=1;OXW=null}return OXW}
 /* дані для потоку: свічки потрібних ключів, режим даних, фільтри й фандинг, параметри пар */
 function oxPack(keys,pairs){const dt={};for(const k of keys){const v=DT[k];if(v)dt[k]=v}const pr={};for(const p of pairs)if(PAIRS[p])pr[p]=PAIRS[p];
-return{md:{mode:MD.mode,src:MD.src,fut:MD.fut,flt:MD.flt,xflt:MD.xflt,fr:MD.fr,ftk:MD.ftk,tk:MD.tk},dt,pr}}
+return{md:{mode:MD.mode,src:MD.src,fut:MD.fut,flt:MD.flt,xflt:MD.xflt,fr:MD.fr,oi:MD.oi,ftk:MD.ftk,tk:MD.tk},dt,pr}}
 /* виконати дію у фоні; null — Worker недоступний (викликач рахує по-старому) */
 function oxRun(op,a,keys,pairs,prog){const w=oxWorker();if(!w)return null;const id=++OXN,d=oxPack(keys,pairs);
 return new Promise((ok,no)=>{OXQ.set(id,{ok,no,prog});try{w.postMessage({id,op,a,...d})}catch(e){OXQ.delete(id);no(e)}})}
