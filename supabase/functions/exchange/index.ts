@@ -56,6 +56,25 @@ Deno.serve(async (req) => {
         if (!side || !(notional > 0 && notional <= 100000)) return json({ error: "invalid order" }, 400);
         const lev = Math.round(+body?.leverage || 0);
         if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
+        // скальп-бот (v52): вхід із захистом на біржі — TP і SL позиції одразу після виконання (лише Bybit Demo).
+        // Лише якщо на парі немає позиції: інакше ордер злився б із позицією іншого бота (одна позиція на символ рахунку).
+        const tpP = +body?.tpPct || 0, slP = +body?.slPct || 0;
+        if (tpP || slP) {
+          if (!ex.native) return json({ error: "protected order: Bybit only" }, 400);
+          if (!(tpP >= 0.0005 && tpP <= 0.2 && slP >= 0.0005 && slP <= 0.2)) return json({ error: "tpPct/slPct 0.0005..0.2" }, 400);
+          if ((await ex.positions(symbol)).length) return json({ error: "position exists", code: "busy" }, 409);
+          const o = await marketNotional(ex, symbol, side, notional, lev, "oxsc" + Date.now().toString(36));
+          const F = await ex.filt(symbol), tick = F && F.tick > 0 ? F.tick : 0, dec = tick ? Math.max(0, -Math.floor(Math.log10(tick) + 1e-9)) : 8;
+          const r = (x: number) => +(tick ? Math.round(x / tick) * tick : x).toFixed(dec);
+          const k = side === "BUY" ? 1 : -1, tp = r(o.price * (1 + k * tpP)), sl = r(o.price * (1 - k * slP));
+          try {
+            await (ex as ReturnType<typeof bybit>).tradingStop(symbol, { tp, sl });
+          } catch (e) { // без захисту позицію не лишаємо
+            const c = await closePosition(ex, symbol).catch(() => null);
+            return json({ error: "protect failed: " + (e as Error).message, closed: !!c, order: o }, 502);
+          }
+          return json({ ok: true, order: o, tp, sl });
+        }
         return json({ ok: true, order: await marketNotional(ex, symbol, side, notional, lev) });
       }
       if (action === "flat") { // зняти лімітні ордери бота й закрити позицію пари (зупинка або видалення серверного бота)
