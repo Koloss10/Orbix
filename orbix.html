@@ -416,6 +416,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .obm{text-align:center;font-weight:700;padding:4px 0;margin:2px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 @media (max-width:380px){.obg{grid-template-columns:1fr}.obtp{max-height:320px;overflow:auto}}
 .scg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.scg input,.scg select{width:100%}
+.cstr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cstr .cstpl{flex:1;min-width:180px}.cstph{font-size:12px;margin:4px 0 0}.cstph:empty{display:none}
 </style>
 </head>
 <body>
@@ -2300,6 +2301,29 @@ if(a==='g'){const el=t.closest('.bc').querySelector('.gr');el.hidden=!el.hidden;
 if(a==='r'){withData(dk(b.g),null,()=>{mk(b.g,b.ex);sbots();lst();go(VARIANT===2?'bots':'ov')});return}
 const gone=BT.splice(i,1)[0];sv('zbt',BT);bsl();if(CLOUD.u&&gone&&gone.rid)SB.from('backtests').delete().eq('id',gone.rid).then(r=>{if(r.error)cloudFail(r.error)})};
 
+/* ---------- шаблони умов з поясненням (v56): одна група «АБО» додається одним натиском ----------
+   Умови записані для Long; для Short-бота (#fdr < 0) — дзеркальні (csMirror). Кожен шаблон — одне речення людською мовою. */
+const F_=(i,p,op,b,tf=0)=>({a:{t:'f',i,tf,p},op,b:typeof b==='object'?b:{t:'n',v:b}});
+const FTPL=[
+['RSI виходить з перепроданості','Тиск продавців слабшає — можливе зростання.',[F_('rsi',[14],'xu',30)]],
+['RSI низький на старшому ТФ','RSI(14) на 1 год нижче 35 — ринок перепроданий на годиннику.',[F_('rsi',[14],'<',35,1)]],
+['MACD перетинає сигнальну вгору','Покупці перехоплюють імпульс.',[F_('macd',[12,26],'xu',{t:'f',i:'macs',tf:0,p:[12,26]})]],
+['Ціна нижче смуги Боллінджера','Ціна закрилась за нижньою межею — можливе повернення до середини.',[F_('c',[],'<',{t:'f',i:'bbl',tf:0,p:[20,2]})]],
+['Ціна нижче каналу Кельтнера','Сильне відхилення вниз — можливий відскік.',[F_('c',[],'<',{t:'f',i:'kcl',tf:0,p:[20,2]})]],
+['Mean reversion: середній рівень','Ціна дійшла до середньої підтримки каналу повернення до середнього.',[F_('c',[],'<',{t:'f',i:'mrl',tf:0,p:[50,2]})]],
+['Стохастик виходить з перепроданості','%K перетинає 20 вгору — низхідний імпульс слабшає.',[F_('stk',[14],'xu',20)]],
+['Williams %R виходить з перепроданості','Перетин −80 вгору — продавці видихаються.',[F_('wr',[14],'xu',-80)]],
+['RSI Коннорса нижче 10','Короткострокова сильна перепроданість.',[F_('crsi',[],'<',10)]],
+['SuperTrend вгору','Ціна вище лінії SuperTrend — висхідний рух зберігається.',[F_('c',[],'>',{t:'f',i:'stl',tf:0,p:[10,3]})]],
+['Ціна вище Parabolic SAR','Точки SAR під ціною — тренд угору.',[F_('c',[],'>',{t:'f',i:'sar',tf:0,p:[]})]],
+['AO перетинає нуль вгору','Висхідний імпульс посилюється.',[F_('ao',[],'xu',0)]],
+['Стрибок обсягу','Обсяг свічки більше ніж утричі за середній — сильна подія.',[F_('vsp',[20],'>',3)]],
+['Відскок після падіння з продажами','CVD за добу < −2 %: падіння з сильними продажами, перевірено на реальних даних (v48).',[F_('cvd',[24],'<',-2)]],
+['Низький фандинг','Фандинг нижче 0,005 % — ринок не перегрітий лонгами (лише ф\'ючерси).',[F_('fr',[],'<',0.005)]]];
+function tplSel(){return`<select class="cstpl" aria-label="Шаблон умови"><option value="">+ шаблон умови…</option>${FTPL.map(([n,h],k)=>`<option value="${k}" title="${esc(h)}">${esc(n)}</option>`).join('')}</select>`}
+/* додати шаблон k як нову групу в редактор el; повертає опис для підказки */
+function tplAdd(el,k){const T=FTPL[k];if(!T)return'';const cs=csRead(el),short=+($('#fdr')||{}).value<0,gr=JSON.parse(JSON.stringify(T[2]));
+cs.push(short&&el.id!=='cs-fes'?csMirror([gr])[0]:gr);csDraw(el,cs,el.dataset.sig==='1');return`${T[0]}: ${T[1]}${short&&el.id!=="cs-fes"?" Для Short — дзеркальна умова.":""}`}
 /* ---------- конструктор: редактор гнучких індикаторів (набір умов: групи «АБО», у групі — фільтри «І») ----------
    Один редактор для входу (#cs-fe, #cs-fes), виходу за сигналом (#cs-fx), стопу за сигналом (#cs-fsl) і умов ордерів (#cs-oc<k>).
    Стан живе в DOM: csRead читає набір з контейнера, csDraw малює. Зміна індикатора, типу порівняння чи кнопки — перемалювання. */
@@ -2319,7 +2343,7 @@ return`<div class="csf">${fOpnd(a,'a',sig)}`+(isS?'<div class="mu fsh">Сигн�
 '<button type="button" class="ghost csx" title="Прибрати фільтр">× фільтр</button></div>'}
 function csDraw(el,cs,sig=true){if(!el)return;const G=Array.isArray(cs)?cs.filter(g=>Array.isArray(g)):[];
 el.innerHTML=G.map((gr,j)=>`<div class="csg"><div class="csgh"><b>${j?'АБО · ':''}Група ${j+1}</b><button type="button" class="ghost csgx" title="Прибрати групу">×</button></div>${gr.map(f=>fRow(f,sig)).join('')}<button type="button" class="ghost csa">+ фільтр</button></div>`).join('')+
-`<button type="button" class="ghost csga">${G.length?'+ група «АБО»':'+ додати фільтр'}</button>`;el.dataset.sig=sig?1:0}
+`<div class="cstr"><button type="button" class="ghost csga">${G.length?'+ група «АБО»':'+ додати фільтр'}</button>${typeof tplSel==='function'?tplSel():''}</div><p class="mu cstph"></p>`;el.dataset.sig=sig?1:0}
 function csOp(c,pre){const v=c.querySelector(`[data-f="${pre}i"]`);if(!v)return null;const[t,i]=v.value.split(':'),tf=+c.querySelector(`[data-f="${pre}tf"]`).value||0,p=[];
 for(let j=0;;j++){const x=c.querySelector(`[data-f="${pre}p${j}"]`);if(!x)break;p.push(+x.value)}return t==='s'?{t:'s',i,tf}:{t:'f',i,tf,p}}
 function csRead(el){if(!el)return[];return[...el.querySelectorAll(':scope>.csg')].map(g=>[...g.querySelectorAll(':scope>.csf')].map(c=>{const a=csOp(c,'a');if(a.t==='s')return{a};
@@ -2330,7 +2354,8 @@ const gi=G.indexOf(t.closest('.csg'));if(t.classList.contains('csga'))cs.push([{
 else if(t.classList.contains('csgx'))cs.splice(gi,1);else if(t.classList.contains('csa'))cs[gi].push({a:{t:'f',i:'rsi',tf:0,p:[]},op:'<',b:{t:'n',v:30}});
 else if(t.classList.contains('csx')){const R=[...G[gi].querySelectorAll(':scope>.csf')];cs[gi].splice(R.indexOf(t.closest('.csf')),1);if(!cs[gi].length)cs.splice(gi,1)}else return;
 csDraw(el,cs,el.dataset.sig==='1');onChange()});
-el.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k||!/^(ai|bi|bt)$/.test(k))return;const cs=csRead(el);
+el.addEventListener('change',e=>{if(e.target.classList.contains('cstpl')){const k=e.target.value;if(k==='')return;const h=tplAdd(el,+k);const p=el.querySelector('.cstph');if(p)p.textContent=h;onChange();return}
+const k=e.target.dataset&&e.target.dataset.f;if(!k||!/^(ai|bi|bt)$/.test(k))return;const cs=csRead(el);
 const c=e.target.closest('.csf'),gi=[...el.querySelectorAll(':scope>.csg')].indexOf(c.closest('.csg')),fi=[...c.parentNode.querySelectorAll(':scope>.csf')].indexOf(c),f=cs[gi][fi];
 if(k==='ai'&&f.a.t==='f')f.a.p=[];if(k==='bi'&&f.b&&f.b.t==='f')f.b.p=[];if(k==='bt'&&f.b&&f.b.t==='f'&&!f.b.i)f.b={t:'f',i:'ema',tf:0,p:[]};
 csDraw(el,cs,el.dataset.sig==='1');onChange()})}
@@ -2361,9 +2386,10 @@ return P.filter(x=>x!=='').map(Number)}
 function gnTxt(a){return(a||[]).map(x=>String(+(+x).toFixed(4)).replace('.',',')).join('  ')}
 /* режими сітки: 'k' — крок і множник; 's' — простий: перекриття (глибина сітки від входу), мартингейл, кількість;
    'o' — свій: таблиця ордерів (відступ і обсяг кожного, від попереднього ордера або від ціни входу; обсяги — % суми бота, разом 100). */
-function gpre(){return[['Консервативний',40,5,20],['Помірний',25,5,15],['Агресивний',15,5,10]]}
+/* готові набори: [назва, перекриття %, мартингейл %, ордерів, тейк %, підтяжка %]; для Short — глибше перекриття й менша підтяжка */
+function gpre(){const sh=+($('#fdr')||{}).value<0;return sh?[['Консервативний',50,5,20,.75,.1],['Помірний',40,5,15,.6,.1],['Агресивний',30,5,10,.55,.1]]:[['Консервативний',40,5,20,.75,.5],['Помірний',25,5,15,.6,.4],['Агресивний',15,5,10,.55,.4]]}
 function gridHtml(){return sel('fgm','Режим сітки',[['k','Крок і множник'],['s','Простий: перекриття і мартингейл'],['o','Свій: таблиця ордерів']],'k')+
-'<div class="fw gms"><div class="gpre">'+gpre().map(([n,o,m,c],j)=>`<button type="button" class="ghost gpb" data-j="${j}"><b>${n}</b><span>перекриття ${o} % · мартингейл ${m} % · ${c} орд.</span></button>`).join('')+'</div></div>'+
+'<div class="fw gms"><div class="gpre">'+gpre().map(([n,o,m,c,tp,pu],j)=>`<button type="button" class="ghost gpb" data-j="${j}"><b>${n}</b><span>перекриття ${o} % · мартингейл ${m} % · ${c} орд. · тейк ${tp} % · підтяжка ${pu} %</span></button>`).join('')+'</div></div>'+
 '<label class="gms">Перекриття, % (глибина сітки від ціни входу)<input id="fov" type="number" inputmode="decimal" step="any" value="25"></label>'+
 '<label class="gms">Мартингейл, % (кожен ордер більший за попередній)<input id="fmm" type="number" inputmode="decimal" step="any" value="5"></label>'+
 '<div class="fw gmo"><label>Відступ рахується<select id="fgr"><option value="p">від попереднього ордера</option><option value="e">від ціни входу</option></select></label>'+
@@ -2409,7 +2435,7 @@ $('#fgtb').addEventListener('input',e=>{if(e.target.dataset.g)gtSum()});
 $('#fgtb').addEventListener('change',e=>{if(e.target.dataset.g==='s'){const R=gtRows();gtDraw(R)}});
 $('#fgtb').addEventListener('click',e=>{const x=e.target.closest('.gtx');if(!x)return;e.preventDefault();const R=gtRows(),i=[...$$('#fgtb .gtr')].indexOf(x.closest('.gtr'));R.splice(i,1);gtDraw(R);ocDraw(ocRead());pv()});
 $('#fgadd').addEventListener('click',e=>{e.preventDefault();const R=gtRows();if(R.length>=40)return;const L=R[R.length-1]||[0,10],fe=$('#fgr').value==='e';R.push([fe?+(L[0]+2).toFixed(4):2,L[1]]);gtDraw(R);ocDraw(ocRead());pv()});
-$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fo').value=c;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
+$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c,tp,pu]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fo').value=c;if($('#ft'))$('#ft').value=tp;if($('#fpu'))$('#fpu').value=pu;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
 $('#fo').addEventListener('input',()=>{const n=Math.max(1,Math.round(+$('#fo').value||1));if(+$('#foc').dataset.n!==n)ocDraw(ocRead().slice(0,n))});
 function gridN(){return $('#fgm').value==='o'?Math.max(1,$$('#fgtb .gtr').length):Math.max(1,Math.round(+$('#fo').value||1))}
 ocDraw([]);
@@ -2682,7 +2708,14 @@ const bars=D.length?`<svg class="spb" viewBox="0 0 ${D.length*(BW+2)+2} ${H+14}"
 const by=new Map;for(const r of T)by.set(r.x,(by.get(r.x)||0)+r.t.pnl);const P=[...by].filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),ps=P.reduce((a,b)=>a+b[1],0),COL=['var(--ac)','var(--up)','var(--ac2)','#f5a524','#a78bfa','#f472b6','#60a5fa'];
 let a0=0;const pie=P.length?`<svg class="spc" viewBox="0 0 100 100" role="img" aria-label="Частка прибутку ботів">${P.map(([x,v],i)=>{const a1=a0+v/ps*2*Math.PI,lg=a1-a0>Math.PI?1:0,p=(a)=>`${(50+42*Math.sin(a)).toFixed(2)} ${(50-42*Math.cos(a)).toFixed(2)}`;const d=P.length===1?'M50 8 A42 42 0 1 1 49.99 8 Z':`M50 50 L${p(a0)} A42 42 0 ${lg} 1 ${p(a1)} Z`;a0=a1;return`<path d="${d}" fill="${COL[i%COL.length]}"><title>${esc(ttl(x))}: ${f(v)}</title></path>`}).join('')}</svg><div class="spl">${P.map(([x,v],i)=>`<div class="tr"><span><i style="background:${COL[i%COL.length]}"></i>${esc(x.g.pair)} ${!x.g.d?'N':x.g.d<0?'S':'L'}</span><span class="mono up">${f(v)}</span></div>`).join('')}</div>`:'';
 el.innerHTML=`<div class="spp" role="group" aria-label="Період">${SPER.map(([v,t])=>`<button type="button" class="b sm${v===SPD?' p':''}" data-sp="${v}" aria-pressed="${v===SPD}">${t}</button>`).join('')}</div>
-<div class="k">${K('Закрито угод',n)}${K('Прибуток, USDT',f(pnl),cls(pnl))}${K('Win rate',(n?w/n*100:0).toFixed(0)+'%')}${K('Ботів з угодами',by.size)}</div><h3>PnL по днях</h3>${bars}${P.length?`<h3>Прибуток за ботами</h3><div class="spg">${pie}</div>`:''}`}
+<div class="k">${K('Закрито угод',n)}${K('Прибуток, USDT',f(pnl),cls(pnl))}${K('Win rate',(n?w/n*100:0).toFixed(0)+'%')}${K('Ботів з угодами',by.size)}</div><h3>PnL по днях</h3>${bars}${P.length?`<h3>Прибуток за ботами</h3><div class="spg">${pie}</div>`:''}${staMore(T)}`}
+/* розширена статистика періоду: profit factor, тривалість угод, funding, найкращий / найгірший результат, серія збитків, пари */
+function staMore(T){if(!T.length)return'';let gp=0,gl=0,fd=0,dur=0,dn=0,run=0,worst=0,best=-Infinity,low=Infinity;const pr={};
+for(const{x,t}of[...T].sort((a,b)=>a.t.ts-b.t.ts)){const v=t.pnl;if(v>0){gp+=v;run=0}else{gl-=v;run++;worst=Math.max(worst,run)}best=Math.max(best,v);low=Math.min(low,v);fd+=t.fd||0;
+const t0=t.f&&t.f[0]&&t.f[0].t;if(t0&&t.ts>=t0){dur+=t.ts-t0;dn++}const k=x.g.pair;(pr[k]=pr[k]||{n:0,p:0,w:0}).n++;pr[k].p+=v;if(v>0)pr[k].w++}
+const PR=Object.entries(pr).sort((a,b)=>b[1].p-a[1].p),hr=dn?dur/dn/36e5:0,dt=hr>=48?n2(hr/24,1)+' дн':hr>=1?n2(hr,1)+' год':n2(hr*60,0)+' хв';
+return`<h3>Детальніше</h3><div class="k">${K('Profit factor',gl?n2(gp/gl,2):gp?'∞':'—')}${K('Середня угода триває',dn?dt:'—')}${K('Найкраща / найгірша угода',`${f(best)} / ${f(low)}`)}${K('Збиткових поспіль, макс.',worst)}${fd?K('Funding (у результаті)',f(-fd),cls(-fd)):''}</div>
+${PR.length>1?`<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>Win rate</th><th>Прибуток, USDT</th></tr></thead><tbody>${PR.map(([k,r])=>`<tr><td>${esc(k)}</td><td>${r.n}</td><td>${n2(r.w/r.n*100,0)} %</td><td class="${cls(r.p)}">${f(r.p)}</td></tr>`).join('')}</tbody></table></div>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;SPD=b.dataset.sp;staPeriod()});
 {const bl=$('#blfs');if(bl){bl.innerHTML=blfHtml();bl.addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;BLF[k]=e.target.value;lst()})}}
 /* ---------- ринок ---------- */

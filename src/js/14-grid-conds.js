@@ -7,9 +7,10 @@ return P.filter(x=>x!=='').map(Number)}
 function gnTxt(a){return(a||[]).map(x=>String(+(+x).toFixed(4)).replace('.',',')).join('  ')}
 /* режими сітки: 'k' — крок і множник; 's' — простий: перекриття (глибина сітки від входу), мартингейл, кількість;
    'o' — свій: таблиця ордерів (відступ і обсяг кожного, від попереднього ордера або від ціни входу; обсяги — % суми бота, разом 100). */
-function gpre(){return[['Консервативний',40,5,20],['Помірний',25,5,15],['Агресивний',15,5,10]]}
+/* готові набори: [назва, перекриття %, мартингейл %, ордерів, тейк %, підтяжка %]; для Short — глибше перекриття й менша підтяжка */
+function gpre(){const sh=+($('#fdr')||{}).value<0;return sh?[['Консервативний',50,5,20,.75,.1],['Помірний',40,5,15,.6,.1],['Агресивний',30,5,10,.55,.1]]:[['Консервативний',40,5,20,.75,.5],['Помірний',25,5,15,.6,.4],['Агресивний',15,5,10,.55,.4]]}
 function gridHtml(){return sel('fgm','Режим сітки',[['k','Крок і множник'],['s','Простий: перекриття і мартингейл'],['o','Свій: таблиця ордерів']],'k')+
-'<div class="fw gms"><div class="gpre">'+gpre().map(([n,o,m,c],j)=>`<button type="button" class="ghost gpb" data-j="${j}"><b>${n}</b><span>перекриття ${o} % · мартингейл ${m} % · ${c} орд.</span></button>`).join('')+'</div></div>'+
+'<div class="fw gms"><div class="gpre">'+gpre().map(([n,o,m,c,tp,pu],j)=>`<button type="button" class="ghost gpb" data-j="${j}"><b>${n}</b><span>перекриття ${o} % · мартингейл ${m} % · ${c} орд. · тейк ${tp} % · підтяжка ${pu} %</span></button>`).join('')+'</div></div>'+
 '<label class="gms">Перекриття, % (глибина сітки від ціни входу)<input id="fov" type="number" inputmode="decimal" step="any" value="25"></label>'+
 '<label class="gms">Мартингейл, % (кожен ордер більший за попередній)<input id="fmm" type="number" inputmode="decimal" step="any" value="5"></label>'+
 '<div class="fw gmo"><label>Відступ рахується<select id="fgr"><option value="p">від попереднього ордера</option><option value="e">від ціни входу</option></select></label>'+
@@ -55,7 +56,7 @@ $('#fgtb').addEventListener('input',e=>{if(e.target.dataset.g)gtSum()});
 $('#fgtb').addEventListener('change',e=>{if(e.target.dataset.g==='s'){const R=gtRows();gtDraw(R)}});
 $('#fgtb').addEventListener('click',e=>{const x=e.target.closest('.gtx');if(!x)return;e.preventDefault();const R=gtRows(),i=[...$$('#fgtb .gtr')].indexOf(x.closest('.gtr'));R.splice(i,1);gtDraw(R);ocDraw(ocRead());pv()});
 $('#fgadd').addEventListener('click',e=>{e.preventDefault();const R=gtRows();if(R.length>=40)return;const L=R[R.length-1]||[0,10],fe=$('#fgr').value==='e';R.push([fe?+(L[0]+2).toFixed(4):2,L[1]]);gtDraw(R);ocDraw(ocRead());pv()});
-$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fo').value=c;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
+$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c,tp,pu]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fo').value=c;if($('#ft'))$('#ft').value=tp;if($('#fpu'))$('#fpu').value=pu;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
 $('#fo').addEventListener('input',()=>{const n=Math.max(1,Math.round(+$('#fo').value||1));if(+$('#foc').dataset.n!==n)ocDraw(ocRead().slice(0,n))});
 function gridN(){return $('#fgm').value==='o'?Math.max(1,$$('#fgtb .gtr').length):Math.max(1,Math.round(+$('#fo').value||1))}
 ocDraw([]);
