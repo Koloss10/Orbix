@@ -47,7 +47,7 @@ TN.q=TN.q.then(()=>tnCall(job)).then(r=>log(kind==='close'?(r.closed?'позиц
    Порожнє поле — ліміт вимкнено. Ліміти за замовчуванням: угода 3000, разом 8000, збиток за добу 150 USDT. */
 let RK={l:null,msg:'',busy:0};
 const rkNum=v=>{const x=+v;return isFinite(x)&&x>0?x:0};
-function rkSet(d){RK.l={pos:rkNum(d.risk_max_pos),total:rkNum(d.risk_max_total),day:rkNum(d.risk_day_loss)}}
+function rkSet(d){RK.l={pos:rkNum(d.risk_max_pos),total:rkNum(d.risk_max_total),day:rkNum(d.risk_day_loss),deals:rkNum(d.risk_max_deals),lg:rkNum(d.risk_max_long),sh:rkNum(d.risk_max_short)}}
 /* повна драбина бота: вхід і всі докупівлі, з плечем — як на сервері */
 const rkLad=g=>(+g.base||0)*(+g.lev||1)*ladder(g);
 const rkTn=x=>!!(x.srv&&x.tn&&x.g.fut);
@@ -64,14 +64,18 @@ if(!RK.l){el.innerHTML=h+'<p class="mu">Завантажую…</p>';return}
 const l=RK.l,z=rkNow(),v=x=>x?String(x):'';
 h+=`<div class="fg" style="margin-bottom:8px"><label>Угода, USDT (вхід + усі докупівлі, з плечем)<input id="rk-p" type="number" inputmode="decimal" min="0" step="any" value="${v(l.pos)}" placeholder="без ліміту"></label>
 <label>Усі угоди разом, USDT<input id="rk-t" type="number" inputmode="decimal" min="0" step="any" value="${v(l.total)}" placeholder="без ліміту"></label>
-<label>Збиток за добу (UTC), USDT<input id="rk-d" type="number" inputmode="decimal" min="0" step="any" value="${v(l.day)}" placeholder="без ліміту"></label></div>
+<label>Збиток за добу (UTC), USDT<input id="rk-d" type="number" inputmode="decimal" min="0" step="any" value="${v(l.day)}" placeholder="без ліміту"></label>
+<label>Угод одночасно, усього<input id="rk-n" type="number" inputmode="numeric" min="0" step="1" value="${v(l.deals)}" placeholder="без ліміту"></label>
+<label>Угод Long одночасно<input id="rk-l" type="number" inputmode="numeric" min="0" step="1" value="${v(l.lg)}" placeholder="без ліміту"></label>
+<label>Угод Short одночасно<input id="rk-s" type="number" inputmode="numeric" min="0" step="1" value="${v(l.sh)}" placeholder="без ліміту"></label></div>
 <div class="row"><button class="b sm p" data-rk="save">Зберегти ліміти</button></div>`;
 if(z.n){h+=KV('Зараз зайнято угодами',`${n2(z.busy,0)}${l.total?' з '+n2(l.total,0):''} USDT`)+KV('Результат за добу (UTC)',`<span class="${cls(z.day)}">${f(z.day)}</span>${l.day?' · ліміт −'+n2(l.day,0):''} USDT`);
 const big=bots.filter(x=>rkTn(x)&&l.pos&&rkLad(x.g)>l.pos+1e-9);if(big.length)h+=`<p class="dn" style="margin-top:8px">Не відкриватимуть нових угод через ліміт угоди: ${big.map(x=>esc(x.g.pair)+' ('+n2(rkLad(x.g),0)+' USDT)').join(', ')}.</p>`}
 el.innerHTML=h+`<p class="mu" id="rkm" style="margin-top:10px">${esc(RK.msg)}</p>`}
 $('#rkc').onclick=async e=>{const b=e.target.closest('[data-rk]');if(!b||RK.busy||!CLOUD.u||!SB)return;
 const rd=id=>{const s=$(id).value.trim();if(s==='')return null;const x=+s;if(!isFinite(x)||x<0)throw new Error('ліміт має бути додатним числом або порожнім');return x>0?x:null};
-RK.busy=1;b.disabled=true;try{const row={risk_max_pos:rd('#rk-p'),risk_max_total:rd('#rk-t'),risk_day_loss:rd('#rk-d')};
-const r=await SB.from('profiles').update(row).eq('id',CLOUD.u.id).select('risk_max_pos,risk_max_total,risk_day_loss').single();if(r.error)throw r.error;
+RK.busy=1;b.disabled=true;try{const ri=id=>{const x=rd(id);if(x==null)return null;if(!Number.isInteger(x)||x>1000)throw new Error('кількість угод — ціле число від 1 до 1000 або порожнє');return x};
+const row={risk_max_pos:rd('#rk-p'),risk_max_total:rd('#rk-t'),risk_day_loss:rd('#rk-d'),risk_max_deals:ri('#rk-n'),risk_max_long:ri('#rk-l'),risk_max_short:ri('#rk-s')};
+const r=await SB.from('profiles').update(row).eq('id',CLOUD.u.id).select('risk_max_pos,risk_max_total,risk_day_loss,risk_max_deals,risk_max_long,risk_max_short').single();if(r.error)throw r.error;
 rkSet(r.data);RK.msg='Ліміти збережено. Сервер застосує їх під час наступного запуску (до 5 хвилин).'+(!row.risk_max_pos||!row.risk_max_total||!row.risk_day_loss?' Частину лімітів вимкнено — це менш безпечно.':'')}
 catch(er){RK.msg='Помилка: '+(er.message||er)}finally{RK.busy=0;rkR()}};

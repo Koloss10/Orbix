@@ -94,7 +94,8 @@ export function protect(g, avg, F, mp = null, stopAt = 0) {
    стопу, неминуче проходить їх раніше. Тому на біржі одразу ставиться кінцевий стоп — після останньої досяжної
    докупівлі (rest — лімітні ордери бота, що стоять зараз). Інакше стоп біржі, який сервер оновлює раз на 5 хв,
    при різкому русі закрив би позицію раніше, ніж модель, і останні докупівлі не встигли б. */
-export function slStop(g, { q, avg }, rest = []) {
+export function slStop(g, { q, avg, sb = 0 }, rest = []) {
+  if (+g.slb && sb > 0) return sb; // стоп від останнього ордера сітки: рівень зафіксовано моделлю на вході (pos.sb)
   if (!(g.sl > 0) || !(q > 0) || !(avg > 0)) return 0;
   const d = g.d, L = +g.fut ? g.lev || 1 : 1;
   let cost = q * avg;
@@ -212,7 +213,7 @@ export async function guard(ex, { g, symbol, botId, fl = {}, mp = null }, p, F) 
   let stopAt = 0;
   if (g.sl > 0 && !(mp && mp.t1 && mp.be > 0) && typeof ex.openOrders === "function") {
     const rest = (await mineOf(ex, symbol, botId)).filter((o) => !o.reduceOnly && (d > 0 ? /^buy$/i : /^sell$/i).test(String(o.side))).map((o) => ({ price: +o.price, qty: +o.qty }));
-    stopAt = slStop(g, { q: Math.abs(+p.amt), avg: +p.entry }, rest);
+    stopAt = slStop(g, { q: Math.abs(+p.amt), avg: +p.entry, sb: mp && mp.sb }, rest);
   }
   const want = protect(g, p.entry, F, mp, stopAt), m = +p.mark || 0, lvl = want.tp || want.ap;
   const closeNow = async (why) => {
@@ -309,7 +310,8 @@ export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
     delete fl.nots; delete fl.rg; delete fl.lt;
     if (liveN(g) < Infinity) fl.lt = lt; // наступні рівні докладе topUp, щойно модель зарахує докупівлю
     fl.lb = base; fl.e0 = e0; fl.ex = p.entry; // e0 — база драбини (для відновлення після паузи), ex — ціна входу на біржі
-    const gd = await guard(ex, { g, symbol, botId, fl }, p, F);
+    const sb0 = +g.slb ? lv(gl, e0, null).sl : 0; // стоп від останнього ордера сітки — одразу на вході (як pos.sb моделі)
+    const gd = await guard(ex, { g, symbol, botId, fl, mp: sb0 > 0 ? { sb: sb0 } : null }, p, F);
     return msg + (mktDca(g) ? " · докупівлі — ринковими ордерами (умови ордерів / підтяжка сітки)" : ` · на біржі: ${n} лімітн. докупівель${liveN(g) < Infinity && top < (g.orders || 1) - 1 ? ` (з ${(g.orders || 1) - 1}; решта — по одній після виконання)` : ""}`) + `${gd ? " · " + gd.msg.replace("Bybit Demo: ", "") : ""}`;
   }
   if (a.kind === "dca") {
@@ -601,6 +603,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
   if (gridOn(g)) return handleGrid({ bot, g, r, symbol, mirror, native, ex, save, log, notify }); // грід-бот: свої дії й синхронізація (grid.js)
   const pend = [...(Array.isArray(bot.state?.pend) ? bot.state.pend : []), ...(mirror ? actionsFor(r.events, bot.id, native, g) : [])];
   const fl = { ...(bot.state?.fl || {}) }, fl0 = JSON.stringify(fl);
+  if (fl.go && r.goUsed) delete fl.go; // «Почати угоду зараз» спрацювала — модель відкрила угоду
   // нейтральний бот (g.d = 0): біржа працює в напрямі поточної угоди моделі; fl.dd пам'ятає його, поки біржа ще закриває угоду
   if (!g.d) { const pd = r.state?.b?.pos?.d || bot.state?.b?.pos?.d; if (pd) fl.dd = pd; g = { ...g, d: pd || fl.dd || 1 }; }
   if (fl.parked && native) fl.rs = 1; // бот знято з паузи — відновити драбину на біржі (повторюється, доки не вдасться)

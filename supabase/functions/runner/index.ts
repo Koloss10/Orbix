@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
   const lims = new Map<string, any>(), tnBots = new Map<string, { uid: string; g: any; state: any }>();
   {
     const uids = [...new Set((rows ?? []).map((b: any) => b.user_id))];
-    const { data: pr, error: pe } = uids.length ? await admin.from("profiles").select("id,risk_max_pos,risk_max_total,risk_day_loss").in("id", uids) : { data: [], error: null };
+    const { data: pr, error: pe } = uids.length ? await admin.from("profiles").select("id,risk_max_pos,risk_max_total,risk_day_loss,risk_max_deals,risk_max_long,risk_max_short").in("id", uids) : { data: [], error: null };
     if (pe) console.warn("runner: profiles", pe.message); // ліміти за замовчуванням (limitsOf(undefined))
     for (const p of pr ?? []) lims.set(p.id, p);
     for (const b of rows ?? []) {
