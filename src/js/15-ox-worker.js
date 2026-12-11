@@ -11,6 +11,7 @@ r={list:Array.from(t||[]),scr:t&&t.scr||null,nev:t&&t.nev||0}}
 else if(op==='top'){const c=a.c,t=auto(c,a.salt),w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w.wfe},items=[];
 if(wf&&(wf.v==='стабільна'||wf.v==='сумнівна'))for(const o of t){const E=evalC(o,c);if(E.st.n>=5&&E.st.pnl>0&&!E.sf.liq)items.push({g:E.g,need:E.need,M:E.M,res:E.reserve,troi:E.st.roi,tdd:E.st.ddp,tn:E.st.n,fund:E.fund,liq:E.sf.liq,p:oxPs(E.g,E.need,a.tper)})}
 r={wf,items}}
+else if(op==='lab')r=labBt(a.g,a.per,a.dep,a.N||60,a.seed||1);
 else throw new Error('невідома дія '+op);self.postMessage({id,r})}catch(err){self.postMessage({id,err:String(err&&err.message||err)})}};`;
 function oxWorker(){if(OXW||OXBAD)return OXW;try{const src=$('#oxeng').textContent+OXGLUE,u=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));OXW=new Worker(u);
 OXW.onmessage=e=>{const m=e.data,q=OXQ.get(m.id);if(!q)return;if(m.prog){q.prog&&q.prog(m.prog);return}OXQ.delete(m.id);m.err?q.no(new Error(m.err)):q.ok(m.r)};
