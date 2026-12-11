@@ -9,7 +9,7 @@ import { botConfig, INTERVAL, processBot } from "./core.js";
 import { binance, bybit } from "./exchanges.ts";
 import { handleBot, owners, park } from "./mirror.js";
 import { addCap, limitsOf, riskBlock } from "./risk.js";
-import { needOf, tfMs } from "./engine.js";
+import { gridOn, needOf, tfMs } from "./engine.js";
 import { applyCommands, CMD_TTL } from "./commands.js";
 import { cardCaption, cardPrefs, cardSpec, entryReasons, themeFor, wantCard, wantMsg } from "./signal.js";
 
@@ -188,8 +188,25 @@ Deno.serve(async (req) => {
         const a = applyCommands({ cmds, state: bot.state, g, botId: bot.id, mirror: mirror && !!ex, native: !!ex?.native, price: live ? live.c : 0, now: Date.now(), addCap: cap });
         bot.state = a.state; cmdRes = a.results; cmdNotes = a.notes;
       }
+      // «Підхопити позицію з біржі» (v57): модель приймає позицію біржі як вхід; дія open з adopt ставить драбину й захист без ордера входу
+      let adoptEv: any = null;
+      if (bot.state?.fl?.adopt) {
+        const fl = (bot.state.fl = { ...bot.state.fl }); delete fl.adopt;
+        try {
+          const p = ex && ex.native ? (await ex.positions(symbol))[0] : null, dir = p ? (+p.amt > 0 ? 1 : -1) : 0, live = m.candles[m.candles.length - 1];
+          if (!p) await log(bot, "warn", `Підхопити позицію: на Bybit Demo немає позиції ${g.pair}`);
+          else if (g.d && g.d !== dir) await log(bot, "warn", `Підхопити позицію: на біржі ${dir > 0 ? "Long" : "Short"}, а бот ${g.d > 0 ? "Long" : "Short"} — не підхоплено`);
+          else if (bot.state?.b?.pos || gridOn(g)) await log(bot, "warn", "Підхопити позицію: у бота вже є угода або це грід-бот — не підхоплено");
+          else {
+            const q = Math.abs(+p.amt), px = +p.entry, t = live ? live.t : Date.now();
+            bot.state.b = { ...(bot.state.b || {}), pos: { q, bf: 1, cost: q * px, n: 1, last: px, first: px, peak: px, real: 0, fd: 0, t1: 0, f: [{ t, p: px, k: "e" }], ...(+g.bz > 0 ? { lots: [q] } : {}), ...(g.d ? {} : { d: dir }) } };
+            adoptEv = { kind: "open", notional: q * px, price: px, t: t + tfMs(g.tf || 1), adopt: 1, ...(g.d ? {} : { d: dir }) };
+          }
+        } catch (e) { await log(bot, "warn", `Підхопити позицію: ${(e as Error).message}`); }
+      }
       const blk = mirror ? riskBlock({ limits: limitsOf(lims.get(bot.user_id)), self: { g, state: bot.state }, peers, now: Date.now() }) : null;
       const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa }); // fl.sa — «Пауза до кінця угоди»
+      if (adoptEv) r.events.unshift(adoptEv);
       evCount += r.events.length;
       if (tnBots.has(bot.id)) tnBots.get(bot.id)!.state = { ...(bot.state || {}), ...r.state }; // нова угода цього запуску займає ліміт для наступних ботів
       if (want && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);

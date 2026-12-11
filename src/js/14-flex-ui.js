@@ -17,7 +17,7 @@ return`<div class="csf">${fOpnd(a,'a',sig)}`+(isS?'<div class="mu fsh">Сигн�
 '<button type="button" class="ghost csx" title="Прибрати фільтр">× фільтр</button></div>'}
 function csDraw(el,cs,sig=true){if(!el)return;const G=Array.isArray(cs)?cs.filter(g=>Array.isArray(g)):[];
 el.innerHTML=G.map((gr,j)=>`<div class="csg"><div class="csgh"><b>${j?'АБО · ':''}Група ${j+1}</b><button type="button" class="ghost csgx" title="Прибрати групу">×</button></div>${gr.map(f=>fRow(f,sig)).join('')}<button type="button" class="ghost csa">+ фільтр</button></div>`).join('')+
-`<button type="button" class="ghost csga">${G.length?'+ група «АБО»':'+ додати фільтр'}</button>`;el.dataset.sig=sig?1:0}
+`<div class="cstr"><button type="button" class="ghost csga">${G.length?'+ група «АБО»':'+ додати фільтр'}</button>${typeof tplSel==='function'?tplSel():''}</div><p class="mu cstph"></p>`;el.dataset.sig=sig?1:0}
 function csOp(c,pre){const v=c.querySelector(`[data-f="${pre}i"]`);if(!v)return null;const[t,i]=v.value.split(':'),tf=+c.querySelector(`[data-f="${pre}tf"]`).value||0,p=[];
 for(let j=0;;j++){const x=c.querySelector(`[data-f="${pre}p${j}"]`);if(!x)break;p.push(+x.value)}return t==='s'?{t:'s',i,tf}:{t:'f',i,tf,p}}
 function csRead(el){if(!el)return[];return[...el.querySelectorAll(':scope>.csg')].map(g=>[...g.querySelectorAll(':scope>.csf')].map(c=>{const a=csOp(c,'a');if(a.t==='s')return{a};
@@ -28,7 +28,8 @@ const gi=G.indexOf(t.closest('.csg'));if(t.classList.contains('csga'))cs.push([{
 else if(t.classList.contains('csgx'))cs.splice(gi,1);else if(t.classList.contains('csa'))cs[gi].push({a:{t:'f',i:'rsi',tf:0,p:[]},op:'<',b:{t:'n',v:30}});
 else if(t.classList.contains('csx')){const R=[...G[gi].querySelectorAll(':scope>.csf')];cs[gi].splice(R.indexOf(t.closest('.csf')),1);if(!cs[gi].length)cs.splice(gi,1)}else return;
 csDraw(el,cs,el.dataset.sig==='1');onChange()});
-el.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k||!/^(ai|bi|bt)$/.test(k))return;const cs=csRead(el);
+el.addEventListener('change',e=>{if(e.target.classList.contains('cstpl')){const k=e.target.value;if(k==='')return;const h=tplAdd(el,+k);const p=el.querySelector('.cstph');if(p)p.textContent=h;onChange();return}
+const k=e.target.dataset&&e.target.dataset.f;if(!k||!/^(ai|bi|bt)$/.test(k))return;const cs=csRead(el);
 const c=e.target.closest('.csf'),gi=[...el.querySelectorAll(':scope>.csg')].indexOf(c.closest('.csg')),fi=[...c.parentNode.querySelectorAll(':scope>.csf')].indexOf(c),f=cs[gi][fi];
 if(k==='ai'&&f.a.t==='f')f.a.p=[];if(k==='bi'&&f.b&&f.b.t==='f')f.b.p=[];if(k==='bt'&&f.b&&f.b.t==='f'&&!f.b.i)f.b={t:'f',i:'ema',tf:0,p:[]};
 csDraw(el,cs,el.dataset.sig==='1');onChange()})}

@@ -52,7 +52,7 @@ export function actionsFor(events, botId, native, g = null) {
   const out = [], mk = !!(g && mktDca(g)); // бот з умовами докупівлі: докупівлі на біржі — ринковими ордерами й у рідному режимі
   for (const ev of events) {
     // вхід з відступом: ідентифікатор входу — від часу створення лімітного ордера (ev.lt), щоб модель і біржа говорили про той самий ордер
-    if (ev.kind === "open") out.push({ id: linkId(botId, ev.lt || ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.lt ? { lim: 1 } : {}), ...(ev.bf && ev.bf !== 1 ? { bf: ev.bf } : {}), tries: 0 });
+    if (ev.kind === "open") out.push({ id: linkId(botId, ev.lt || ev.t, "o"), kind: "open", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.lt ? { lim: 1 } : {}), ...(ev.adopt ? { adopt: 1 } : {}), ...(ev.bf && ev.bf !== 1 ? { bf: ev.bf } : {}), tries: 0 });
     else if (ev.kind === "po" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "po", t: ev.t, notional: ev.notional, price: ev.price, ...(ev.d ? { d: ev.d } : {}), tries: 0 });
     else if (ev.kind === "pox" && native) out.push({ id: linkId(botId, ev.lt, "o"), kind: "pox", t: ev.t, tries: 0 });
     else if (ev.kind === "dca") { if (!native || mk) out.push({ id: linkId(botId, ev.t, "a" + ev.n), kind: "dca", t: ev.t, notional: ev.notional, tries: 0 }); }
@@ -286,12 +286,17 @@ export async function execute(ex, a, { g, symbol, native, botId, fl = {} }) {
       if (!(+f.qty > 0) && !(o && o.qty > 0)) return `${name}: вхід не виконано`;
     }
     delete fl.po;
+    if (!o && a.adopt) { // «Підхопити позицію з біржі»: ордера входу немає — береться наявна позиція; немає її — нічого не відкривати
+      const ep = (await ex.positions(symbol))[0];
+      if (!ep) return `${name}: позиції ${symbol} на біржі вже немає — нічого не підхоплено`;
+      o = { qty: Math.abs(+ep.amt), price: +ep.entry, adopted: true };
+    }
     if (!o) {
       if ((await ex.positions(symbol))[0]) return `${name}: на біржі вже є позиція ${symbol} — вхід не дубльовано`;
       await ex.leverage(symbol, lev(g));
       o = await once(ex, symbol, a.id, () => marketNotional(ex, symbol, side, a.notional, a.id));
     }
-    let msg = `${name}: вхід ${o.qty} за ${o.approx ? "≈" : ""}${o.price}`;
+    let msg = o.adopted ? `${name}: підхоплено позицію ${o.qty} за ${o.price}` : `${name}: вхід ${o.qty} за ${o.approx ? "≈" : ""}${o.price}`;
     if (!native) return msg;
     const F = await ex.filt(symbol), p = (await ex.positions(symbol))[0];
     if (!p) return msg + " (позиції вже немає)";

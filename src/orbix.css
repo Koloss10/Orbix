@@ -409,3 +409,4 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .obm{text-align:center;font-weight:700;padding:4px 0;margin:2px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
 @media (max-width:380px){.obg{grid-template-columns:1fr}.obtp{max-height:320px;overflow:auto}}
 .scg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.scg input,.scg select{width:100%}
+.cstr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cstr .cstpl{flex:1;min-width:180px}.cstph{font-size:12px;margin:4px 0 0}.cstph:empty{display:none}
