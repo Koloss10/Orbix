@@ -29,3 +29,13 @@ test('Комісії угоди: pnl + fee = результат без комі�
   const t = run({}), t0 = run({ ftk: 0, fmk: 0 });
   assert.ok(t.fee > 0); assert.ok(Math.abs(t.pnl + t.fee - t0.pnl) < 1e-6, `${t.pnl} + ${t.fee} ≈ ${t0.pnl}`);
 });
+
+test('Портфельний тренд: тренд угору — Long і прибуток; плече не більше cap; лише Long не відкриває Short', () => {
+  const D = 864e5, mk = (f) => [...Array(400)].map((_, i) => ({ t: i * D, c: f(i) }));
+  const S = { 'A/USDT': mk((i) => 100 * Math.exp(0.004 * i + 0.02 * Math.sin(i))), 'B/USDT': mk((i) => 50 * Math.exp(-0.003 * i + 0.03 * Math.cos(i / 2))), 'C/USDT': mk((i) => 10 * Math.exp(0.002 * i + 0.025 * Math.sin(i / 3))) };
+  const r = E.ptRun(S, {});
+  assert.ok(r.ret > 0, `результат ${r.ret}`); assert.ok(r.w['A/USDT'] > 0 && r.w['B/USDT'] < 0, 'A — Long, B — Short');
+  assert.ok(Object.values(r.w).reduce((a, v) => a + Math.abs(v), 0) <= 2 + 1e-9, 'плече ≤ 2');
+  const l = E.ptRun(S, { lo: 1 }); assert.ok(Object.values(l.w).every((v) => v >= 0));
+  assert.ok(r.fee > 0 && r.days === 400 - 61 - 1);
+});

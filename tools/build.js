@@ -31,7 +31,7 @@ function build() {
 
 // Серверні копії: торговий рушій (модулі 01–06) для Edge Function `runner` і спільні файли бірж.
 // Рушій на сервері — той самий код, що й у браузері, тож результати ботів збігаються.
-const ENGINE_EXPORTS = ['labBt', 'labRng', 'labRand', 'labBench', 'labVerdict', 'setMx', 'pairOf', 'volF', 'regime', 'GridBot', 'mkBot', 'gridOn', 'gridLv', 'QMAX', 'Bot', 'entry', 'aggT', 'aggC', 'normG', 'tfMs', 'tfOff', 'DEF', 'rnd', 'lbT', 'lv', 'htfNeed', 'needOf', 'ocOn', 'mktDca', 'tpsOn', 'liqPx', 'ocAt', 'volAt', 'stepAt', 'ladder', 'OCI', 'reinvestFactor',
+const ENGINE_EXPORTS = ['ptRun', 'ptWeights', 'PT_DEF', 'labBt', 'labRng', 'labRand', 'labBench', 'labVerdict', 'setMx', 'pairOf', 'volF', 'regime', 'GridBot', 'mkBot', 'gridOn', 'gridLv', 'QMAX', 'Bot', 'entry', 'aggT', 'aggC', 'normG', 'tfMs', 'tfOff', 'DEF', 'rnd', 'lbT', 'lv', 'htfNeed', 'needOf', 'ocOn', 'mktDca', 'tpsOn', 'liqPx', 'ocAt', 'volAt', 'stepAt', 'ladder', 'OCI', 'reinvestFactor',
   // картки сигналів (runner/signal.js): ті самі індикатори й фільтри, що й у входах рушія
   'SIG', 'SGN', 'ema', 'rsi', 'bbands', 'cci', 'stoch', 'macdH', 'whale', 'liq', 'act', 'casc', 'htf', 'WHL'];
 function generated() {
