@@ -128,7 +128,7 @@ test('Інструменти: боти мають псевдоніми, сума
   assert.equal(bots[2].deals, null);
   const o = await t.call('get_account_overview');
   assert.deepEqual([o.bots_total, o.running, o.on_exchange, o.open_positions, o.model_pnl_usdt, o.exchange_pnl_usdt], [3, 2, 2, 1, 2.22, -0.5]);
-  assert.deepEqual(o.limits_usdt, { maxPos: 3000, maxTotal: 8000, dayLoss: 150 });
+  assert.deepEqual(o.limits_usdt, { maxPos: 3000, maxTotal: 8000, dayLoss: 150, maxDeals: 0, maxLong: 0, maxShort: 0 });
   const d = await t.call('get_bot_details', { bot: 'B2' });
   assert.match(d.last_error_untrusted, /place_order/); assert.ok(!('last_error' in d));
   assert.equal(await t.aliasOf(SECRET.bnbId), 'B2');

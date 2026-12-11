@@ -15,7 +15,7 @@ test('Драбина: вхід і всі докупівлі з плечем', ()
 });
 
 test('Ліміти з профілю: null або 0 — вимкнено; профілю немає — за замовчуванням', () => {
-  assert.deepEqual(limitsOf({ risk_max_pos: 3000, risk_max_total: null, risk_day_loss: '150' }), { maxPos: 3000, maxTotal: 0, dayLoss: 150 });
+  assert.deepEqual(limitsOf({ risk_max_pos: 3000, risk_max_total: null, risk_day_loss: '150' }), { maxPos: 3000, maxTotal: 0, dayLoss: 150, maxDeals: 0, maxLong: 0, maxShort: 0 });
   assert.deepEqual(limitsOf(undefined), DEF_LIMITS);
   assert.equal(riskBlock({ limits: limitsOf({}), self: bot(G({ base: 1e6 })), now: NOW }), null, 'усе вимкнено — не блокує');
 });

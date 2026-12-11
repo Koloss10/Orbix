@@ -20,10 +20,12 @@
 //                з біржею: у чергу йде ринкова дія madd, модель докуповує після виконання — за фактичною ціною й
 //                кількістю на біржі (handleBot). Драбина лімітних докупівель не зсувається (рівні — від ціни входу),
 //                тож переставляти її не треба; захист (TP/SL) біржі оновлює звірка від нової середньої.
+//   go         — «Почати угоду зараз» (v53): fl.go = напрям (1 / −1; для Long/Short — напрям бота); рушій відкриває угоду
+//                на найближчій закритій свічці без сигналу входу (ліміти ризику діють), далі — як звичайна угода.
 import { tfMs } from "./engine.js";
 import { addModel, linkId } from "./mirror.js";
 
-export const CMD_KINDS = ["close", "cancel", "stop_after", "resume", "resync", "add"];
+export const CMD_KINDS = ["close", "cancel", "stop_after", "resume", "resync", "add", "go"];
 /* найбільша сума однієї ручної докупівлі (маржа, USDT) — як обмеження в базі */
 export const ADD_MAX = 1e6;
 /* команда, що чекає довше, вже неактуальна (бот вимкнули, сервер не працював тощо) */
@@ -73,6 +75,13 @@ export function applyCommands({ cmds, state, g, botId, mirror, native, price, no
       if (p0 && mirror && native) fl.rs = 1;
       res(c, "done", p0 && mirror && native ? "Перезапуск угоди: сервер перевірить біржу, поставить відсутні ордери бота й оновить захист"
         : had ? "Помилку скинуто" + (p0 ? ", угоду веде сервер" : "") : "Помилок не було — нічого скидати");
+      continue;
+    }
+    if (c.kind === "go") {
+      if (st.b && (st.b.pos || st.b.po || st.b.gs)) { res(c, "skipped", "угода вже відкрита"); continue; }
+      const d = g.d ? g.d : +c.amount < 0 ? -1 : 1;
+      fl.go = d; delete fl.sa;
+      res(c, "done", `Угоду ${d > 0 ? "Long" : "Short"} буде відкрито на найближчій закритій свічці, без сигналу входу`);
       continue;
     }
     const b = st.b || {}, p = b.pos;

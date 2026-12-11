@@ -59,7 +59,7 @@ export function cardLines(g, pos) {
   const dca = R.L.slice(1).map((x, j) => ({ k: j + 1, p: x.p, done: j + 1 < (pos.n || 1) }));
   // SL — там, де модель реально зупиниться: після останньої досяжної докупівлі (так само стоїть і на біржі, mirror.js slStop)
   const rest = pos.t1 ? [] : dca.filter((x) => !x.done).map((x) => ({ price: x.p, qty: R.L[x.k].s / x.p }));
-  const tp = g.s1 > 0 ? 0 : g.tp > 0 ? avg * (1 + d * g.tp) : 0, sl = pos.t1 && pos.be ? pos.be : g.sl > 0 ? slStop(g, { q: pos.q > 0 ? pos.q : R.L[0].s / R.L[0].p, avg }, rest) : 0;
+  const tp = g.s1 > 0 ? 0 : g.tp > 0 ? avg * (1 + d * g.tp) : 0, sl = pos.t1 && pos.be ? pos.be : g.sl > 0 ? slStop(g, { q: pos.q > 0 ? pos.q : R.L[0].s / R.L[0].p, avg, sb: pos.sb || (+g.slb ? R.sl : 0) }, rest) : 0;
   const L = +g.fut ? g.lev || 1 : 1, liqP = liqPx({ ...g, lev: L, fut: +g.fut }, avg * (pos && pos.q || 1), pos && pos.q || 1, 0, 0, pos && pos.bf || 1, d);
   return { entry: pos.first, avg, dca, tp, sl, liq: liqP };
 }

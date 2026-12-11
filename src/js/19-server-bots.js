@@ -101,16 +101,20 @@ const CMDQ={
   stop_after:p=>`Пауза до кінця угоди ${p}?\n\nПоточну угоду бот доведе до кінця (TP, SL, докупівлі), а нових не відкриватиме, доки ви не натиснете «Відновити нові угоди».`,
   resume:null,
   resync:p=>`Перезапустити угоду ${p}?\n\nСервер перевірить біржу, поставить відсутні лімітні ордери бота, оновить TP/SL і скине помилку. Позиція й угода лишаються як є.`,
-  add:null};
-const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду'};
+  add:null,
+  go:null};
+const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз'};
 function srvCmdBtns(x){if(!x.srv||!x.rid||!x.on||!x.srvSt||!CLOUD.u||gridOn(x.g))return'';const p=x.b&&x.b.pos,B=(k,c='')=>`<button class="b sm ${c}" data-a="cmd" data-k="${k}" data-id="${x.id}">${CMDN[k]}</button>`;
-return(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+return(p?'':B('go','p'))+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+/* «Почати угоду зараз»: Long/Short — підтвердження; нейтральний — вибір напряму (1 / −1) */
+function goAsk(x){if(x.g.d)return confirm(`Почати угоду ${x.g.pair} ${x.g.d>0?'Long':'Short'} зараз, не чекаючи сигналу?\n\nСервер відкриє угоду на найближчій закритій свічці (протягом кількох хвилин) з усіма налаштуваннями бота: сітка, TP, SL. Ліміти ризику діють.`)?0:null;
+const v=prompt(`Почати угоду ${x.g.pair} зараз, не чекаючи сигналу.\n\nНапрям: L — Long, S — Short`,'L');if(v==null)return null;const t=String(v).trim().toUpperCase();if(t!=='L'&&t!=='S'){toast('Введіть L або S.');return null}return t==='S'?-1:1}
 /* «Докупити зараз»: сума маржі (USDT); з плечем позиція зросте на суму × плече */
 function addAsk(x){const L=x.g.lev||1,v=prompt(`Докупити ${x.g.pair} зараз за ринком.\n\nСума маржі, USDT${L>1?` (з плечем ${L}× позиція зросте на суму × ${L})`:''}:`,String(x.g.base||10));if(v==null)return null;
 const n=+String(v).replace(',','.').trim();if(!(n>0&&n<=1e6)){toast('Сума має бути числом від 0 до 1 000 000 USDT.');return null}
 return confirm(`Докупити ${x.g.pair} на ${n} USDT маржі${L>1?` (${+(n*L).toFixed(2)} USDT з плечем)`:''} ринковим ордером?\n\nЛімітні докупівлі бота лишаються на своїх місцях, TP і SL перерахуються від нової середньої ціни.`)?n:null}
-async function srvCmd(x,k){if(!CMDN[k]||!SB||!CLOUD.u||!x.rid)return;if(CMDQ[k]&&!confirm(CMDQ[k](x.g.pair)))return;const n=k==='add'?addAsk(x):null;if(k==='add'&&n==null)return;
-try{const r=await SB.from('bot_commands').insert(k==='add'?{bot_id:x.rid,kind:k,amount:n}:{bot_id:x.rid,kind:k}).select('id').single();
+async function srvCmd(x,k){if(!CMDN[k]||!SB||!CLOUD.u||!x.rid)return;if(CMDQ[k]&&!confirm(CMDQ[k](x.g.pair)))return;const n=k==='add'?addAsk(x):k==='go'?goAsk(x):null;if((k==='add'||k==='go')&&n==null)return;
+try{const r=await SB.from('bot_commands').insert(k==='add'||(k==='go'&&n)?{bot_id:x.rid,kind:k,amount:n}:{bot_id:x.rid,kind:k}).select('id').single();
 if(r.error){if(r.error.code==='23505')return toast('Попередня команда для '+x.g.pair+' ще виконується — зачекайте кілька секунд.');throw new Error(r.error.message)}
 toast(CMDN[k]+': команду надіслано на сервер ('+x.g.pair+'). Виконання — за кілька секунд.');srvCmdWait(x,r.data.id,0)}
 catch(e){toast('Не вдалося надіслати команду: '+e.message)}}

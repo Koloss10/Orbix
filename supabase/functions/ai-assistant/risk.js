@@ -23,7 +23,7 @@ export const DEF_LIMITS = { maxPos: 3000, maxTotal: 8000, dayLoss: 150 };
 /* ліміти з рядка profiles; рядка немає — ліміти за замовчуванням (безпечніше, ніж без лімітів) */
 export function limitsOf(row) {
   if (!row) return { ...DEF_LIMITS };
-  return { maxPos: num(row.risk_max_pos), maxTotal: num(row.risk_max_total), dayLoss: num(row.risk_day_loss) };
+  return { maxPos: num(row.risk_max_pos), maxTotal: num(row.risk_max_total), dayLoss: num(row.risk_day_loss), maxDeals: num(row.risk_max_deals), maxLong: num(row.risk_max_long), maxShort: num(row.risk_max_short) };
 }
 
 /* повна драбина бота: вхід і всі докупівлі, з плечем (так само, як lv у рушії без правил біржі) */
@@ -76,6 +76,13 @@ export function riskBlock({ limits, self, peers = [], now = Date.now() }) {
     const from = dayStart(now);
     const pnl = [self, ...peers].reduce((a, b) => a + realizedSince(b.g, b.state, from), 0);
     if (pnl <= -lim.dayLoss) return { k: "day", t: `збиток за сьогодні (UTC) ${usd(-pnl, 2)} USDT досяг денного ліміту ${usd(lim.dayLoss)} USDT — нові угоди відновляться з нової доби` };
+  }
+  // кількість одночасних угод: усього й окремо за напрямом (нейтральний бот — лише загальний ліміт: напрям угоди ще невідомий)
+  if (lim.maxDeals || lim.maxLong || lim.maxShort) {
+    const open = peers.filter((b) => b.state && b.state.b && (b.state.b.pos || b.state.b.gs)), dir = (b) => +(b.state.b.pos && b.state.b.pos.d) || +b.g.d || 0;
+    if (lim.maxDeals && open.length >= lim.maxDeals) return { k: "deals", t: `відкрито вже ${open.length} угод — це ліміт одночасних угод (${lim.maxDeals})` };
+    const d = +self.g.d || 0, side = d > 0 ? lim.maxLong : d < 0 ? lim.maxShort : 0, n = d ? open.filter((b) => dir(b) === d).length : 0;
+    if (side && n >= side) return { k: "side", t: `відкрито вже ${n} угод ${d > 0 ? "Long" : "Short"} — це ліміт для цього напряму (${side})` };
   }
   const L = nextLadder(self.g, self.state);
   if (lim.maxPos && L > lim.maxPos + 1e-9) return { k: "pos", t: `повна драбина бота ${usd(L)} USDT більша за ліміт угоди ${usd(lim.maxPos)} USDT — зменште суму чи кількість докупівель або підніміть ліміт у профілі` };

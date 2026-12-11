@@ -19,7 +19,7 @@ const wr=win/n,ang=2*Math.PI*wr,big=wr>.5?1:0,ex=50+40*Math.sin(ang),ey=50-40*Ma
 const ring=`<svg class="rpr" viewBox="0 0 100 100" role="img" aria-label="Вінрейт ${n2(wr*100,0)} %"><circle cx="50" cy="50" r="40"></circle>${wr>=1?'<circle class="w" cx="50" cy="50" r="40"></circle>':wr>0?`<path class="w" d="M50 10 A40 40 0 ${big} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}"></path>`:''}<text x="50" y="47">${n2(wr*100,0)} %</text><text x="50" y="62" class="s">вінрейт</text></svg>`;
 return`<details class="card rp" style="margin-top:12px" open><summary><b>Звіт за угодами</b></summary>
 <div class="k" style="margin-top:10px">${K('Прибуток (сума виграшних)',f(gp),cls(gp))}${K('Збиток (сума програшних)',f(gl),cls(gl))}${K('Ефективність за день',f(s.pnl/days))}${K('Резерв на найгіршу серію збитків',f(-worstRun))}${K('Тінь ↑: p0,9 / p0,99 / макс',n2(w.u9,2)+' / '+n2(w.u99,2)+' / '+n2(w.um,2)+' %')}${K('Тінь ↓: p0,9 / p0,99 / макс',n2(w.d9,2)+' / '+n2(w.d99,2)+' / '+n2(w.dm,2)+' %')}</div>
-<div class="rpg"><div><h4>Виконано ордерів в угоді</h4>${hist2}</div><div><h4>Прибуткові / збиткові</h4>${ring}<p class="mu">${win} / ${n-win} з ${n}</p></div></div>
+<div class="rpg"><div><h4>Виконано ордерів в угоді</h4>${hist2}${btDepth(bars,n,rows)}</div><div><h4>Прибуткові / збиткові</h4>${ring}<p class="mu">${win} / ${n-win} з ${n}</p></div></div>
 <h4>Угоди (${n})</h4><div class="rpt" data-s="j" data-o="-1" data-n="50">${btTable(rows,'j',-1,50)}</div>
 <p class="mu" style="margin-top:8px">Тіні — довжина верхніх і нижніх тіней свічок у % (p0,99 — 99 % тіней не довші): підказка, наскільки далеко ставити перший ордер і стоп. Резерв — сума найгіршої серії збиткових угод поспіль. MAE / MFE угоди — найгірший і найкращий проміжний результат за цінами закриття свічок. PnL % — від маржі виконаних ордерів.</p></details>`}
 const BTCOL=[['j','№'],['t0','Відкрито'],['dur','Тривалість'],['n','Ордерів'],['why','Закриття'],['pnl','PnL, USDT'],['pp','PnL, %'],['mae','MAE'],['mfe','MFE']];
@@ -29,3 +29,9 @@ return`<div class="rptw"><table><thead><tr>${BTCOL.map(([k,t])=>`<th data-k="${k
 $('#res').addEventListener('click',e=>{const box=e.target.closest('.rpt');if(!box||!$('#res')._rows)return;const th=e.target.closest('th'),more=e.target.closest('.rpm');if(!th&&!more)return;e.preventDefault();
 let key=box.dataset.s,ord=+box.dataset.o,lim=+box.dataset.n;if(th){const k=th.dataset.k;ord=k===key?-ord:-1;key=k}else lim+=100;
 box.dataset.s=key;box.dataset.o=ord;box.dataset.n=lim;box.innerHTML=btTable($('#res')._rows,key,ord,lim)});
+
+/* глибина угод: у скількох угодах (%) спрацював кожен ордер сітки і кожен тейк — чи не задовга або закоротка сітка */
+function btDepth(bars,n,rows){if(!n)return'';const reach=bars.map((_,k)=>bars.slice(k).reduce((a,v)=>a+v,0)/n*100),tp=Math.max(0,...rows.map(r=>r.tps||0));
+const li=reach.slice(1).map((v,k)=>`<li>Ордер ${k+2} — ${n2(v,v<10?1:0)} %</li>`).join('');
+const tl=tp>1?Array.from({length:tp},(_,k)=>`<li>Тейк ${k+1} — ${n2(rows.filter(r=>(r.tps||0)>k).length/n*100,0)} %</li>`).join(''):'';
+return li||tl?`<details class="rpd"><summary class="mu">У скількох угодах спрацював кожен ордер${tl?' і тейк':''}</summary><ul class="pfl">${li}${tl}</ul><p class="mu pfh">Останні ордери майже ніколи не спрацьовують — сітку можна скоротити й вивільнити депозит; спрацьовують часто — сітка закоротка для цієї пари.</p></details>`:''}
