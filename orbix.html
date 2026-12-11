@@ -472,6 +472,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <p class="mu" id="flh" style="margin-bottom:12px"></p>
 <p id="frw" class="rndw" hidden></p>
 <div class="row"><button class="b p" id="bt">Запустити бектест</button><button class="b" id="ad">Додати paper-бота</button><button class="b p" id="esv" hidden>Зберегти зміни</button><button class="b" id="ecn" hidden>Скасувати редагування</button><button class="b" id="sxb">Стрес-тест</button><button class="b" id="bshare" title="Посилання з налаштуваннями бота">Поділитися</button></div></div>
+<details class="card" id="mpc"><summary><b>Кілька пар</b> <span class="mu">— ті самі налаштування на багатьох парах</span></summary><div id="mpv" style="margin-top:10px"></div></details>
 <div class="card"><h2>Графік і сітка ордерів</h2><div id="gv"></div><p class="mu" id="gs" style="margin-top:8px"></p></div>
 <div class="card"><h2>Результат бектесту</h2><div id="res"><p class="mu">Задайте параметри й запустіть бектест на історії обраної пари.</p></div></div>
 </section>
@@ -2037,7 +2038,7 @@ if(a==='g'){const g=t.closest('.bc').querySelector('.gr');g.hidden=!g.hidden;if(
 if(a==='j'){const j=t.closest('.bc').querySelectorAll('.gr')[1];j.hidden=!j.hidden;j.innerHTML=jrn(x);return}
 if(a==='c'){if(typeof edEnd==='function')edEnd();fill(x.g,x.ex);go('bd');return}
 if(a==='ed'){edStart(x);return}
-if(a==='cmd'){srvCmd(x,t.dataset.k);return}
+if(a==='cmd'){srvCmd(x,t.dataset.k);return}if(a==='tv'){tvOpen(x);return}
 if(a==='vw'){x.vw=vwOk(t.dataset.v);sbots();lst();return}
 if(a==='mon'){go('mon');return}
 if(a==='ai'){aiOpen({type:'bot',id:x.rid},`Проаналізуй бота ${x.g.pair}: стан, позицію, ризики й останні події. Чи все гаразд?`);return}
@@ -2412,6 +2413,30 @@ $$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o
 $('#fo').addEventListener('input',()=>{const n=Math.max(1,Math.round(+$('#fo').value||1));if(+$('#foc').dataset.n!==n)ocDraw(ocRead().slice(0,n))});
 function gridN(){return $('#fgm').value==='o'?Math.max(1,$$('#fgtb .gtr').length):Math.max(1,Math.round(+$('#fo').value||1))}
 ocDraw([]);
+/* ---------- Кілька пар (v54): перевірка тих самих налаштувань на багатьох парах і боти на всіх парах одразу ----------
+   Кожна пара — окремий бот з однаковими налаштуваннями (на сервері діють ліміти «Угод одночасно» з Профілю).
+   Бектест пар — по черзі, з паузою між парами, щоб сторінка не зависала. */
+const MPD='BTC/USDT, ETH/USDT, SOL/USDT, XRP/USDT, DOGE/USDT, ADA/USDT, LINK/USDT, AVAX/USDT';
+const MP={rows:null,busy:0,stop:0};
+const mpList=()=>[...new Set(String($('#mpp').value||'').toUpperCase().split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean).map(x=>x.includes('/')?x:x.replace(/USDT$/,'')+'/USDT'))].slice(0,40);
+const mpNeed=k=>{const h=DT[k],H=depthK(k);return MD.mode==='demo'||(h&&(h.length>=H||h._full))?Promise.resolve():need(k,H)};
+function mpR(){const el=$('#mpv');if(!el)return;const R=MP.rows;
+const head=`<p class="mu pfh">Ті самі налаштування з форми — на кожній парі окремо. Так видно, чи стратегія працює на ринку загалом, чи лише на одній парі (тоді, найімовірніше, це підгонка).</p>
+<label class="blf"><span class="mu">Пари через кому (до 40)</span><input id="mpp" value="${esc(localStorage.getItem('ox_mpp')||MPD)}" autocomplete="off"></label>
+<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="b p" data-mp="bt" ${MP.busy?'disabled':''}>Перевірити на всіх парах</button>${MP.busy?'<button class="b" data-mp="x">Зупинити</button>':''}${R&&R.length?`<button class="b" data-mp="mk">Створити ботів на парах у плюсі (${R.filter(r=>r.ok&&r.s.pnl>0).length})</button><button class="b" data-mp="mka">На всіх (${R.filter(r=>r.ok).length})</button>`:''}</div>`;
+if(!R){el.innerHTML=head;return}
+const ok=R.filter(r=>r.ok),pos=ok.filter(r=>r.s.pnl>0).length,avg=ok.length?ok.reduce((a,r)=>a+r.s.roi,0)/ok.length:0,S=[...R].sort((a,b)=>(b.ok?b.s.roi:-1e9)-(a.ok?a.s.roi:-1e9));
+el.innerHTML=head+(ok.length?`<p>У плюсі <b>${pos} з ${ok.length}</b> пар · середній результат <b class="${cls(avg)}">${avg>0?'+':''}${n2(avg,2)} %</b></p>`:'')+
+`<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>PnL, %</th><th>Просідання</th><th>Вінрейт</th></tr></thead><tbody>${S.map(r=>r.ok?`<tr><td>${esc(r.p)}</td><td>${r.s.n}</td><td class="${cls(r.s.roi)}">${r.s.roi>0?'+':''}${n2(r.s.roi,2)}</td><td>${n2(r.s.ddp,1)} %</td><td>${n2(r.s.wr,0)} %</td></tr>`:`<tr><td>${esc(r.p)}</td><td colspan="4" class="mu">${esc(r.err||'чекає')}</td></tr>`).join('')}</tbody></table></div>`}
+async function mpRun(){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=mpList();if(!L.length){toast('Вкажіть хоча б одну пару.');return}try{localStorage.setItem('ox_mpp',$('#mpp').value)}catch(er){}
+MP.busy=1;MP.stop=0;MP.rows=L.map(p=>({p,ok:0}));mpR();
+for(const r of MP.rows){if(MP.stop)break;if(!PAIRS[r.p]){r.err='пари немає в списку Orbix';mpR();continue}
+const g={...c.g,pair:r.p};try{await mpNeed(dk(g));await new Promise(z=>setTimeout(z,30));const R=bt(g,c.per,c.dep,0);r.s=summ(R,c.dep);r.ok=1}catch(er){r.err='не вдалося: '+(er.message||er)}mpR()}
+MP.busy=0;mpR()}
+function mpMake(all){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=(MP.rows||[]).filter(r=>r.ok&&(all||r.s.pnl>0)).map(r=>r.p);if(!L.length){toast('Немає пар для створення ботів.');return}
+if(!confirm(`Створити ${L.length} paper-ботів з однаковими налаштуваннями?\n\n${L.join(', ')}\n\nКожен бот — окремий; на сервер переводиться кнопкою на картці, як звичайно. Обмежити кількість одночасних угод можна в Профілі → Ліміти ризику.`))return;
+for(const p of L)mk({...c.g,pair:p},c.ex);sbots();lst();toast(`Створено ботів: ${L.length}`);go('bots')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mp]');if(!b)return;const a=b.dataset.mp;if(a==='bt'&&!MP.busy)mpRun();if(a==='x')MP.stop=1;if(a==='mk')mpMake(0);if(a==='mka')mpMake(1)});
 /* ---------- конструктор: тейк «Свій» — кілька тейків і «зупинити бота після стопу» ----------
    g.tps = [[прибуток від середньої (частка), частка початкової позиції], …]; частки разом 100 %, прибуток зростає. */
 function tpHtml(){return sel('ftpm','Режим тейку',[['s','Простий: один тейк (+ Multi-TP)'],['m','Свій: кілька тейків']],'s')+
@@ -2877,7 +2902,7 @@ const VIEWS=['ov','bots','mk','ob','aw','bd','bs','jr','st','mon','sx','set','pf
 function fsOff(){for(const e of document.querySelectorAll('.xfs'))e.classList.remove('xfs');const lk=$('#lk');if(!lk||lk.hidden)document.body.style.overflow=''}
 function go(n){fsOff();if(n!=='ob'&&typeof obStop==='function')obStop(1);if(n!=='bd'&&typeof edEnd==='function')edEnd();if(n==='top'){go('ov');setTimeout(()=>{const e=$('#home-top');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
 if(n==='fb'&&CUR!=='fb')FB.from=CUR;VIEWS.forEach(k=>{const e=$('#v-'+k);if(e)e.hidden=k!==n});CUR=n;$$('.mi').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));$$('#tab button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));mnu(0);scrollTo(0,0);
-if(n==='st')sta();if(n==='ob')obOpen();if(n==='mon')monR(1);if(n==='bd')pv();if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
+if(n==='st')sta();if(n==='ob')obOpen();if(n==='mon')monR(1);if(n==='bd'){pv();mpR()}if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
 $('#mb').onclick=()=>mnu($('#mn').hidden);$('#sh').onclick=()=>mnu(0);$('#brand').onclick=()=>go('ov');
 addEventListener('keydown',e=>{if(e.key==='Escape')mnu(0)});
 $('#mn').onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.v)go(t.dataset.v)};
@@ -3457,7 +3482,14 @@ const CMDQ={
   go:null};
 const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз'};
 function srvCmdBtns(x){if(!x.srv||!x.rid||!x.on||!x.srvSt||!CLOUD.u||gridOn(x.g))return'';const p=x.b&&x.b.pos,B=(k,c='')=>`<button class="b sm ${c}" data-a="cmd" data-k="${k}" data-id="${x.id}">${CMDN[k]}</button>`;
-return(p?'':B('go','p'))+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+return(p?'':B('go','p'))+`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+/* сигнали TradingView (v55): адреса вебхука з токеном бота (токен показується лише один раз; у базі — його SHA-256) */
+const TVURL=t=>`https://krmnaypaitruhqgaxkfw.supabase.co/functions/v1/tv-hook?t=${t}`;
+async function tvOpen(x){if(!SB||!CLOUD.u||!x.rid)return;let info=null;try{const r=await SB.rpc('tv_token_info',{p_bot:x.rid});info=r.data&&r.data[0]||null}catch(e){}
+const d=x.g.d,ex=d>0?'buy — відкрити Long, sell або close — закрити':d<0?'sell — відкрити Short, buy або close — закрити':'buy — Long, sell — Short, close — закрити';
+const m=info?`Сигнали TradingView для ${x.g.pair} увімкнено${info.last_at?` · останній: ${info.last_act} о ${new Date(info.last_at).toLocaleString('uk-UA')}`:''}.\n\nСтворити нову адресу (стара перестане працювати)? «Скасувати» — залишити як є.`:`Увімкнути сигнали TradingView для ${x.g.pair}?\n\nOrbix дасть адресу вебхука для сповіщення TradingView. Текст сповіщення: ${ex}. Бот виконує сигнал як кнопку на картці: ліміти ризику діють, не частіше раз на 10 с. Вебхуки є лише в платних тарифах TradingView.`;
+if(!confirm(m))return;try{const r=await SB.rpc('tv_token_new',{p_bot:x.rid});if(r.error)throw r.error;const u=TVURL(r.data);try{await navigator.clipboard.writeText(u)}catch(e){}
+prompt(`Адреса вебхука (скопійовано; показується лише зараз — збережіть її в сповіщенні TradingView → Сповіщення → Webhook URL).\nТекст сповіщення: ${ex}.`,u)}catch(e){toast('Не вдалося: '+(e.message||e))}}
 /* «Почати угоду зараз»: Long/Short — підтвердження; нейтральний — вибір напряму (1 / −1) */
 function goAsk(x){if(x.g.d)return confirm(`Почати угоду ${x.g.pair} ${x.g.d>0?'Long':'Short'} зараз, не чекаючи сигналу?\n\nСервер відкриє угоду на найближчій закритій свічці (протягом кількох хвилин) з усіма налаштуваннями бота: сітка, TP, SL. Ліміти ризику діють.`)?0:null;
 const v=prompt(`Почати угоду ${x.g.pair} зараз, не чекаючи сигналу.\n\nНапрям: L — Long, S — Short`,'L');if(v==null)return null;const t=String(v).trim().toUpperCase();if(t!=='L'&&t!=='S'){toast('Введіть L або S.');return null}return t==='S'?-1:1}

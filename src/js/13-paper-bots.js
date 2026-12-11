@@ -98,7 +98,7 @@ if(a==='g'){const g=t.closest('.bc').querySelector('.gr');g.hidden=!g.hidden;if(
 if(a==='j'){const j=t.closest('.bc').querySelectorAll('.gr')[1];j.hidden=!j.hidden;j.innerHTML=jrn(x);return}
 if(a==='c'){if(typeof edEnd==='function')edEnd();fill(x.g,x.ex);go('bd');return}
 if(a==='ed'){edStart(x);return}
-if(a==='cmd'){srvCmd(x,t.dataset.k);return}
+if(a==='cmd'){srvCmd(x,t.dataset.k);return}if(a==='tv'){tvOpen(x);return}
 if(a==='vw'){x.vw=vwOk(t.dataset.v);sbots();lst();return}
 if(a==='mon'){go('mon');return}
 if(a==='ai'){aiOpen({type:'bot',id:x.rid},`Проаналізуй бота ${x.g.pair}: стан, позицію, ризики й останні події. Чи все гаразд?`);return}
