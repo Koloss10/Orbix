@@ -31,7 +31,7 @@ npm run verify   # check + test
 - Робота в гілці, злиття в `main` лише через PR після зеленого CI «Validate Orbix» (`.github/workflows/validate.yml`), злиття з `expectedHeadSha`, потім fast-forward робочої гілки до `main`.
 - Викладання на сервер — скіл **`orbix-deploy`** (`.claude/skills/orbix-deploy/`).
   - Проєкт Supabase `krmnaypaitruhqgaxkfw`.
-  - `runner`: `verify_jwt false`. `exchange`: `verify_jwt true`. `tg-card`: `verify_jwt false` (автентифікація в коді: секрет розкладу або JWT користувача).
+  - `runner`: `verify_jwt false`. `exchange`: `verify_jwt true`. `tg-card`: `verify_jwt false` (автентифікація в коді: секрет розкладу або JWT користувача). `tv-hook`: `verify_jwt false` (токен бота в адресі).
   - У `deploy_edge_function` завжди передаються **всі** файли функції. Після розгортання — `verify.py` і перевірка запуску розкладу (200, усі боти оброблено, без `error`).
 - Міграції: новий файл `supabase/migrations/<YYYYMMDDHHMMSS>_<назва>.sql`, застосування через `apply_migration`. Наявні міграції не змінювати.
 - Стабільний реліз: рядок у таблиці релізів `archive/README.md` (коміт злиття, версії `runner`/`exchange`). Теги з хмарної сесії не пушаться (дозволена лише робоча гілка).
@@ -74,6 +74,7 @@ npm run verify   # check + test
 - Ризик портфеля (v50): `pfRisk` (`06-portfolio.js`, чиста функція) — VaR 95 % за добу з кореляціями годинних свічок, β до BTC; картка — `16-portfolio-risk.js` (лише показ). Pilot: 4 вікна, суворіший відбір і кошик пар перевірені на реальних даних і не дали покращення — не додавати без нової перевірки.
 - Стакан і скальп-бот (v51–v52): публічний WS Bybit лише на екрані «Стакан» (`obStop(1)` при виході зупиняє і скальп-бот); логіка — `06-orderbook.js` (`obApply`, `obWalls`, `tpDelta`, `scDecide`). Вхід скальп-бота — лише `exchange` `order` з `tpPct`/`slPct` (TP/SL на біржі, без них позиція закривається; на парі з позицією — 409). Глобальні назви модулів не повторювати (`tests/globals.test.js`).
 - v53: стоп від останнього ордера — `g.slb` → `pos.sb` (фіксований, `slFix`), на біржі — `slStop` з `sb`; команда `go` → `fl.go`, `processBot` (`goUsed`); ліміти кількості угод — `risk_max_deals/long/short` у `riskBlock`.
+- v54–v55: «Кілька пар» — лише інтерфейс (`14-multipair.js`, окремі боти). Сигнали TradingView — функція `tv-hook` (`verify_jwt false`, токен у базі лише як SHA-256), сигнал → ручна команда `go`/`close` через `tv_hook_take`; торгує лише runner.
 - Адмін-статистика: `public.admin_stats()` (лише для `private.admins`, з 2FA-сесією) віддає кількості, налаштування ботів і результати у %, **без пошти, ключів і сум** — так і лишати. ID акаунта — `profiles.public_no` (не змінюється, тригер `profiles_keep_public_no`).
 - Листи Auth (реєстрація, коди): вбудована пошта Supabase шле лише членам команди проєкту; для інших людей потрібен власний SMTP (Supabase → Authentication → Emails → SMTP).
 - `auth`: адреса повернення = `location.origin + location.pathname`. Після зміни адреси сайту (наприклад, перейменування репозиторію) її треба додати в Supabase → Authentication → URL Configuration.
