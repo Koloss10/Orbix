@@ -204,10 +204,10 @@ step(i,r,en,h=i,xs=false,oc=null,ss=false){const g=this.g,p=this.pos,d=p?dOf(g,p
 if(!p){const po=this.po;
 if(po){if(i>po.exp){this.po=null;this.pox=po.t}else{const d0=po.d,hit=d0>0?r.l<=po.px:r.h>=po.px;
 if(hit){this.po=null;const L0=g.lev||1,bf=po.bf||1,q0=this.qty(g.base*L0*bf,po.px);if(!q0)return;const s0=q0*po.px;
-this.pos={q:q0,bf,cost:s0,n:1,last:po.px,first:po.px,peak:po.px,real:-this.fmk*s0,fd:0,t1:0,...((sb=>sb?{sb}:{})(slFix(g.d?g:gOf(g,{d:d0}),po.px,g.d||d0))),f:[{t:r.t,p:po.px,k:'e',lo:po.t}],...(g.bz>0?{lots:[q0]}:{}),...(g.d?{}:{d:d0})}}return}}
+this.pos={q:q0,bf,cost:s0,n:1,last:po.px,first:po.px,peak:po.px,real:-this.fmk*s0,fee:this.fmk*s0,fd:0,t1:0,...((sb=>sb?{sb}:{})(slFix(g.d?g:gOf(g,{d:d0}),po.px,g.d||d0))),f:[{t:r.t,p:po.px,k:'e',lo:po.t}],...(g.bz>0?{lots:[q0]}:{}),...(g.d?{}:{d:d0})}}return}}
 if(en&&i>=this.cd&&!(g.maxd>0&&this.nd>=g.maxd)&&!(g.sls&&this.hs)&&!this.wp){const bf=this.bf();
 if(g.eo>0){const px=this.lp(r.c*(1-d*g.eo),d<0);if(px>0)this.po={px,d,t:r.t,exp:i+Math.max(1,Math.round(g.ew||3)),bf};return}
-const q0=this.qty(g.base*L*bf,r.c);if(!q0)return;const s0=q0*r.c;this.pos={q:q0,bf,cost:s0,n:1,last:r.c,first:r.c,peak:r.c,real:-this.ft*s0,fd:0,t1:0,...((sb=>sb?{sb}:{})(slFix(g.d?g:gOf(g,{d}),r.c,g.d||d))),f:[{t:r.t,p:r.c,k:'e'}],...(g.bz>0?{lots:[q0]}:{}),...(g.d?{}:{d})}}return}
+const q0=this.qty(g.base*L*bf,r.c);if(!q0)return;const s0=q0*r.c;this.pos={q:q0,bf,cost:s0,n:1,last:r.c,first:r.c,peak:r.c,real:-this.ft*s0,fee:this.ft*s0,fd:0,t1:0,...((sb=>sb?{sb}:{})(slFix(g.d?g:gOf(g,{d}),r.c,g.d||d))),f:[{t:r.t,p:r.c,k:'e'}],...(g.bz>0?{lots:[q0]}:{}),...(g.d?{}:{d})}}return}
 this.fund(r);
 let avg,x=0,lq=0,slp,lqp,stop=0,filled=0,tk=0;
 /* активний трейлінг-стоп, якщо свічка відкрилась по прибутковий бік від нього: шлях до докупівлі чи SL, що лежать далі,
@@ -217,21 +217,21 @@ for(;;){avg=p.cost/p.q;slp=p.t1&&p.be?p.be:p.sb>0?p.sb:avg*(1-d*g.sl);lqp=liqPx(
 const lqF=lqp&&(d>0?lqp>slp:lqp<slp),lim=lqF?lqp:slp;
 const nx=!p.t1&&!p.dx&&p.n<g.orders&&!ocOf(g,p.n)?this.lp(p.last*(1-d*stepAt(g,p.n)),d<0):0;
 if(tst&&!filled&&(d>0?tst>lim:tst<lim)&&!(nx&&(d>0?nx>=tst:nx<=tst))&&ad(tst))break; // вихід за трейлінгом нижче
-if(nx&&(d>0?nx>lim:nx<lim)&&ad(nx)){const qn=this.qty(g.base*L*(p.bf||1)*volAt(g,p.n),nx);if(!qn){p.dx=1;continue}const s=qn*nx;p.q+=qn;p.cost+=s;p.real-=this.fmk*s;p.n++;p.last=nx;p.f.push({t:r.t,p:nx,k:'e'});if(p.lots)p.lots.push(qn);filled=1;continue}
+if(nx&&(d>0?nx>lim:nx<lim)&&ad(nx)){const qn=this.qty(g.base*L*(p.bf||1)*volAt(g,p.n),nx);if(!qn){p.dx=1;continue}const s=qn*nx;p.q+=qn;p.cost+=s;p.real-=this.fmk*s;p.fee=(p.fee||0)+this.fmk*s;p.n++;p.last=nx;p.f.push({t:r.t,p:nx,k:'e'});if(p.lots)p.lots.push(qn);filled=1;continue}
 const hitL=lqp&&adm(lqp),hitS=ad(slp);
 if(lqF?hitL:(!hitS&&hitL)){x=lqp;lq=1;stop=1}else if(hitS){x=slp*(1-d*(g.slip||0));stop=1;tk=1}break}
 /* закриття в беззбиток (g.bz — кількість останніх ордерів): коли виконано більше за bz ордерів і ціна повертається до
    беззбитку всієї позиції (з урахуванням комісій), останні bz ордерів закриваються лімітним ордером; решта йде до TP.
    Їхні рівні знову в сітці (p.last — ціна останнього ордера, що лишився): нова просадка — нові докупівлі на тих самих рівнях */
 if(!stop&&!filled&&g.bz>0&&!p.t1&&p.n>g.bz&&p.lots&&p.lots.length===p.n){const qs=p.lots.slice(-g.bz).reduce((a,b)=>a+b,0);
-if(qs<p.q){const px=this.lp((d*p.cost-p.real)/(d*p.q-this.fmk*qs),d>0);if(fv(px)){const v=qs*px,c=avg*qs;p.real+=d*(v-c)-this.fmk*v;p.q-=qs;p.cost-=c;p.n-=g.bz;p.lots=p.lots.slice(0,-g.bz);
+if(qs<p.q){const px=this.lp((d*p.cost-p.real)/(d*p.q-this.fmk*qs),d>0);if(fv(px)){const v=qs*px,c=avg*qs;p.real+=d*(v-c)-this.fmk*v;p.fee=(p.fee||0)+this.fmk*v;p.q-=qs;p.cost-=c;p.n-=g.bz;p.lots=p.lots.slice(0,-g.bz);
 const fe=p.f.filter(e=>e.k==='e');p.last=fe[p.n-1]?fe[p.n-1].p:p.last;p.f.push({t:r.t,p:px,k:'b'});p.nbz=(p.nbz||0)+1;return}}}
 if(!stop&&!filled&&tpsOn(g)){const T=g.tps,b0=p.a1||avg;let k=p.tk||0;
 for(;k<T.length;k++){const t=this.lp(b0*(1+d*T[k][0]),d>0);if(!fv(t))break;if(!p.t1){p.t1=1;p.a1=avg;p.q0=p.q;p.be=g.be==1?avg:g.be==2?t:0}
 const qc=this.F?rnd(p.q0*T[k][1],this.F.step,'floor'):p.q0*T[k][1];if(k===T.length-1||qc>=p.q-1e-12){x=t;break}
-if(qc>0){const sh=qc/p.q,v=qc*t,c=p.cost*sh;p.real+=d*(v-c)-this.fmk*v;p.q-=qc;p.cost-=c;p.f.push({t:r.t,p:t,k:'x'})}}p.tk=k}
+if(qc>0){const sh=qc/p.q,v=qc*t,c=p.cost*sh;p.real+=d*(v-c)-this.fmk*v;p.fee=(p.fee||0)+this.fmk*v;p.q-=qc;p.cost-=c;p.f.push({t:r.t,p:t,k:'x'})}}p.tk=k}
 else if(!stop&&!filled){const t=this.lp(p.t1?p.a1*(1+d*g.tp2):avg*(1+d*g.tp),d>0);
-if(g.s1>0&&!p.t1){if(fv(t)){const sh=this.F?rnd(p.q*g.s1,this.F.step,'floor')/p.q:g.s1;if(sh<=0||sh>=1){x=t}else{const v=p.q*sh*t,c=p.cost*sh;p.real+=d*(v-c)-this.fmk*v;p.q*=1-sh;p.cost*=1-sh;p.t1=1;p.f.push({t:r.t,p:t,k:'x'});p.a1=avg;p.be=g.be==1?avg:g.be==2?t:0}}}
+if(g.s1>0&&!p.t1){if(fv(t)){const sh=this.F?rnd(p.q*g.s1,this.F.step,'floor')/p.q:g.s1;if(sh<=0||sh>=1){x=t}else{const v=p.q*sh*t,c=p.cost*sh;p.real+=d*(v-c)-this.fmk*v;p.fee=(p.fee||0)+this.fmk*v;p.q*=1-sh;p.cost*=1-sh;p.t1=1;p.f.push({t:r.t,p:t,k:'x'});p.a1=avg;p.be=g.be==1?avg:g.be==2?t:0}}}
 /* трейлінг: активується при досягненні TP і далі діє на кожній свічці; стоп рахується від піку
    попередніх свічок, бо порядок high/low усередині свічки невідомий. У свічці активації пік — сам рівень
    активації (як activePrice на біржі), а не екстремум свічки: невідомо, чи ціна дійшла до екстремуму раніше,
@@ -241,15 +241,15 @@ else if(g.trail){if(p.ta){const st=p.peak*(1-d*g.trail);if(ad(st)){x=st;tk=1}els
 else if(fv(t))x=t}
 /* докупівля з умовами: за закриттям свічки, якщо ціна дійшла до рівня, лишилась до SL і ліквідації, а умови виконані */
 if(!x&&!stop&&!filled&&!p.t1&&!p.dx&&p.n<g.orders&&ocOf(g,p.n)&&oc&&oc(d,p.n)){const lvl=p.last*(1-d*stepAt(g,p.n)),lqF=lqp&&(d>0?lqp>slp:lqp<slp),lim=lqF?lqp:slp;
-if((d>0?r.c<=lvl:r.c>=lvl)&&(d>0?r.c>lim:r.c<lim)){const qn=this.qty(g.base*L*(p.bf||1)*volAt(g,p.n),r.c);if(!qn)p.dx=1;else{const s=qn*r.c;p.q+=qn;p.cost+=s;p.real-=this.ft*s;p.n++;p.last=r.c;p.f.push({t:r.t,p:r.c,k:'e',m:1});if(p.lots)p.lots.push(qn);return}}}
+if((d>0?r.c<=lvl:r.c>=lvl)&&(d>0?r.c>lim:r.c<lim)){const qn=this.qty(g.base*L*(p.bf||1)*volAt(g,p.n),r.c);if(!qn)p.dx=1;else{const s=qn*r.c;p.q+=qn;p.cost+=s;p.real-=this.ft*s;p.fee=(p.fee||0)+this.ft*s;p.n++;p.last=r.c;p.f.push({t:r.t,p:r.c,k:'e',m:1});if(p.lots)p.lots.push(qn);return}}}
 /* підтяжка сітки: поки виконано лише вхід, сітка йде за ціною — орієнтир докупівель не далі pu від закриття свічки */
 if(!x&&!stop&&!filled&&+g.pu>0&&p.n===1&&!p.t1){const a=r.c*(1-d*g.pu);if(d>0?a>p.last:a<p.last)p.last=a}
 if(!x&&(xs===true||xs===-d)&&this.pos&&d*(r.c-p.cost/p.q)/(p.cost/p.q)>=(g.xmin||0)){x=r.c;tk=1;p.xsig=1}
 /* стоп за сигналом: набір умов g.fsl виконано на закритті свічки, угода в мінусі — закриття ринковим */
 if(!x&&(ss===true||ss===-d)&&this.pos&&d*(r.c-p.cost/p.q)<0){x=r.c;tk=1;p.ssig=1}
-if(x){let pnl;if(lq&&g.mg!=='c')pnl=p.real-p.cost/L;else{const v=p.q*x;pnl=p.real+d*(v-p.cost)-(tk?this.ft:this.fmk)*v}this.cum+=pnl;
+if(x){let pnl;if(lq&&g.mg!=='c')pnl=p.real-p.cost/L;else{const v=p.q*x,fx=(tk?this.ft:this.fmk)*v;pnl=p.real+d*(v-p.cost)-fx;p.fee=(p.fee||0)+fx}this.cum+=pnl;
 if(stop||p.ssig)this.hs=1;if(lq&&g.mg==='c')this.wp=1; // перехресна маржа: ліквідація з'їдає рахунок — нових угод немає // «зупинити бота після стопу» (g.sls)
-this.tr.push({i:h,ts:r.t,pnl,n:p.n,...(p.d?{d:p.d}:{}),liq:lq,sl:stop&&!lq,...(p.xsig?{xs:1}:{}),...(p.ssig?{ss:1}:{}),fd:p.fd,f:p.f.concat({t:r.t,p:x,k:'x'})});this.pos=null;this.nd++;this.cd=i+g.cd+1}}}
+this.tr.push({i:h,ts:r.t,pnl,n:p.n,fee:p.fee||0,...(p.d?{d:p.d}:{}),liq:lq,sl:stop&&!lq,...(p.xsig?{xs:1}:{}),...(p.ssig?{ss:1}:{}),fd:p.fd,f:p.f.concat({t:r.t,p:x,k:'x'})});this.pos=null;this.nd++;this.cd=i+g.cd+1}}}
 function run(A,e,g,off=0,keep=0,dep=0){const b=mkBot(g),tf=g.tf||1,M=dep?g.base*ladder(g):0,eq=keep?[]:null,VF=+g.vs?volF(A):null;let pk=0,dd=0,v=0,broke=0;for(let i=0;i<A.length;i++){const ok=!dep||dep+v>=M;if(!ok)broke=1;if(VF)b.vf=VF[i];b.step(i,A[i],ok?e[i]:false,off+i*tf,e.x&&e.x[i],ocAt(e,i),e.s&&e.s[i]);v=b.eqv(A[i]);if(v>pk)pk=v;if(v-pk<dd)dd=v-pk;if(keep)eq.push(v)}return{b,dd,last:v,eq,broke,pk}}
 function summ(R,dep){const tr=R.b.tr;let w=0,gp=0,gl=0,o=0;for(const t of tr){if(t.pnl>0){w++;gp+=t.pnl}else gl-=t.pnl;o+=t.n}const n=tr.length,s=R.eq?Math.ceil(R.eq.length/240):1;
 return{n,wr:n?w/n*100:0,pnl:R.last,real:R.b.cum,unr:R.last-R.b.cum,dd:R.dd,ddp:R.dd/dep*100,roi:R.last/dep*100,pf:gl?gp/gl:gp?Infinity:0,avg:n?R.b.cum/n:0,ao:n?o/n:0,liq:tr.filter(t=>t.liq).length,fund:tr.reduce((a,t)=>a+(t.fd||0),0)+(R.b.pos?R.b.pos.fd||0:0),broke:R.broke,cur:R.eq?R.eq.filter((_,i)=>i%s===0):[]}}
