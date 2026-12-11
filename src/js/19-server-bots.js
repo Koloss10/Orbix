@@ -102,10 +102,11 @@ const CMDQ={
   resume:null,
   resync:p=>`Перезапустити угоду ${p}?\n\nСервер перевірить біржу, поставить відсутні лімітні ордери бота, оновить TP/SL і скине помилку. Позиція й угода лишаються як є.`,
   add:null,
-  go:null};
-const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз'};
+  go:null,
+  adopt:p=>`Підхопити позицію ${p} з Bybit Demo?\n\nЯкщо на біржі вже є позиція цієї пари в напрямку бота, сервер візьме її під керування: середня ціна й кількість — як на біржі, далі сітка докупівель, TP і SL бота. Якщо позиції немає — нічого не станеться.`};
+const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз',adopt:'Підхопити позицію з біржі'};
 function srvCmdBtns(x){if(!x.srv||!x.rid||!x.on||!x.srvSt||!CLOUD.u||gridOn(x.g))return'';const p=x.b&&x.b.pos,B=(k,c='')=>`<button class="b sm ${c}" data-a="cmd" data-k="${k}" data-id="${x.id}">${CMDN[k]}</button>`;
-return(p?'':B('go','p'))+`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+return(p?'':B('go','p')+(x.srvEx!=='binance'?B('adopt'):''))+`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
 /* сигнали TradingView (v55): адреса вебхука з токеном бота (токен показується лише один раз; у базі — його SHA-256) */
 const TVURL=t=>`https://krmnaypaitruhqgaxkfw.supabase.co/functions/v1/tv-hook?t=${t}`;
 async function tvOpen(x){if(!SB||!CLOUD.u||!x.rid)return;let info=null;try{const r=await SB.rpc('tv_token_info',{p_bot:x.rid});info=r.data&&r.data[0]||null}catch(e){}

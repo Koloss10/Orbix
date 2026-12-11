@@ -31,3 +31,12 @@ test('go для нейтрального бота бере напрям з amoun
   const b = applyCommands({ cmds: [{ id: 7, kind: 'go', created_at: new Date(now).toISOString() }], state: r.state, g, botId: 'x', mirror: false, native: false, price: 100, now });
   assert.equal(b.results[0].status, 'skipped');
 });
+
+test('adopt: лише з біржею Bybit і без угоди моделі', () => {
+  const g = cfg(), now = T + 31 * H, hist = [...Array(30)].map((_, i) => C(i));
+  const r0 = processBot({ g, state: null, candles: hist, now });
+  const cmd = [{ id: 9, kind: 'adopt', created_at: new Date(now).toISOString() }];
+  assert.equal(applyCommands({ cmds: cmd, state: r0.state, g, botId: 'x', mirror: false, native: false, price: 100, now }).results[0].status, 'skipped');
+  const a = applyCommands({ cmds: cmd, state: r0.state, g, botId: 'x', mirror: true, native: true, price: 100, now });
+  assert.equal(a.results[0].status, 'done'); assert.equal(a.state.fl.adopt, 1);
+});

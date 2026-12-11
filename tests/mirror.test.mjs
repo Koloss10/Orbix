@@ -1106,3 +1106,17 @@ test('Кілька тейків: модель зменшує позицію дв
   assert.deepEqual(protect(g2, 2, F), { tp: 2.08, sl: protect(g2, 2, F).sl, ap: 0, ts: 0 }, 'останній тейк — TP позиції');
   assert.deepEqual(parts.map((e) => e.ks), [[0], [1]], 'номери взятих тейків');
 });
+
+test('Підхопити позицію з біржі (adopt): без ордера входу — драбина й захист від ціни позиції; без позиції — нічого не відкривати', async () => {
+  const ex = fakeEx({ px: 2.4 }), fl = {};
+  ex.S.pos = { symbol: 'TONUSDT', amt: 24, entry: 2.5, tp: 0, sl: 0, ts: 0 };
+  const [a] = actionsFor([{ kind: 'open', notional: 60, price: 2.5, t: T, adopt: 1 }], BOT, true);
+  assert.equal(a.adopt, 1);
+  const msg = await execute(ex, a, { ...ctx, fl });
+  assert.match(msg, /підхоплено позицію 24 за 2.5/);
+  assert.equal(count(ex, 'market'), 0, 'ордера входу немає');
+  assert.equal(ex.S.orders.filter((o) => o.status === 'New').length, g.orders - 1, 'драбина докупівель');
+  assert.ok(ex.S.pos.tp > 0 && ex.S.pos.sl > 0, 'TP і SL поставлено');
+  const ex2 = fakeEx(), fl2 = {}, m2 = await execute(ex2, { ...a }, { ...ctx, fl: fl2 });
+  assert.match(m2, /нічого не підхоплено/); assert.equal(count(ex2, 'market'), 0); assert.equal(ex2.S.pos, null);
+});
