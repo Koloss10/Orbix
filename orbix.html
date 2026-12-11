@@ -2038,7 +2038,7 @@ if(a==='g'){const g=t.closest('.bc').querySelector('.gr');g.hidden=!g.hidden;if(
 if(a==='j'){const j=t.closest('.bc').querySelectorAll('.gr')[1];j.hidden=!j.hidden;j.innerHTML=jrn(x);return}
 if(a==='c'){if(typeof edEnd==='function')edEnd();fill(x.g,x.ex);go('bd');return}
 if(a==='ed'){edStart(x);return}
-if(a==='cmd'){srvCmd(x,t.dataset.k);return}
+if(a==='cmd'){srvCmd(x,t.dataset.k);return}if(a==='tv'){tvOpen(x);return}
 if(a==='vw'){x.vw=vwOk(t.dataset.v);sbots();lst();return}
 if(a==='mon'){go('mon');return}
 if(a==='ai'){aiOpen({type:'bot',id:x.rid},`Проаналізуй бота ${x.g.pair}: стан, позицію, ризики й останні події. Чи все гаразд?`);return}
@@ -3482,7 +3482,14 @@ const CMDQ={
   go:null};
 const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз'};
 function srvCmdBtns(x){if(!x.srv||!x.rid||!x.on||!x.srvSt||!CLOUD.u||gridOn(x.g))return'';const p=x.b&&x.b.pos,B=(k,c='')=>`<button class="b sm ${c}" data-a="cmd" data-k="${k}" data-id="${x.id}">${CMDN[k]}</button>`;
-return(p?'':B('go','p'))+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+return(p?'':B('go','p'))+`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+/* сигнали TradingView (v55): адреса вебхука з токеном бота (токен показується лише один раз; у базі — його SHA-256) */
+const TVURL=t=>`https://krmnaypaitruhqgaxkfw.supabase.co/functions/v1/tv-hook?t=${t}`;
+async function tvOpen(x){if(!SB||!CLOUD.u||!x.rid)return;let info=null;try{const r=await SB.rpc('tv_token_info',{p_bot:x.rid});info=r.data&&r.data[0]||null}catch(e){}
+const d=x.g.d,ex=d>0?'buy — відкрити Long, sell або close — закрити':d<0?'sell — відкрити Short, buy або close — закрити':'buy — Long, sell — Short, close — закрити';
+const m=info?`Сигнали TradingView для ${x.g.pair} увімкнено${info.last_at?` · останній: ${info.last_act} о ${new Date(info.last_at).toLocaleString('uk-UA')}`:''}.\n\nСтворити нову адресу (стара перестане працювати)? «Скасувати» — залишити як є.`:`Увімкнути сигнали TradingView для ${x.g.pair}?\n\nOrbix дасть адресу вебхука для сповіщення TradingView. Текст сповіщення: ${ex}. Бот виконує сигнал як кнопку на картці: ліміти ризику діють, не частіше раз на 10 с. Вебхуки є лише в платних тарифах TradingView.`;
+if(!confirm(m))return;try{const r=await SB.rpc('tv_token_new',{p_bot:x.rid});if(r.error)throw r.error;const u=TVURL(r.data);try{await navigator.clipboard.writeText(u)}catch(e){}
+prompt(`Адреса вебхука (скопійовано; показується лише зараз — збережіть її в сповіщенні TradingView → Сповіщення → Webhook URL).\nТекст сповіщення: ${ex}.`,u)}catch(e){toast('Не вдалося: '+(e.message||e))}}
 /* «Почати угоду зараз»: Long/Short — підтвердження; нейтральний — вибір напряму (1 / −1) */
 function goAsk(x){if(x.g.d)return confirm(`Почати угоду ${x.g.pair} ${x.g.d>0?'Long':'Short'} зараз, не чекаючи сигналу?\n\nСервер відкриє угоду на найближчій закритій свічці (протягом кількох хвилин) з усіма налаштуваннями бота: сітка, TP, SL. Ліміти ризику діють.`)?0:null;
 const v=prompt(`Почати угоду ${x.g.pair} зараз, не чекаючи сигналу.\n\nНапрям: L — Long, S — Short`,'L');if(v==null)return null;const t=String(v).trim().toUpperCase();if(t!=='L'&&t!=='S'){toast('Введіть L або S.');return null}return t==='S'?-1:1}
