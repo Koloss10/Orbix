@@ -16,3 +16,7 @@ return{roi:S.roi,n:S.n,pct:N?below/N*100:0,med:q(.5),p10:q(.1),p90:q(.9),N}}
 const labVerdict=pct=>pct>=90?{k:2,t:'вхід дає перевагу'}:pct>=70?{k:1,t:'можлива перевага, але слабка'}:{k:0,t:'не кращий за випадковий вхід'};
 /* лабораторія для бектесту з форми: той самий відрізок історії, що й bt(g, per, dep) */
 function labBt(g,per,dep,N=60,seed=1){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf)),e=entry(A,g);return labBench(A.slice(-k),e.slice(-k),g,dep,N,seed)}
+/* комісії за угодами бота: fee — сума, gross — прибуток до комісій, sh — частка валового прибутку, яку забрали комісії (null, якщо прибутку до комісій немає).
+   Старі угоди без поля fee не враховуються; без жодної угоди з fee — null */
+function feeStat(tr){const T=(tr||[]).filter(t=>t&&typeof t.fee==='number');if(!T.length)return null;let fee=0,net=0;for(const t of T){fee+=t.fee;net+=t.pnl||0}
+const gross=net+fee;return{n:T.length,fee,gross,sh:gross>0?fee/gross:null}}

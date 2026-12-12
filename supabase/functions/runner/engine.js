@@ -1006,6 +1006,10 @@ return{roi:S.roi,n:S.n,pct:N?below/N*100:0,med:q(.5),p10:q(.1),p90:q(.9),N}}
 const labVerdict=pct=>pct>=90?{k:2,t:'вхід дає перевагу'}:pct>=70?{k:1,t:'можлива перевага, але слабка'}:{k:0,t:'не кращий за випадковий вхід'};
 /* лабораторія для бектесту з форми: той самий відрізок історії, що й bt(g, per, dep) */
 function labBt(g,per,dep,N=60,seed=1){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf)),e=entry(A,g);return labBench(A.slice(-k),e.slice(-k),g,dep,N,seed)}
+/* комісії за угодами бота: fee — сума, gross — прибуток до комісій, sh — частка валового прибутку, яку забрали комісії (null, якщо прибутку до комісій немає).
+   Старі угоди без поля fee не враховуються; без жодної угоди з fee — null */
+function feeStat(tr){const T=(tr||[]).filter(t=>t&&typeof t.fee==='number');if(!T.length)return null;let fee=0,net=0;for(const t of T){fee+=t.fee;net+=t.pnl||0}
+const gross=net+fee;return{n:T.length,fee,gross,sh:gross>0?fee/gross:null}}
 /* ---------- Стакан і стрічка угод (v51): чиста логіка без мережі й DOM ----------
    Повідомлення Bybit V5 (публічний WebSocket): orderbook.<глибина>.<символ> — snapshot / delta (обсяг "0" — рівень зник;
    u = 1 — повний знімок після перезапуску сервісу біржі), publicTrade.<символ> — угоди {T, S: Buy | Sell, v, p}.
@@ -1076,6 +1080,21 @@ eq*=1+x;R.push(x);E.push(eq);D.push(T[t+1]);if(eq>pk)pk=eq;dd=Math.min(dd,eq/pk-
 if(T.length>st)last=ptWeights(C,K,T.length-1,o);const m=R.length?R.reduce((a,b)=>a+b,0)/R.length:0,sd=R.length?Math.sqrt(R.reduce((a,b)=>a+(b-m)**2,0)/R.length):0;
 const Y={};R.forEach((v,i)=>{const y=new Date(D[i]).getUTCFullYear();Y[y]=(Y[y]||1)*(1+v)});
 return{K,R,E,D,ret:eq-1,sharpe:sd>0?m/sd*Math.sqrt(365):0,dd,fee,years:Object.fromEntries(Object.entries(Y).map(([y,v])=>[y,v-1])),w:last,days:R.length}}
+/* відрізок результату ptRun від часу t0 (мс): дохідність і найбільша просадка лише за ці дні — для порівняння з перевіркою Pilot */
+function ptSlice(r,t0){let eq=1,pk=1,dd=0,n=0;for(let i=0;i<r.R.length;i++){if(r.D[i]<t0)continue;eq*=1+r.R[i];n++;if(eq>pk)pk=eq;dd=Math.min(dd,eq/pk-1)}return{ret:eq-1,dd,days:n}}
+/* цільові ваги на останній закритий день (для сервера): S — {pair: [{t, c}]} лише закриті денні свічки.
+   Повертає {t — час останньої свічки, w — {pair: частка депозиту зі знаком}, px — {pair: закриття}, r1 — {pair: дохідність останнього дня}} або null, якщо історії замало */
+function ptTarget(S,opt={}){const o={...PT_DEF,...opt},{K,T,C}=ptAlign(S),i=T.length-1;if(i<Math.max(...o.hz,o.vl)+1)return null;
+const w=ptWeights(C,K,i,o),px={},r1={};for(const k of K){px[k]=C[k][i];r1[k]=C[k][i]/C[k][i-1]-1}return{t:T[i],w,px,r1,K}}
+/* план перебудови: цільова кількість = w × dep / ціна; угоди лише на різницю, більшу за поріг band (частка dep) і мінімум біржі.
+   pos — {pair: кількість зі знаком}, F — {pair: {step, minQty, minN}}. Повертає [{pair, side, qty, ro}] — спершу зменшення (reduceOnly), потім нарощування */
+function ptOrders({w,px,pos,F,dep,band=.02,skip=[]}){const R=[],A=[],fl=(x,s)=>s>0?Math.floor(x/s+1e-9)*s:x,fx=v=>+v.toFixed(10);
+for(const k of Object.keys({...w,...pos})){if(skip.includes(k)||!(px[k]>0))continue;const f=F[k]||{step:0,minQty:0,minN:0},cur=+pos[k]||0,tq=(+w[k]||0)*dep/px[k];
+const full=cur&&(!tq||Math.sign(tq)!==Math.sign(cur));                         // закрити повністю (ціль 0 або протилежний бік)
+if(!full&&Math.abs(tq-cur)*px[k]<Math.max(band*dep,f.minN||0,5))continue;          // різниця замала — без обігу
+if(cur&&(full||Math.abs(tq)<Math.abs(cur))){const q=full?Math.abs(cur):fx(fl(Math.abs(cur)-Math.abs(tq),f.step));if(q>0&&(full||q>=f.minQty))R.push({pair:k,side:cur>0?'SELL':'BUY',qty:q,ro:1})}
+const add=full?tq:(Math.abs(tq)>Math.abs(cur)?tq-cur:0);if(add){const q=fx(fl(Math.abs(add),f.step));if(q>0&&q>=f.minQty&&q*px[k]>=Math.max(f.minN||0,5))A.push({pair:k,side:add>0?'BUY':'SELL',qty:q,ro:0})}}
+return R.concat(A)}
 /* ---------- Якість стратегії: витрати, ринкові режими, стабільність ----------
    Та сама конфігурація проганяється кілька разів:
    - з витратами бектесту (комісії біржі, funding, прослизання стопу);
@@ -1124,4 +1143,4 @@ function qualityWF(g,ex,per,o={folds:6,ns:4}){normG(g);const c={pair:g.pair,ex,f
 const tS=w.F[0].trE,A=aggC(hist(dk(g)),g.tf||1),e=entry(A,g),j0=lbT(A,tS),dep=g.base*ladder(g),s=summ(run(A.slice(j0),e.slice(j0),g,0,0,dep),dep);
 return{...w,mine:s.roi,dep}}
 
-export { ptRun, ptWeights, PT_DEF, labBt, labRng, labRand, labBench, labVerdict, setMx, pairOf, volF, regime, GridBot, mkBot, gridOn, gridLv, QMAX, Bot, entry, aggT, aggC, normG, tfMs, tfOff, DEF, rnd, lbT, lv, htfNeed, needOf, ocOn, mktDca, tpsOn, liqPx, ocAt, volAt, stepAt, ladder, OCI, reinvestFactor, SIG, SGN, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, WHL };
+export { feeStat, ptSlice, ptTarget, ptOrders, ptRun, ptWeights, PT_DEF, labBt, labRng, labRand, labBench, labVerdict, setMx, pairOf, volF, regime, GridBot, mkBot, gridOn, gridLv, QMAX, Bot, entry, aggT, aggC, normG, tfMs, tfOff, DEF, rnd, lbT, lv, htfNeed, needOf, ocOn, mktDca, tpsOn, liqPx, ocAt, volAt, stepAt, ladder, OCI, reinvestFactor, SIG, SGN, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, WHL };
