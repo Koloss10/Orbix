@@ -143,6 +143,13 @@ Deno.serve(async (req) => {
     } catch (_e) { /* сповіщення не критичні */ }
   };
 
+  // запобіжник «великі відтоки з гаманців урядів/відомих осіб» (функція intel): поки діє — боти з config._wb не відкривають нові Long
+  let brakeTill = 0;
+  {
+    const { data: bk } = await admin.from("mkt_intel").select("v").eq("src", "brake").eq("k", "long").gte("t", new Date(Date.now() - 13 * 36e5).toISOString()).order("t", { ascending: false }).limit(1);
+    brakeTill = +(bk?.[0]?.v ?? 0);
+  }
+  const braked = (cfg: any, g: any) => !!cfg?._wb && brakeTill > Date.now() && g.d !== -1;
   let done = 0, evCount = 0;
   // один рахунок біржі — одна позиція на символ: другий бот із «Тестнет» на тій самій парі угод не дублює
   const owner = owners(rows ?? []);
@@ -229,7 +236,7 @@ Deno.serve(async (req) => {
         } catch (e) { await log(bot, "warn", `Підхопити позицію: ${(e as Error).message}`); }
       }
       const blk = mirror ? riskBlock({ limits: limitsOf(lims.get(bot.user_id)), self: { g, state: bot.state }, peers, now: Date.now() }) : null;
-      const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa }); // fl.sa — «Пауза до кінця угоди»
+      const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa && !braked(cfg, g) }); // fl.sa — «Пауза до кінця угоди»
       if (adoptEv) r.events.unshift(adoptEv);
       evCount += r.events.length;
       if (tnBots.has(bot.id)) tnBots.get(bot.id)!.state = { ...(bot.state || {}), ...r.state }; // нова угода цього запуску займає ліміт для наступних ботів
@@ -347,6 +354,10 @@ Deno.serve(async (req) => {
     const { data: pts, error: pte } = await admin.from("pt_bots").select("id,user_id,status,live,pairs,dep,tv,lo,cmd,state,updated_at").or("status.eq.running,cmd.eq.close");
     if (pte) console.warn("runner: pt_bots", pte.message);
     const dcache = new Map<string, Promise<any>>();
+    // випуск стейблкоїнів за останні 30 днів (функція intel, public.mkt_intel) — для фільтра стейблкоїнів портфельного бота
+    let stcP: Promise<number[][] | null> | null = null;
+    const stcHist = () => (stcP ??= admin.from("mkt_intel").select("t,v").eq("src", "stable").eq("k", "total").gte("t", new Date(Date.now() - 30 * 864e5).toISOString())
+      .order("t").then(({ data, error }) => (error || !data?.length ? null : data.map((x: any) => [Date.parse(x.t), +x.v]))));
     const daily = (pair: string) => {
       if (!dcache.has(pair)) { const pr = dailyCloses(pair.replace("/", "")); pr.catch(() => {}); dcache.set(pair, pr); }
       return dcache.get(pair)!;
@@ -374,7 +385,7 @@ Deno.serve(async (req) => {
         }
         const S: Record<string, any> = {};
         for (const p of pb.pairs || []) { try { S[p] = await daily(p); } catch (_e) { /* монета без даних — без неї */ } }
-        const r = await ptStep({ bot: pb, S, ex, reserved, now: Date.now(), save });
+        const r = await ptStep({ bot: pb, S, ex, reserved, now: Date.now(), save, stc: await stcHist() });
         if (r && (await save(r.state))) await notify(r.text);
         ptDone++;
       } catch (e) {
