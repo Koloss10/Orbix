@@ -59,9 +59,9 @@ export async function ptClose({ bot, ex, reserved = new Set(), now }) {
 }
 
 /* один запуск бота: null — нічого робити (день уже перебудовано); інакше { state, text } для збереження й сповіщення */
-export async function ptStep({ bot, S, ex, reserved = new Set(), now, save }) {
+export async function ptStep({ bot, S, ex, reserved = new Set(), now, save, stc = null }) {
   const st = { ...(bot.state || {}) };
-  const tg = ptTarget(S, { tv: +bot.tv || 0.25, lo: bot.lo ? 1 : 0 });
+  const tg = ptTarget(S, { tv: +bot.tv || 0.25, lo: bot.lo ? 1 : 0, sf: bot.sf === false ? 0 : 1, stc }); // sf — фільтр стейблкоїнів (v63)
   if (!tg) { if (st.err !== "history") { st.err = "history"; evAdd(st, now, "Замало денної історії монет кошика (потрібно понад 62 дні) — чекаю"); return { state: st, text: null }; } return null; }
   if (st.day >= tg.t) return null;
   // модельний капітал оновлюється один раз за день (повтор того самого дня його не чіпає)
@@ -104,7 +104,7 @@ export async function ptStep({ bot, S, ex, reserved = new Set(), now, save }) {
   st.hist = [...(st.hist || []), [tg.t, +(st.eq || 1).toFixed(6)]].slice(-HIST);
   const top = Object.entries(tg.w).filter(([, v]) => Math.abs(v) > 0.005).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const desc = top.length ? top.slice(0, 6).map(([k, v]) => `${k.replace("/USDT", "")} ${v > 0 ? "Long" : "Short"} ${(Math.abs(v) * 100).toFixed(0)} %`).join(", ") + (top.length > 6 ? ` і ще ${top.length - 6}` : "") : "тренду немає — у USDT";
-  const m = `${trade ? `Перебудова: ордерів ${orders.length}` : "Розрахунок (без ордерів)"} · модель ${pc((st.eq || 1) - 1)} · ${desc}`;
+  const m = `${trade ? `Перебудова: ордерів ${orders.length}` : "Розрахунок (без ордерів)"} · модель ${pc((st.eq || 1) - 1)} · ${desc}${tg.sg === 1 ? " · стейблкоїни прибувають — без Short" : ""}`;
   evAdd(st, now, m);
   return { state: st, text: `Orbix — портфельний тренд. ${m}` };
 }

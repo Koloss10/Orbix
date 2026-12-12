@@ -92,3 +92,11 @@ test('Монета, прибрана з кошика, закривається �
   assert.equal(ex.pos.AUSDT, 0, 'A закрито');
   assert.equal(ptLink('11111111-2222-3333-4444-555555555555', 200 * D, 'o', 2), 'ox111111112222-' + Math.floor(200 * D / 1000).toString(36) + '-o2');
 });
+
+test('Фільтр стейблкоїнів: приплив — Short не відкривається; sf=false — як раніше', async () => {
+  const up = [...Array(200)].map((_, i) => [(i + 1) * D, 1000 + i]);
+  const ex = fakeEx(), r = await ptStep({ bot: BOT(), S, ex, now: 1, save: saveOk, stc: up });
+  assert.ok(!(ex.pos.BUSDT < 0), 'без Short B'); assert.ok(r.text.includes('без Short'));
+  const ex2 = fakeEx(); await ptStep({ bot: BOT({ sf: false }), S, ex: ex2, now: 1, save: saveOk, stc: up });
+  assert.ok(ex2.pos.BUSDT < 0);
+});

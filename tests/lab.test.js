@@ -71,3 +71,17 @@ test('ptTarget: ваги на останній закритий день збі�
   assert.equal(t.t, 199 * D); for (const k of Object.keys(S)) assert.ok(Math.abs(t.w[k] - r.w[k]) < 1e-12);
   assert.equal(E.ptTarget({ 'A/USDT': S['A/USDT'].slice(0, 50) }, {}), null);
 });
+
+test('stcSig: приплив за 7 днів лише з даних до вчора; ptGate гасить лише Short', () => {
+  const D = 864e5, stc = [...Array(30)].map((_, i) => [i * D, 100 + i]);
+  assert.equal(E.stcSig(stc, 20 * D + 5), 1);
+  assert.equal(E.stcSig(stc.map(([t, v]) => [t, 200 - v]), 20 * D), -1);
+  assert.equal(E.stcSig(stc, 5 * D), 0, 'замало історії');
+  assert.equal(E.stcSig([...stc.slice(0, 20), [20 * D, 1e9]], 20 * D), 1, 'сьогоднішнє значення не використовується');
+  assert.equal(E.stcSig(stc.slice(0, 20).concat([[20 * D, 0]]), 20 * D), 1);
+  assert.equal(JSON.stringify(E.ptGate({ A: 0.2, B: -0.1 }, 1)), JSON.stringify({ A: 0.2, B: 0 }));
+  assert.equal(JSON.stringify(E.ptGate({ A: 0.2, B: -0.1 }, -1)), JSON.stringify({ A: 0.2, B: -0.1 }));
+  const S = {}; for (const [k, a] of [['A/USDT', 0.004], ['B/USDT', -0.003], ['C/USDT', 0.001]]) S[k] = [...Array(200)].map((_, i) => ({ t: i * D, c: 100 * Math.exp(a * i + 0.02 * Math.sin(i)) }));
+  const up = [...Array(200)].map((_, i) => [i * D, 1000 + i]);
+  assert.ok(E.ptTarget(S, {}).w['B/USDT'] < 0); assert.equal(E.ptTarget(S, { sf: 1, stc: up }).w['B/USDT'], 0);
+});
