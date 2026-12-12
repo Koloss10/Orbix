@@ -74,9 +74,9 @@ if(!$('#h-pnl')){h.innerHTML=`<div class="card hero2"><div class="h-orb" aria-hi
 <div class="h-main"><div class="h-l"><div class="mu">Прибуток ботів, USDT</div><div class="h-big"><span class="hv" id="h-pnl">0,00</span><span class="h-pct" id="h-pct"></span></div><div class="h-sub" id="h-day"></div></div>
 <div class="h-ring" id="h-ring"></div></div>
 <div class="h-chips" id="h-chips"></div><div class="h-chart" id="h-ch"></div>
-<div class="row h-btn"><button class="b p" id="h-aw">Orbix Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div>`;
+<div class="row h-btn"><button class="b p" id="h-aw">Orbix Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div><div id="attn"></div>`;
 HERO.ck=null;$('#h-aw').onclick=()=>go('aw');$('#h-nb').onclick=()=>go('bd');$('#h-mk').onclick=()=>go('mk')}
-const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
+if(typeof attnR==='function'&&!ATN.busy)attnR();const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
 const d0=Math.floor(Date.now()/864e5)*864e5,day=all.reduce((a,t)=>a+((+t.ts||0)>=d0?+t.pnl||0:0),0),dn=all.filter(t=>(+t.ts||0)>=d0).length;
 const w=all.filter(t=>t.pnl>0).length,wr=all.length?w/all.length:0;
 $('#h-st').className='h-pill '+(on?'on':'off');$('#h-st').innerHTML=`<i></i>${on?(srv?`Сервер 24/7 · ${srv} з ${on} ботів`:`Працюють ${on} з ${bots.length} ботів`):(bots.length?'Усі боти на паузі':BLOAD?'Завантажую ботів…':'Ботів ще немає')}`;
@@ -108,7 +108,7 @@ if(a==='mon'){go('mon');return}
 if(a==='ai'){aiOpen({type:'bot',id:x.rid},`Проаналізуй бота ${x.g.pair}: стан, позицію, ризики й останні події. Чи все гаразд?`);return}
 if(a==='srv'||a==='tn')x.demo=0; // користувач узяв демо-бота в роботу — тепер це звичайний бот
 if(a==='srv'){srvToggle(x);return}
-if(a==='tn'){if(!x.tn){const o=bots.find(y=>y!==x&&y.tn&&y.g.fut&&y.g.pair===x.g.pair);if(o){toast('На демо-рахунку вже торгує бот '+x.g.pair+' — позиції на біржі злилися б в одну. Вимкніть «Тестнет» в іншому боті або виберіть іншу пару.');return}}x.tn=!x.tn;sbots();lst();toast(x.tn?'Угоди бота '+x.g.pair+' дублюватимуться на демо-рахунку біржі'+(x.srv?' — сервером, цілодобово.'+rkWarn(x):' (поки застосунок відкритий)'):'Тестнет для бота вимкнено');return}
+if(a==='tn'){if(!x.tn){const o=bots.find(y=>y!==x&&y.tn&&y.g.fut&&y.g.pair===x.g.pair);if(o){toast('На демо-рахунку вже торгує бот '+x.g.pair+' — позиції на біржі злилися б в одну. Вимкніть «Тестнет» в іншому боті або виберіть іншу пару.');return}}x.tn=!x.tn;if(x.tn&&x.srv&&!(x.b&&x.b.pos)&&confirm('Почати з пробного запуску?\n\n14 днів бот торгує лише в моделі, без ордерів на біржі. Потім сервер сам увімкне ордери, якщо бот не гірший за бектест (інакше повідомить і чекатиме).\n\nOK — пробний запуск, Скасувати — ордери одразу.'))x.g._tr=Date.now()+14*864e5;else if(x.tn)delete x.g._tr;sbots();lst();toast(x.tn&&x.g._tr?'Пробний запуск '+x.g.pair+': 14 днів лише модель, потім ордери на демо-рахунку.':x.tn?'Угоди бота '+x.g.pair+' дублюватимуться на демо-рахунку біржі'+(x.srv?' — сервером, цілодобово.'+rkWarn(x):' (поки застосунок відкритий)'):'Тестнет для бота вимкнено');return}
 if(a==='x'){if(!confirm('Видалити бота '+ttl(x)+'?'))return;if(srvLive(x)&&confirm(FLATQ(x.g.pair)))srvFlat(x);bots=bots.filter(b=>b!==x)}else{setOn(x,!x.on);if(!x.on&&srvLive(x))toast('Бот '+x.g.pair+' на паузі: сервер зніме його лімітні докупівлі на біржі (до 5 хв). Відкрита позиція лишиться зі своїм стопом.')}sbots();lst()}
 $('#bl').onclick=botClick;$('#bl2').onclick=botClick;
 const killAll=async()=>{if(!confirm('Поставити всіх ботів на паузу?'))return;const L=bots.filter(srvLive);if(L.length&&confirm(FLATQ('ботів ('+L.map(x=>x.g.pair).join(', ')+')')))L.forEach(srvFlat);bots.forEach(x=>setOn(x,false));sloc();lst();FEED.unshift({t:now(),m:'Аварійна зупинка: усі боти на паузі'});sv('zfeed',FEED);feedR();

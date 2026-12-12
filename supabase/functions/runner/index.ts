@@ -13,6 +13,8 @@ import { gridOn, needOf, tfMs } from "./engine.js";
 import { applyCommands, CMD_TTL } from "./commands.js";
 import { cardCaption, cardPrefs, cardSpec, entryReasons, themeFor, wantCard, wantMsg } from "./signal.js";
 import { ptClose, ptStep } from "./ptrend.js";
+import { watch } from "./watch.js";
+import { reportDue, weekReport } from "./report.js";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
 const BYIV: Record<string, string> = { "5m": "5", "15m": "15", "1h": "60", "4h": "240", "12h": "720", "1d": "D", "1w": "W" };
@@ -190,7 +192,14 @@ Deno.serve(async (req) => {
       const m = await mcache.get(mk);
       const exName = cfg._ex === "binance" ? "binance" : "bybit";
       const want = !!(cfg._tn && g.fut);
-      const mirror = want && owner.get(`${bot.user_id}|${exName}|${g.pair}`) === bot.id;
+      // сторож розриву з бектестом і пробний запуск (runner/watch.js): зміни — у стан бота, збережеться разом з ним
+      const wt = watch({ g, cfg, state: bot.state, now: Date.now(), want });
+      bot.state = wt.state;
+      for (const n of wt.notes) {
+        await log(bot, n.level, n.text);
+        if (wantMsg(prefsOf(bot.user_id), n.cat)) await tgSend(bot.user_id, `Orbix (сервер): ${g.pair} — ${n.text}`);
+      }
+      const mirror = want && !wt.trial && owner.get(`${bot.user_id}|${exName}|${g.pair}`) === bot.id;
       const ex = mirror ? await exFor(bot.user_id, exName) : null;
       // ручні команди: застосовуються до збереженого стану до прогону рушія; позначка «виконано» — після першого збереження
       let cmdRes: any[] = [], cmdNotes: any[] = [];
@@ -224,7 +233,7 @@ Deno.serve(async (req) => {
       if (adoptEv) r.events.unshift(adoptEv);
       evCount += r.events.length;
       if (tnBots.has(bot.id)) tnBots.get(bot.id)!.state = { ...(bot.state || {}), ...r.state }; // нова угода цього запуску займає ліміт для наступних ботів
-      if (want && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);
+      if (want && !wt.trial && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);
       await handleBot({
         bot, g, r, symbol, mirror, native: !!ex?.native, ex, risk: mirror ? { blk } : null,
         save: async (state: unknown) => {
@@ -378,10 +387,25 @@ Deno.serve(async (req) => {
       }
     }
   }
+  // щотижневий звіт у Telegram (runner/report.js): понеділок, перший запуск розкладу після 07:00 UTC
+  let reports = 0;
+  if (!only && reportDue(started)) {
+    const byUser = new Map<string, any[]>();
+    for (const b of rows ?? []) { try { const g = botConfig(b.config); if (!byUser.has(b.user_id)) byUser.set(b.user_id, []); byUser.get(b.user_id)!.push({ g, cfg: b.config || {}, state: b.state }); } catch (_e) { /* пошкоджений конфіг */ } }
+    const { data: ptr } = await admin.from("pt_bots").select("user_id,status,live,state");
+    const ptOf = new Map((ptr ?? []).map((p: any) => [p.user_id, p]));
+    for (const uid of new Set([...byUser.keys(), ...ptOf.keys()])) {
+      if (Date.now() - started > 115e3) break;
+      try {
+        const text = weekReport({ bots: byUser.get(uid) ?? [], pt: ptOf.get(uid) ?? null, now: Date.now() });
+        if (text && wantMsg(prefsOf(uid), "other")) { await tgSend(uid, text); reports++; }
+      } catch (e) { console.warn("runner report failed", uid, (e as Error).message); }
+    }
+  }
   // відмітка для сторожа (pg_cron runner_watchdog): немає відмітки понад 15 хв — тривога адміністраторам у Telegram
   if (!only) {
     const { error: he } = await admin.rpc("runner_beat", { p_ms: Date.now() - started, p_bots: rows?.length ?? 0, p_processed: done });
     if (he) console.warn("runner: runner_beat", he.message);
   }
-  return json({ ok: true, bots: rows?.length ?? 0, processed: done, skipped, events: evCount, paused: paused.length, parked, pt: ptDone, ms: Date.now() - started });
+  return json({ ok: true, bots: rows?.length ?? 0, processed: done, skipped, events: evCount, paused: paused.length, parked, pt: ptDone, reports, ms: Date.now() - started });
 });

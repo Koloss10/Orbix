@@ -1,4 +1,4 @@
-// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-grid.js, 04-gzones.js, 04-msel.js, 05-walkforward.js, 06-lab.js, 06-orderbook.js, 06-portfolio.js, 06-ptrend.js, 06-quality.js — не редагуйте вручну.
+// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-grid.js, 04-gzones.js, 04-msel.js, 05-walkforward.js, 06-lab.js, 06-orderbook.js, 06-portfolio.js, 06-pset.js, 06-ptrend.js, 06-quality.js — не редагуйте вручну.
 // Торговий рушій Orbix для сервера (той самий код, що й у браузері).
 
 const VARIANT=2;
@@ -1010,6 +1010,24 @@ function labBt(g,per,dep,N=60,seed=1){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g
    Старі угоди без поля fee не враховуються; без жодної угоди з fee — null */
 function feeStat(tr){const T=(tr||[]).filter(t=>t&&typeof t.fee==='number');if(!T.length)return null;let fee=0,net=0;for(const t of T){fee+=t.fee;net+=t.pnl||0}
 const gross=net+fee;return{n:T.length,fee,gross,sh:gross>0?fee/gross:null}}
+/* ---------- Сторож розриву «бектест / наживо» (v62) ----------
+   bxOf — очікування з перевірки Pilot (останні 30 % періоду, яких підбір не бачив): pd — PnL USDT за день, wr — вінрейт, tw — угод за тиждень.
+   driftOf — порівняння з угодами наживо за останні до 21 днів роботи (не раніше старту t0): відповідь лише після 14 днів.
+   warn: (a) щонайменше 5 угод, сумарно в мінусі, а бектест був у плюсі, і вінрейт нижчий на 15+ пунктів;
+         (b) бектест чекав щонайменше 6 угод, а наживо — жодної. */
+const DRIFT={win:21,min:14,n:5,wr:15,quiet:6};
+function bxOf(st,days,at){if(!st||!(days>0))return null;return{pd:+(st.pnl/days).toFixed(4),wr:Math.round(st.wr||0),tw:+((st.n||0)/days*7).toFixed(2),at:at||0}}
+function driftOf(bx,tr,t0,now){if(!bx)return{st:'na'};const from=Math.max(+t0||0,now-DRIFT.win*864e5),days=(now-from)/864e5;if(days<DRIFT.min)return{st:'na',days};
+const T=(tr||[]).filter(t=>t&&t.ts>=from),n=T.length,pnl=T.reduce((a,t)=>a+(+t.pnl||0),0),wr=n?T.filter(t=>t.pnl>0).length/n*100:0,exp=bx.tw*days/7,r={days,n,pnl,pd:pnl/days,wr,exp};
+if(n>=DRIFT.n&&pnl<0&&bx.pd>0&&wr<bx.wr-DRIFT.wr)return{...r,st:'warn',why:`за ${Math.round(days)} дн. ${n} угод у мінусі (${pnl.toFixed(2)} USDT), вінрейт ${Math.round(wr)} % проти ${bx.wr} % у бектесті`};
+if(!n&&exp>=DRIFT.quiet)return{...r,st:'warn',why:`за ${Math.round(days)} дн. жодної угоди, хоча бектест очікував близько ${Math.round(exp)}`};
+return{...r,st:'ok'}}
+/* відбиток налаштувань для очікування: якщо бота відредагували (крім суми й службових полів «_»), очікування з бектесту вже не про нього */
+function bxSig(g){const o={};for(const k of Object.keys(g||{}).sort())if(k[0]!=='_'&&k!=='base'&&k!=='name')o[k]=g[k];const s=JSON.stringify(o);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+/* очікування для бота, створеного з Pilot: E — результат evalC, per — період підбору (год) */
+const bxFor=(E,per)=>{const b=bxOf(E.st,per*.3/24,Date.now());return b?{...b,k:bxSig(normG({...DEF,...E.g})),b:+E.g.base||0}:null};
+/* очікування дійсне, лише якщо налаштування бота не змінювались після підбору */
+const bxLive=g=>g&&g._bx&&g._bx.k===bxSig(g)?g._bx:null;
 /* ---------- Стакан і стрічка угод (v51): чиста логіка без мережі й DOM ----------
    Повідомлення Bybit V5 (публічний WebSocket): orderbook.<глибина>.<символ> — snapshot / delta (обсяг "0" — рівень зник;
    u = 1 — повний знімок після перезапуску сервісу біржі), publicTrade.<символ> — угоди {T, S: Buy | Sell, v, p}.
@@ -1061,6 +1079,20 @@ const d=Math.sqrt(24)*PF_Z,cr=[];for(let i=0;i<K.length;i++)for(let j=i+1;j<K.le
 /* β до BTC: за спільними годинами BTC (якщо його історія є) */let beta=0;const B=S[btc]&&S[btc].length>=48?S[btc]:null;
 if(B){const s=new Set(B.map(x=>x.t)),Tb=T.filter(t=>s.has(t)),rb=pfRet(B,Tb),vb=pfCov(rb,rb);if(vb>0)for(const k of K)beta+=W[k]*pfCov(pfRet(S[k],Tb),rb)/vb}
 return{var:Math.sqrt(Math.max(0,v2))*d,sum:sum*d,cr,beta,miss,n:m,pairs:K.map((k,i)=>({pair:k,v:W[k],vol:Math.sqrt(Math.max(0,C[i][i]))*Math.sqrt(24)}))}}
+/* ---------- Набір ботів Pilot (v62): вибір пар і розподіл суми за ризиком ----------
+   Відбір лише за тим, що підбір бачив до перевірки: варіант не «слабкий» (на відборі в плюсі), кореляція цін до перевірки
+   з уже взятою парою не вища за mc (інакше це той самий ризик двічі). Частка суми ∝ 1 / ризик бота (запас на просадку / депозит). */
+function setCorr(A,B){const m=new Map(B.map(x=>[x.t,x.c])),a=[],b=[];let pa=null,pb=null;
+for(const x of A){const y=m.get(x.t);if(y==null)continue;if(pa!=null){a.push(Math.log(x.c/pa));b.push(Math.log(y/pb))}pa=x.c;pb=y}
+const n=a.length;if(n<30)return 0;const ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let c=0,va=0,vb=0;
+for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va>0&&vb>0?c/Math.sqrt(va*vb):0}
+/* L — [{p, sc (оцінка відбору), risk (частка депозиту на просадку), roi (перевірка, %), weak, cl ([{t,c}] до перевірки)}] */
+function setPick(L,mc=.9){const keep=[],drop=[];for(const x of [...L].sort((a,b)=>b.sc-a.sc)){
+if(x.weak){drop.push({p:x.p,why:'на відборі не було стійкого варіанта'});continue}
+const tw=keep.find(k=>setCorr(k.cl,x.cl)>mc);if(tw){drop.push({p:x.p,why:'рухається майже як '+tw.p});continue}keep.push(x)}
+const iv=keep.map(x=>1/Math.max(+x.risk||0,.02)),S=iv.reduce((a,v)=>a+v,0)||1,N=L.length||1;
+const K=keep.map((x,i)=>({p:x.p,w:iv[i]/S,f:iv[i]/S*N,roi:x.roi}));
+return{keep:K,drop,roi:K.reduce((a,x)=>a+x.w*x.roi,0)}}
 /* ---------- Портфельний тренд (v59): часовий імпульс на кошику монет з розміром за волатильністю ----------
    Як у фондів, що слідують за трендом (CTA): щодня для кожної монети сигнал = середнє sign(дохідність за H днів) по кількох горизонтах
    (−1…1; лише Long — 0…1), вага ∝ сигнал / волатильність монети (60 днів), потім увесь портфель масштабується до цільової річної
@@ -1143,4 +1175,4 @@ function qualityWF(g,ex,per,o={folds:6,ns:4}){normG(g);const c={pair:g.pair,ex,f
 const tS=w.F[0].trE,A=aggC(hist(dk(g)),g.tf||1),e=entry(A,g),j0=lbT(A,tS),dep=g.base*ladder(g),s=summ(run(A.slice(j0),e.slice(j0),g,0,0,dep),dep);
 return{...w,mine:s.roi,dep}}
 
-export { feeStat, ptSlice, ptTarget, ptOrders, ptRun, ptWeights, PT_DEF, labBt, labRng, labRand, labBench, labVerdict, setMx, pairOf, volF, regime, GridBot, mkBot, gridOn, gridLv, QMAX, Bot, entry, aggT, aggC, normG, tfMs, tfOff, DEF, rnd, lbT, lv, htfNeed, needOf, ocOn, mktDca, tpsOn, liqPx, ocAt, volAt, stepAt, ladder, OCI, reinvestFactor, SIG, SGN, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, WHL };
+export { bxSig, bxFor, bxLive, bxOf, driftOf, DRIFT, setCorr, setPick, feeStat, ptSlice, ptTarget, ptOrders, ptRun, ptWeights, PT_DEF, labBt, labRng, labRand, labBench, labVerdict, setMx, pairOf, volF, regime, GridBot, mkBot, gridOn, gridLv, QMAX, Bot, entry, aggT, aggC, normG, tfMs, tfOff, DEF, rnd, lbT, lv, htfNeed, needOf, ocOn, mktDca, tpsOn, liqPx, ocAt, volAt, stepAt, ladder, OCI, reinvestFactor, SIG, SGN, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, WHL };

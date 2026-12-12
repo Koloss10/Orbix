@@ -8,6 +8,14 @@ $('#thl').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;SET.the
 $('#thx').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw;SET[k]=SET[k]===0?1:0;sv('zset',SET);if(k==='anim')fxApply();setR()};
 $('#brl').onclick=e=>{const b=e.target.closest('[data-br]');if(!b)return;SET.brand=b.dataset.br;sv('zset',SET);applyTheme();setR()};
 $('#snd').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw;if(k.startsWith('ev:'))SET.ev[k.slice(3)]=SET.ev[k.slice(3)]?0:1;else{SET[k]=SET[k]?0:1;if(k==='push'&&SET.push&&'Notification'in window&&Notification.permission!=='granted')Notification.requestPermission().then(p=>{if(p!=='granted'){SET.push=0;sv('zset',SET);setR()}})}sv('zset',SET);setR()};
+/* імпорт ботів (v62) з файлу «Експорт налаштувань»: лише налаштування ботів, усі — на паузі й без сервера/біржі; ключі й месенджери не імпортуються */
+function impBots(d){const L=Array.isArray(d&&d.bots)?d.bots.slice(0,100):[];let n=0;const bad=[];
+for(const b of L){const g=b&&b.g;if(!g||typeof g!=='object'||typeof g.pair!=='string'||!PAIRS[g.pair]){bad.push(g&&g.pair||'?');continue}
+const c={...g};delete c._tr;try{mk(c,typeof b.ex==='string'?b.ex:'Binance',false);n++}catch(e){bad.push(g.pair)}}
+if(n){sbots();lst()}toast(n?`Імпортовано ботів: ${n} (усі на паузі)${bad.length?'; пропущено: '+bad.slice(0,5).join(', '):''}.`:'У файлі немає ботів Orbix.')}
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6)return toast('Файл завеликий.');
+const r=new FileReader();r.onload=()=>{try{impBots(JSON.parse(r.result))}catch(er){toast('Не вдалося прочитати файл: '+er.message)}};r.readAsText(f)};
 $('#exp').onclick=()=>{const d={set:SET,ms:{...MS,tg:{...MS.tg,token:'***'}},bots:bots.map(({g,ex,on})=>({g,ex,on})),ex:cx};const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(d,null,1));a.download=BRANDS[SET.brand].n.toLowerCase()+'-settings.json';a.click()};
 $('#rs').onclick=()=>{if(!confirm('Скинути всі демо-дані (боти, бектести, топ, налаштування)?'))return;try{['zorya3','zex','zbt','zpf','ztop','ztf','zset','zms','zfeed','zseed','zfavp','zuid'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 
@@ -88,7 +96,7 @@ const VIEWS=['ov','bots','mk','ob','aw','bd','bs','jr','st','mon','sx','set','pf
 function fsOff(){for(const e of document.querySelectorAll('.xfs'))e.classList.remove('xfs');const lk=$('#lk');if(!lk||lk.hidden)document.body.style.overflow=''}
 function go(n){fsOff();if(n!=='ob'&&typeof obStop==='function')obStop(1);if(n!=='bd'&&typeof edEnd==='function')edEnd();if(n==='top'){go('ov');setTimeout(()=>{const e=$('#home-top');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
 if(n==='fb'&&CUR!=='fb')FB.from=CUR;VIEWS.forEach(k=>{const e=$('#v-'+k);if(e)e.hidden=k!==n});CUR=n;$$('.mi').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));$$('#tab button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));mnu(0);scrollTo(0,0);
-if(n==='st')sta();if(n==='ob')obOpen();if(n==='aw'&&typeof ptR==='function'){ptR();ptsLoad()}if(n==='mon')monR(1);if(n==='bd'){pv();mpR()}if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
+if(n==='st')sta();if(n==='ob')obOpen();if(n==='aw'&&typeof ptR==='function'){ptR();ptsLoad();psR()}if(n==='mon')monR(1);if(n==='bd'){pv();mpR()}if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
 $('#mb').onclick=()=>mnu($('#mn').hidden);$('#sh').onclick=()=>mnu(0);$('#brand').onclick=()=>go('ov');
 addEventListener('keydown',e=>{if(e.key==='Escape')mnu(0)});
 $('#mn').onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.v)go(t.dataset.v)};
