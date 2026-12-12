@@ -12,6 +12,7 @@ import { addCap, limitsOf, riskBlock } from "./risk.js";
 import { gridOn, needOf, tfMs } from "./engine.js";
 import { applyCommands, CMD_TTL } from "./commands.js";
 import { cardCaption, cardPrefs, cardSpec, entryReasons, themeFor, wantCard, wantMsg } from "./signal.js";
+import { ptClose, ptStep } from "./ptrend.js";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
 const BYIV: Record<string, string> = { "5m": "5", "15m": "15", "1h": "60", "4h": "240", "12h": "720", "1d": "D", "1w": "W" };
@@ -57,6 +58,20 @@ async function marketRaw(symbol: string, iv: string, fut: boolean, lim = 400) {
     }
     return { candles, funding, src: "bybit" };
   }
+}
+
+/* денні закриття для «Портфельного тренду»: лише закриті свічки (останні 150 днів); Binance ф'ючерси, резерв — Bybit */
+async function dailyCloses(symbol: string): Promise<{ t: number; c: number }[]> {
+  const now = Date.now();
+  let L: { t: number; c: number }[];
+  try {
+    const k = await getJson(`https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=1d&limit=150`);
+    L = k.map((r: any[]) => ({ t: +r[0], c: +r[4] }));
+  } catch (_e) {
+    const j = await getJson(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${symbol}&interval=D&limit=150`);
+    L = (j.result?.list ?? []).map((r: any[]) => ({ t: +r[0], c: +r[4] })).reverse();
+  }
+  return L.filter((x) => x.t + 864e5 <= now && x.c > 0);
 }
 
 Deno.serve(async (req) => {
@@ -317,10 +332,56 @@ Deno.serve(async (req) => {
       await log(bot, "error", `Сервер (пауза): ${(e as Error).message}`);
     }
   }
+  // «Портфельний тренд» (v61, runner/ptrend.js): раз на добу після закриття денної свічки; команда «Закрити все» — одразу
+  let ptDone = 0;
+  if (!only) {
+    const { data: pts, error: pte } = await admin.from("pt_bots").select("id,user_id,status,live,pairs,dep,tv,lo,cmd,state,updated_at").or("status.eq.running,cmd.eq.close");
+    if (pte) console.warn("runner: pt_bots", pte.message);
+    const dcache = new Map<string, Promise<any>>();
+    const daily = (pair: string) => {
+      if (!dcache.has(pair)) { const pr = dailyCloses(pair.replace("/", "")); pr.catch(() => {}); dcache.set(pair, pr); }
+      return dcache.get(pair)!;
+    };
+    for (const pb of pts ?? []) {
+      if (Date.now() - started > 110e3) break;
+      try {
+        // монети, на яких торгує інший серверний бот цього рахунку Bybit Demo, — не чіпати
+        const reserved = new Set<string>();
+        for (const k of owner.keys()) { const [u, e, p] = String(k).split("|"); if (u === pb.user_id && e === "bybit") reserved.add(p); }
+        const ex: any = pb.live ? await exFor(pb.user_id, "bybit") : null;
+        let old = pb.updated_at;
+        const save = async (state: unknown) => {
+          const at = new Date().toISOString();
+          const { data, error } = await admin.from("pt_bots").update({ state, updated_at: at }).eq("id", pb.id).eq("updated_at", old).select("id");
+          if (error || !data?.length) return false;
+          old = at; pb.state = state; return true;
+        };
+        const notify = async (text: string | null) => { if (text && wantMsg(prefsOf(pb.user_id), "other")) await tgSend(pb.user_id, text); };
+        if (pb.cmd === "close") {
+          const c = await ptClose({ bot: pb, ex, reserved, now: Date.now() });
+          await admin.from("pt_bots").update({ cmd: null, status: "paused" }).eq("id", pb.id).eq("cmd", "close");
+          if (await save(c.state)) await notify(`Orbix — портфельний тренд: ${c.state.ev[0].m}`);
+          ptDone++; continue;
+        }
+        const S: Record<string, any> = {};
+        for (const p of pb.pairs || []) { try { S[p] = await daily(p); } catch (_e) { /* монета без даних — без неї */ } }
+        const r = await ptStep({ bot: pb, S, ex, reserved, now: Date.now(), save });
+        if (r && (await save(r.state))) await notify(r.text);
+        ptDone++;
+      } catch (e) {
+        console.warn("runner pt failed", pb.id, (e as Error).message);
+        try {
+          const st: any = { ...(pb.state || {}), err: "server" };
+          st.ev = [{ t: Date.now(), m: `Сервер: ${(e as Error).message}`.slice(0, 200) }, ...(st.ev || [])].slice(0, 30);
+          await admin.from("pt_bots").update({ state: st, updated_at: new Date().toISOString() }).eq("id", pb.id);
+        } catch (_e) { /* журнал не критичний */ }
+      }
+    }
+  }
   // відмітка для сторожа (pg_cron runner_watchdog): немає відмітки понад 15 хв — тривога адміністраторам у Telegram
   if (!only) {
     const { error: he } = await admin.rpc("runner_beat", { p_ms: Date.now() - started, p_bots: rows?.length ?? 0, p_processed: done });
     if (he) console.warn("runner: runner_beat", he.message);
   }
-  return json({ ok: true, bots: rows?.length ?? 0, processed: done, skipped, events: evCount, paused: paused.length, parked, ms: Date.now() - started });
+  return json({ ok: true, bots: rows?.length ?? 0, processed: done, skipped, events: evCount, paused: paused.length, parked, pt: ptDone, ms: Date.now() - started });
 });

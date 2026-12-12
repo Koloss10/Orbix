@@ -39,3 +39,35 @@ test('Портфельний тренд: тренд угору — Long і пр�
   const l = E.ptRun(S, { lo: 1 }); assert.ok(Object.values(l.w).every((v) => v >= 0));
   assert.ok(r.fee > 0 && r.days === 400 - 61 - 1);
 });
+
+test('feeStat: частка комісій у прибутку до комісій; старі угоди без fee не рахуються', () => {
+  assert.equal(E.feeStat([{ pnl: 5 }]), null);
+  const k = E.feeStat([{ pnl: 6, fee: 2 }, { pnl: -1, fee: 1 }, { pnl: 9 }]);
+  assert.equal(k.n, 2); assert.equal(k.fee, 3); assert.equal(k.gross, 8); assert.ok(Math.abs(k.sh - 3 / 8) < 1e-12);
+  assert.equal(E.feeStat([{ pnl: -3, fee: 1 }]).sh, null);
+});
+
+test('ptSlice: дохідність і просадка лише за дні від t0', () => {
+  const r = { R: [0.1, -0.5, 0.2, -0.1], D: [1, 2, 3, 4] };
+  const s = E.ptSlice(r, 3); assert.equal(s.days, 2); assert.ok(Math.abs(s.ret - (1.2 * 0.9 - 1)) < 1e-12); assert.ok(Math.abs(s.dd + 0.1) < 1e-12);
+  assert.equal(E.ptSlice(r, 9).days, 0);
+});
+
+test('ptOrders: зменшення reduceOnly спершу, розворот — закриття і новий бік, дрібниці пропускаються', () => {
+  const F = { 'A/USDT': { step: 0.001, minQty: 0.001, minN: 5 }, 'B/USDT': { step: 1, minQty: 1, minN: 5 }, 'C/USDT': { step: 0.1, minQty: 0.1, minN: 5 } };
+  const px = { 'A/USDT': 100, 'B/USDT': 2, 'C/USDT': 10 };
+  const o = E.ptOrders({ w: { 'A/USDT': 0.5, 'B/USDT': -0.3, 'C/USDT': 0.101 }, px, pos: { 'B/USDT': 100, 'C/USDT': 10 }, F, dep: 1000 });
+  assert.equal(JSON.stringify(o[0]), JSON.stringify({ pair: 'B/USDT', side: 'SELL', qty: 100, ro: 1 }));           // Long B закрито повністю
+  assert.ok(o.some((x) => x.pair === 'B/USDT' && x.side === 'SELL' && x.qty === 150 && !x.ro)); // і відкрито Short 150
+  assert.ok(o.some((x) => x.pair === 'A/USDT' && x.side === 'BUY' && x.qty === 5 && !x.ro));
+  assert.ok(!o.some((x) => x.pair === 'C/USDT'), 'C: різниця 1 USDT — пропуск');
+  const z = E.ptOrders({ w: {}, px, pos: { 'A/USDT': -0.2 }, F, dep: 1000 });
+  assert.equal(JSON.stringify(z), JSON.stringify([{ pair: 'A/USDT', side: 'BUY', qty: 0.2, ro: 1 }]));              // ціль 0 — закрити навіть дрібну
+  assert.equal(JSON.stringify(E.ptOrders({ w: { 'A/USDT': 0.5 }, px, pos: {}, F, dep: 1000, skip: ['A/USDT'] })), JSON.stringify([]));
+});
+test('ptTarget: ваги на останній закритий день збігаються з ptRun', () => {
+  const D = 864e5, S = {}; for (const [k, a] of [['A/USDT', 0.004], ['B/USDT', -0.003], ['C/USDT', 0.001]]) S[k] = [...Array(200)].map((_, i) => ({ t: i * D, c: 100 * Math.exp(a * i + 0.02 * Math.sin(i * (1 + a * 100))) }));
+  const t = E.ptTarget(S, {}), r = E.ptRun(S, {});
+  assert.equal(t.t, 199 * D); for (const k of Object.keys(S)) assert.ok(Math.abs(t.w[k] - r.w[k]) < 1e-12);
+  assert.equal(E.ptTarget({ 'A/USDT': S['A/USDT'].slice(0, 50) }, {}), null);
+});
