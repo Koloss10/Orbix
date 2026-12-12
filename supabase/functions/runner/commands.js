@@ -70,7 +70,7 @@ export function applyCommands({ cmds, state, g, botId, mirror, native, price, no
     if ((c.kind === "close" || c.kind === "cancel" || c.kind === "add") && st.b && st.b.pos && !(price > 0)) break; // немає ціни — ця й наступні команди чекають наступного запуску (порядок зберігається)
     fl.cmd = c.id;
     if (c.kind === "stop_after") { fl.sa = 1; res(c, "done", "Пауза до кінця угоди: нових угод бот не відкриватиме, поточну доведе до кінця"); continue; }
-    if (c.kind === "resume") { const was = !!fl.sa; delete fl.sa; res(c, "done", was ? "Нові угоди знову дозволено" : "Нові угоди вже дозволено"); continue; }
+    if (c.kind === "resume") { const was = !!fl.sa; delete fl.sa; if (fl.sad) { delete fl.sad; fl.dok = now; } res(c, "done", was ? "Нові угоди знову дозволено" : "Нові угоди вже дозволено"); continue; }
     if (c.kind === "resync") {
       const p0 = st.b && st.b.pos, had = !!(st.xe || (fl.mis && fl.mis.on));
       delete st.xe; delete fl.mis;

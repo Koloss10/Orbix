@@ -2,6 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://krmnaypaitruhqgaxkfw.supabase.co" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orbix — торгові боти</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
@@ -463,6 +464,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <section id="v-aw" class="s" hidden>
 <div class="card"><h2>Orbix Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
+<details class="card" id="psc"><summary><b>Набір ботів</b> <span class="mu">— кілька пар, сума ділиться за ризиком</span></summary><div id="psv" style="margin-top:10px"></div></details>
 <details class="card" id="ptc"><summary><b>Портфельний тренд</b> <span class="mu">— кошик монет, як у трендових фондів</span></summary><div id="ptv" style="margin-top:10px"></div><div id="pts" style="margin-top:14px"></div></details>
 </section>
 
@@ -503,7 +505,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <div class="card"><h2>Тема оформлення</h2><div class="th" id="thl"></div><div id="thx"></div></div>
 <div class="card"><h2>Назва та логотип</h2><div class="br" id="brl"></div><p class="mu" style="margin-top:10px">Перед використанням назви перевірте вільність домену й торгової марки.</p></div>
 <div class="card"><h2>Звук і сповіщення</h2><div id="snd"></div></div>
-<div class="card"><h2>Дані</h2><p class="mu" style="margin-bottom:10px">Без входу боти й бектести зберігаються в цьому браузері. Після входу в акаунт (Профіль) вони зберігаються в хмарі Orbix і доступні з будь-якого пристрою. Тема, звук і месенджери завжди лишаються на цьому пристрої.</p><div class="row"><button class="b" id="exp">Експорт налаштувань</button><button class="b d" id="rs">Скинути демо</button></div></div>
+<div class="card"><h2>Дані</h2><p class="mu" style="margin-bottom:10px">Без входу боти й бектести зберігаються в цьому браузері. Після входу в акаунт (Профіль) вони зберігаються в хмарі Orbix і доступні з будь-якого пристрою. Тема, звук і месенджери завжди лишаються на цьому пристрої.</p><div class="row"><button class="b" id="exp">Експорт налаштувань</button><button class="b" id="imp">Імпорт ботів з файлу</button><input type="file" id="impf" accept="application/json,.json" hidden><button class="b d" id="rs">Скинути демо</button></div></div>
 </section>
 
 <section id="v-pf" class="s" hidden>
@@ -1567,6 +1569,24 @@ function labBt(g,per,dep,N=60,seed=1){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g
    Старі угоди без поля fee не враховуються; без жодної угоди з fee — null */
 function feeStat(tr){const T=(tr||[]).filter(t=>t&&typeof t.fee==='number');if(!T.length)return null;let fee=0,net=0;for(const t of T){fee+=t.fee;net+=t.pnl||0}
 const gross=net+fee;return{n:T.length,fee,gross,sh:gross>0?fee/gross:null}}
+/* ---------- Сторож розриву «бектест / наживо» (v62) ----------
+   bxOf — очікування з перевірки Pilot (останні 30 % періоду, яких підбір не бачив): pd — PnL USDT за день, wr — вінрейт, tw — угод за тиждень.
+   driftOf — порівняння з угодами наживо за останні до 21 днів роботи (не раніше старту t0): відповідь лише після 14 днів.
+   warn: (a) щонайменше 5 угод, сумарно в мінусі, а бектест був у плюсі, і вінрейт нижчий на 15+ пунктів;
+         (b) бектест чекав щонайменше 6 угод, а наживо — жодної. */
+const DRIFT={win:21,min:14,n:5,wr:15,quiet:6};
+function bxOf(st,days,at){if(!st||!(days>0))return null;return{pd:+(st.pnl/days).toFixed(4),wr:Math.round(st.wr||0),tw:+((st.n||0)/days*7).toFixed(2),at:at||0}}
+function driftOf(bx,tr,t0,now){if(!bx)return{st:'na'};const from=Math.max(+t0||0,now-DRIFT.win*864e5),days=(now-from)/864e5;if(days<DRIFT.min)return{st:'na',days};
+const T=(tr||[]).filter(t=>t&&t.ts>=from),n=T.length,pnl=T.reduce((a,t)=>a+(+t.pnl||0),0),wr=n?T.filter(t=>t.pnl>0).length/n*100:0,exp=bx.tw*days/7,r={days,n,pnl,pd:pnl/days,wr,exp};
+if(n>=DRIFT.n&&pnl<0&&bx.pd>0&&wr<bx.wr-DRIFT.wr)return{...r,st:'warn',why:`за ${Math.round(days)} дн. ${n} угод у мінусі (${pnl.toFixed(2)} USDT), вінрейт ${Math.round(wr)} % проти ${bx.wr} % у бектесті`};
+if(!n&&exp>=DRIFT.quiet)return{...r,st:'warn',why:`за ${Math.round(days)} дн. жодної угоди, хоча бектест очікував близько ${Math.round(exp)}`};
+return{...r,st:'ok'}}
+/* відбиток налаштувань для очікування: якщо бота відредагували (крім суми й службових полів «_»), очікування з бектесту вже не про нього */
+function bxSig(g){const o={};for(const k of Object.keys(g||{}).sort())if(k[0]!=='_'&&k!=='base'&&k!=='name')o[k]=g[k];const s=JSON.stringify(o);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+/* очікування для бота, створеного з Pilot: E — результат evalC, per — період підбору (год) */
+const bxFor=(E,per)=>{const b=bxOf(E.st,per*.3/24,Date.now());return b?{...b,k:bxSig(normG({...DEF,...E.g})),b:+E.g.base||0}:null};
+/* очікування дійсне, лише якщо налаштування бота не змінювались після підбору */
+const bxLive=g=>g&&g._bx&&g._bx.k===bxSig(g)?g._bx:null;
 /* ---------- Стакан і стрічка угод (v51): чиста логіка без мережі й DOM ----------
    Повідомлення Bybit V5 (публічний WebSocket): orderbook.<глибина>.<символ> — snapshot / delta (обсяг "0" — рівень зник;
    u = 1 — повний знімок після перезапуску сервісу біржі), publicTrade.<символ> — угоди {T, S: Buy | Sell, v, p}.
@@ -1618,6 +1638,20 @@ const d=Math.sqrt(24)*PF_Z,cr=[];for(let i=0;i<K.length;i++)for(let j=i+1;j<K.le
 /* β до BTC: за спільними годинами BTC (якщо його історія є) */let beta=0;const B=S[btc]&&S[btc].length>=48?S[btc]:null;
 if(B){const s=new Set(B.map(x=>x.t)),Tb=T.filter(t=>s.has(t)),rb=pfRet(B,Tb),vb=pfCov(rb,rb);if(vb>0)for(const k of K)beta+=W[k]*pfCov(pfRet(S[k],Tb),rb)/vb}
 return{var:Math.sqrt(Math.max(0,v2))*d,sum:sum*d,cr,beta,miss,n:m,pairs:K.map((k,i)=>({pair:k,v:W[k],vol:Math.sqrt(Math.max(0,C[i][i]))*Math.sqrt(24)}))}}
+/* ---------- Набір ботів Pilot (v62): вибір пар і розподіл суми за ризиком ----------
+   Відбір лише за тим, що підбір бачив до перевірки: варіант не «слабкий» (на відборі в плюсі), кореляція цін до перевірки
+   з уже взятою парою не вища за mc (інакше це той самий ризик двічі). Частка суми ∝ 1 / ризик бота (запас на просадку / депозит). */
+function setCorr(A,B){const m=new Map(B.map(x=>[x.t,x.c])),a=[],b=[];let pa=null,pb=null;
+for(const x of A){const y=m.get(x.t);if(y==null)continue;if(pa!=null){a.push(Math.log(x.c/pa));b.push(Math.log(y/pb))}pa=x.c;pb=y}
+const n=a.length;if(n<30)return 0;const ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let c=0,va=0,vb=0;
+for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return va>0&&vb>0?c/Math.sqrt(va*vb):0}
+/* L — [{p, sc (оцінка відбору), risk (частка депозиту на просадку), roi (перевірка, %), weak, cl ([{t,c}] до перевірки)}] */
+function setPick(L,mc=.9){const keep=[],drop=[];for(const x of [...L].sort((a,b)=>b.sc-a.sc)){
+if(x.weak){drop.push({p:x.p,why:'на відборі не було стійкого варіанта'});continue}
+const tw=keep.find(k=>setCorr(k.cl,x.cl)>mc);if(tw){drop.push({p:x.p,why:'рухається майже як '+tw.p});continue}keep.push(x)}
+const iv=keep.map(x=>1/Math.max(+x.risk||0,.02)),S=iv.reduce((a,v)=>a+v,0)||1,N=L.length||1;
+const K=keep.map((x,i)=>({p:x.p,w:iv[i]/S,f:iv[i]/S*N,roi:x.roi}));
+return{keep:K,drop,roi:K.reduce((a,x)=>a+x.w*x.roi,0)}}
 /* ---------- Портфельний тренд (v59): часовий імпульс на кошику монет з розміром за волатильністю ----------
    Як у фондів, що слідують за трендом (CTA): щодня для кожної монети сигнал = середнє sign(дохідність за H днів) по кількох горизонтах
    (−1…1; лише Long — 0…1), вага ∝ сигнал / волатильність монети (60 днів), потім увесь портфель масштабується до цільової річної
@@ -2072,9 +2106,9 @@ if(!$('#h-pnl')){h.innerHTML=`<div class="card hero2"><div class="h-orb" aria-hi
 <div class="h-main"><div class="h-l"><div class="mu">Прибуток ботів, USDT</div><div class="h-big"><span class="hv" id="h-pnl">0,00</span><span class="h-pct" id="h-pct"></span></div><div class="h-sub" id="h-day"></div></div>
 <div class="h-ring" id="h-ring"></div></div>
 <div class="h-chips" id="h-chips"></div><div class="h-chart" id="h-ch"></div>
-<div class="row h-btn"><button class="b p" id="h-aw">Orbix Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div>`;
+<div class="row h-btn"><button class="b p" id="h-aw">Orbix Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div><div id="attn"></div>`;
 HERO.ck=null;$('#h-aw').onclick=()=>go('aw');$('#h-nb').onclick=()=>go('bd');$('#h-mk').onclick=()=>go('mk')}
-const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
+if(typeof attnR==='function'&&!ATN.busy)attnR();const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
 const d0=Math.floor(Date.now()/864e5)*864e5,day=all.reduce((a,t)=>a+((+t.ts||0)>=d0?+t.pnl||0:0),0),dn=all.filter(t=>(+t.ts||0)>=d0).length;
 const w=all.filter(t=>t.pnl>0).length,wr=all.length?w/all.length:0;
 $('#h-st').className='h-pill '+(on?'on':'off');$('#h-st').innerHTML=`<i></i>${on?(srv?`Сервер 24/7 · ${srv} з ${on} ботів`:`Працюють ${on} з ${bots.length} ботів`):(bots.length?'Усі боти на паузі':BLOAD?'Завантажую ботів…':'Ботів ще немає')}`;
@@ -2106,7 +2140,7 @@ if(a==='mon'){go('mon');return}
 if(a==='ai'){aiOpen({type:'bot',id:x.rid},`Проаналізуй бота ${x.g.pair}: стан, позицію, ризики й останні події. Чи все гаразд?`);return}
 if(a==='srv'||a==='tn')x.demo=0; // користувач узяв демо-бота в роботу — тепер це звичайний бот
 if(a==='srv'){srvToggle(x);return}
-if(a==='tn'){if(!x.tn){const o=bots.find(y=>y!==x&&y.tn&&y.g.fut&&y.g.pair===x.g.pair);if(o){toast('На демо-рахунку вже торгує бот '+x.g.pair+' — позиції на біржі злилися б в одну. Вимкніть «Тестнет» в іншому боті або виберіть іншу пару.');return}}x.tn=!x.tn;sbots();lst();toast(x.tn?'Угоди бота '+x.g.pair+' дублюватимуться на демо-рахунку біржі'+(x.srv?' — сервером, цілодобово.'+rkWarn(x):' (поки застосунок відкритий)'):'Тестнет для бота вимкнено');return}
+if(a==='tn'){if(!x.tn){const o=bots.find(y=>y!==x&&y.tn&&y.g.fut&&y.g.pair===x.g.pair);if(o){toast('На демо-рахунку вже торгує бот '+x.g.pair+' — позиції на біржі злилися б в одну. Вимкніть «Тестнет» в іншому боті або виберіть іншу пару.');return}}x.tn=!x.tn;if(x.tn&&x.srv&&!(x.b&&x.b.pos)&&confirm('Почати з пробного запуску?\n\n14 днів бот торгує лише в моделі, без ордерів на біржі. Потім сервер сам увімкне ордери, якщо бот не гірший за бектест (інакше повідомить і чекатиме).\n\nOK — пробний запуск, Скасувати — ордери одразу.'))x.g._tr=Date.now()+14*864e5;else if(x.tn)delete x.g._tr;sbots();lst();toast(x.tn&&x.g._tr?'Пробний запуск '+x.g.pair+': 14 днів лише модель, потім ордери на демо-рахунку.':x.tn?'Угоди бота '+x.g.pair+' дублюватимуться на демо-рахунку біржі'+(x.srv?' — сервером, цілодобово.'+rkWarn(x):' (поки застосунок відкритий)'):'Тестнет для бота вимкнено');return}
 if(a==='x'){if(!confirm('Видалити бота '+ttl(x)+'?'))return;if(srvLive(x)&&confirm(FLATQ(x.g.pair)))srvFlat(x);bots=bots.filter(b=>b!==x)}else{setOn(x,!x.on);if(!x.on&&srvLive(x))toast('Бот '+x.g.pair+' на паузі: сервер зніме його лімітні докупівлі на біржі (до 5 хв). Відкрита позиція лишиться зі своїм стопом.')}sbots();lst()}
 $('#bl').onclick=botClick;$('#bl2').onclick=botClick;
 const killAll=async()=>{if(!confirm('Поставити всіх ботів на паузу?'))return;const L=bots.filter(srvLive);if(L.length&&confirm(FLATQ('ботів ('+L.map(x=>x.g.pair).join(', ')+')')))L.forEach(srvFlat);bots.forEach(x=>setOn(x,false));sloc();lst();FEED.unshift({t:now(),m:'Аварійна зупинка: усі боти на паузі'});sv('zfeed',FEED);feedR();
@@ -2661,9 +2695,11 @@ if(c.nf!==-2)return setTimeout(()=>{try{done(auto(c,0))}catch(e){fail(e)}},30);
 /* самостійний підбір: крок за кроком із прогресом, щоб екран не зависав */
 const tok=AW.tok={},it=autoSelG(c,0),tick=()=>{if(AW.tok!==tok)return;try{const x=it.next().value;if(!x)return;if(x.done)return done(x.done);
 o.innerHTML=`<p class="mu">${esc(x.t)}</p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(x.p*100)}"><i style="width:${Math.round(x.p*100)}%"></i></div>`;setTimeout(tick,15)}catch(e){fail(e)}};setTimeout(tick,30)}),c.per+300)}
-$('#awb').onclick=()=>{let p=$('#awp').value.trim().toUpperCase();if(!p.includes('/'))p+='/USDT';awRun({pair:p,ex:$('#awe').value,amt:+$('#awa').value||0,per:+$('#awr2').value,tf:+$('#awt').value,dr:+$('#awd').value,trend:+$('#awtr').value,nf:+$('#awnf').value,nf2:+$('#awnf2').value,sm:+$('#awrr').value>0?1:+$('#awsm').value,rv:+$('#awrv').value,fut:+$('#awm').value,lev:+$('#awl').value,grd:+$('#awgt').value===1?1:0,trd:+$('#awgt').value===2?1:0,on:+$('#awo').value,rr:+$('#awrr').value,ch:+$('#awch').value,rg:+$('#awrg').value,eo:+$('#aweo').value?undefined:0,mt:+$('#awmt').value,p2:$('#awp2').value})};
+/* налаштування Pilot з форми (pair — з поля пари або заданий) */
+function awCfg(pair){let p=pair||$('#awp').value.trim().toUpperCase();if(!p.includes('/'))p+='/USDT';return{pair:p,ex:$('#awe').value,amt:+$('#awa').value||0,per:+$('#awr2').value,tf:+$('#awt').value,dr:+$('#awd').value,trend:+$('#awtr').value,nf:+$('#awnf').value,nf2:+$('#awnf2').value,sm:+$('#awrr').value>0?1:+$('#awsm').value,rv:+$('#awrv').value,fut:+$('#awm').value,lev:+$('#awl').value,grd:+$('#awgt').value===1?1:0,trd:+$('#awgt').value===2?1:0,on:+$('#awo').value,rr:+$('#awrr').value,ch:+$('#awch').value,rg:+$('#awrg').value,eo:+$('#aweo').value?undefined:0,mt:+$('#awmt').value,p2:$('#awp2').value}}
+$('#awb').onclick=()=>awRun(awCfg());
 $('#awr').onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.v!=null){awi=+t.dataset.v;awShow(awi);return}
-const E=AW.r[awi],c=AW.c;if(t.dataset.a==='a'){withData(dk(E.g),null,()=>{mk(E.g,c.ex);sbots();lst();go(VARIANT===2?'bots':'ov')})}else if(t.dataset.a==='f'){addFav(E,c.ex);t.textContent='Додано в топові'}else{fill(E.g,c.ex);$('#fper').value=c.per;$('#fdp').value=Math.round(c.amt||E.need);go('bd')}};
+const E=AW.r[awi],c=AW.c;if(t.dataset.a==='a'){withData(dk(E.g),null,()=>{mk({...E.g,_bx:bxFor(E,c.per)},c.ex);sbots();lst();go(VARIANT===2?'bots':'ov')})}else if(t.dataset.a==='f'){addFav(E,c.ex);t.textContent='Додано в топові'}else{fill(E.g,c.ex);$('#fper').value=c.per;$('#fdp').value=Math.round(c.amt||E.need);go('bd')}};
 $('#awg').onclick=()=>go('aw');
 /* «Скільки фільтрів додати» — лише для самостійного підбору */
 const AWD=['awnf','awnf2','awsm','awrr','awo','aweo','awtr','awrv'];
@@ -2751,6 +2787,39 @@ return{md:{mode:MD.mode,src:MD.src,fut:MD.fut,flt:MD.flt,xflt:MD.xflt,fr:MD.fr,o
 /* виконати дію у фоні; null — Worker недоступний (викликач рахує по-старому) */
 function oxRun(op,a,keys,pairs,prog){const w=oxWorker();if(!w)return null;const id=++OXN,d=oxPack(keys,pairs);
 return new Promise((ok,no)=>{OXQ.set(id,{ok,no,prog});try{w.postMessage({id,op,a,...d})}catch(e){OXQ.delete(id);no(e)}})}
+/* ---------- Pilot: набір ботів (v62) ----------
+   Ті самі налаштування Pilot — на кількох парах по черзі; кожна пара підбирається на свою частку суми.
+   Відбір пар і частки — setPick (06-pset.js): лише за інформацією до перевірки; результат перевірки (останні 30 %) показується чесно. */
+const PSD='BTC/USDT, ETH/USDT, SOL/USDT, XRP/USDT, DOGE/USDT, ADA/USDT';
+const PSET={busy:0,stop:0,r:null,msg:''};
+const psList=()=>[...new Set(String(($('#psp')||{}).value||PSD).toUpperCase().split(/[\s,;]+/).filter(Boolean).map(x=>x.includes('/')?x:x.replace(/USDT$/,'')+'/USDT'))].slice(0,8);
+function psR(){const el=$('#psv');if(!el)return;const r=PSET.r,pc=v=>(v>0?'+':'')+n2(v,2)+' %';
+const head=`<p class="mu pfh">Pilot підбирає бота на кожній парі окремо (до 8 пар), відкидає пари без стійкого варіанта і ті, що рухаються майже однаково, а суму ділить так, щоб ризикованіший бот отримав меншу частку. Сума береться з поля «Сума» вище. Займає кілька хвилин.</p>
+<label class="blf"><span class="mu">Пари через кому</span><input id="psp" value="${esc(localStorage.getItem('ox_psp')||PSD)}" autocomplete="off"></label>
+<div class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap"><button class="b p" data-ps="go" ${PSET.busy?'disabled':''}>Підібрати набір</button>${PSET.busy?'<button class="b" data-ps="x">Зупинити</button>':''}</div>${PSET.msg?`<p class="mu">${esc(PSET.msg)}</p>`:''}`;
+if(!r){el.innerHTML=head;return}
+el.innerHTML=head+(r.keep.length?`<div class="k">${K('Ботів у наборі',r.keep.length)}${K('Перевірка набору',pc(r.roi),cls(r.roi))}${K('Сума',n2(r.amt,0)+' USDT')}</div>
+<div class="rptw"><table><thead><tr><th>Пара</th><th>Частка</th><th>Перевірка</th><th>Угод</th></tr></thead><tbody>${[...r.keep].sort((a,b)=>b.w-a.w).map(x=>`<tr><td>${esc(x.p)}</td><td>${n2(x.w*100,0)} %</td><td class="${cls(x.roi)}">${pc(x.roi)}</td><td>${x.n}</td></tr>`).join('')}</tbody></table></div>
+<p class="mu pfh">Перевірка — останні 30 % періоду, яких підбір не бачив; пари й частки вибрано без неї.</p>
+<div class="row" style="margin:8px 0"><button class="b p" data-ps="mk">Створити ${r.keep.length} paper-ботів</button></div>`:'<p class="dn">Жодна пара не пройшла відбір — спробуйте інші пари, довший період або більшу суму.</p>')
++(r.drop.length?`<p class="mu">Не взято: ${r.drop.map(d=>`${esc(d.p)} — ${esc(d.why)}`).join('; ')}.</p>`:'')}
+const psData=c=>MD.mode==='demo'?Promise.resolve():Promise.race([need(dk(c),c.per+300),new Promise((_,j)=>setTimeout(()=>j(new Error('дані не завантажились')),90e3))]);
+function psPilot(c){const bg=oxRun('pilot',{c},[dk(c)],[c.pair],x=>{PSET.msg=c.pair+': '+x.t;psR()});
+if(bg)return bg.then(r=>r.list);return new Promise((res,rej)=>setTimeout(()=>{try{res(c.grd?gridAuto(c):c.trd?trendAuto(c):auto(c,0))}catch(e){rej(e)}},30))}
+async function psGo(){const L=psList(),c0=awCfg(L[0]||'BTC/USDT');if(L.length<2)return toast('Вкажіть щонайменше 2 пари.');if(!(c0.amt>0))return toast('Для набору вкажіть суму в полі «Сума».');
+try{localStorage.setItem('ox_psp',$('#psp').value)}catch(e){}
+PSET.busy=1;PSET.stop=0;PSET.r=null;const items=[],G={},fails=[];
+for(const p of L){if(PSET.stop)break;const c={...awCfg(p),amt:c0.amt/L.length,p2:''};PSET.msg='Підбираю '+p+'…';psR();
+try{if(!PAIRS[p]||!listed(p,c.ex))throw new Error('пари немає на біржі');await psData(c);const t=await psPilot(c);if(!t||!t.length)throw new Error('немає варіанта з достатньою кількістю угод');
+const E=evalC(t[0],c),now=Date.now(),t1=now-c.per*3600e3,t2=now-c.per*.3*3600e3,cl=(DT[dk(c)]||[]).filter(x=>x.t>=t1&&x.t<t2).map(x=>({t:x.t,c:x.c}));
+G[p]={g:{...E.g,_bx:bxFor(E,c.per)},ex:c.ex,n:E.st.n};items.push({p,sc:t[0].sc,weak:t[0].sc<-1e8,risk:E.dep>0?E.reserve/E.dep:1,roi:E.st.roi,cl})}catch(e){fails.push({p,why:e.message||String(e)})}}
+const S=setPick(items);S.drop=S.drop.concat(fails);S.keep=S.keep.map(x=>({...x,n:G[x.p].n}));S.amt=c0.amt;S.G=G;
+PSET.r=S;PSET.busy=0;PSET.msg=PSET.stop?'Зупинено — набір із пар, підібраних до зупинки.':'';psR()}
+/* частка суми задає перший ордер бота; нижче мінімуму біржі — бота не створюємо (сказати, скільки бракує) */
+function psMake(){const r=PSET.r;if(!r)return;let n=0;const low=[];for(const x of r.keep){const s=r.G[x.p];if(!s)continue;const g={...s.g,base:+(s.g.base*x.f).toFixed(2)},mn=minN({pair:g.pair,fut:g.fut});
+if(g.base*(g.fut?g.lev||1:1)<mn){low.push(x.p);continue}mk(g,s.ex);n++}
+sbots();lst();toast(`Створено ${n} paper-ботів${low.length?`; ${low.join(', ')} — частка замала для мінімального ордера біржі, збільште суму`:''}. Кожного можна запустити на сервері окремо.`)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ps]');if(!t)return;const a=t.dataset.ps;if(a==='go'&&!PSET.busy)psGo();else if(a==='x')PSET.stop=1;else if(a==='mk')psMake()});
 /* ---------- Портфельний тренд (v59): перевірка на кошику монет за денними свічками ф'ючерсів ----------
    Дані — денні свічки біржі (Binance або Bybit, до ~4 років); без мережі (демо) — з годинних свічок, що вже є в браузері. */
 const PTD='BTC, ETH, SOL, XRP, DOGE, ADA, LINK, AVAX, DOT, LTC, BCH, TRX, ATOM, NEAR, FIL, UNI, ETC, XLM, AAVE, BNB';
@@ -2822,6 +2891,28 @@ else if(a==='del'){if(!confirm(Object.keys((b.state||{}).w||{}).length&&b.live?'
 if(r&&r.error)throw new Error(r.error.message);toast(a==='close'?'Команду надіслано: сервер закриє позиції під час найближчого запуску (до 5 хв).':a==='new'?'Бота створено. Перший розрахунок — під час найближчого запуску сервера.':'Готово.');ptsLoad()}
 catch(e){toast('Не вдалося: '+e.message)}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-pts]');if(t)ptsAct(t.dataset.pts)});
+/* ---------- «Що потребує уваги» (v62): зведення на головній замість пошуку по картках ----------
+   Помилки серверних ботів, ліміти ризику, відставання від бектесту, пробні запуски, дорогі комісії, портфельний бот.
+   Кнопка «Перевірити на свіжих даних»: кожен бот з очікуванням Pilot — бектест за останні 30 днів проти очікування. */
+const ATN={chk:null,busy:0};
+function attnItems(){const L=[];for(const x of bots){const n=esc(x.g.pair);
+const e=typeof srvErr==='function'?srvErr(x):null;if(e)L.push(['dn',`${n}: ${esc(e.t)}`]);
+if(x.srv&&x.srvSad)L.push(['dn',`${n}: відстає від бектесту — нові угоди призупинено`]);
+if(x.srv&&x.tn&&x.srvRl&&x.srvRl.t)L.push(['dn',`${n}: ліміт ризику — ${esc(x.srvRl.t)}`]);
+if(typeof trialOn==='function'&&trialOn(x))L.push(['mu',`${n}: пробний запуск${x.srvTrw?' — відстає від бектесту, ордери не ввімкнено':''}`]);
+const k=feeStat(x.b&&x.b.tr);if(k&&k.n>=5&&k.sh!=null&&k.sh>.4)L.push(['mu',`${n}: комісія з'їдає ${Math.round(k.sh*100)} % прибутку`])}
+const pb=typeof PTS!=='undefined'&&PTS.b;if(pb&&pb.state&&pb.state.err&&pb.state.err!=='history')L.push(['dn','Портфельний тренд: '+({keys:'немає ключа Bybit Demo',order:'перебудову не завершено',server:'помилка сервера'}[pb.state.err]||pb.state.err)]);
+return L}
+function attnR(){const el=$('#attn');if(!el)return;if(!bots.length){if(ATN.h!==''){ATN.h='';el.innerHTML=''}return}const L=attnItems(),C=ATN.chk;
+const h=`<div class="card"><h2>Що потребує уваги</h2>${L.length?L.map(([c,t])=>`<p class="${c}" style="margin:4px 0">${c==='dn'?'⚠ ':'ℹ '}${t}</p>`).join(''):'<p class="mu">Усе гаразд: помилок і відставань від бектесту немає.</p>'}
+<div class="row" style="margin-top:8px"><button class="b sm" data-atn="chk" ${ATN.busy?'disabled':''}>${ATN.busy?'Перевіряю…':'Перевірити ботів на свіжих даних'}</button></div>
+${C?(C.length?`<div class="rptw" style="margin-top:8px"><table><thead><tr><th>Бот</th><th>30 днів</th><th>Очікування</th><th>Висновок</th></tr></thead><tbody>${C.map(r=>`<tr><td>${esc(r.p)}</td><td class="${cls(r.pnl)}">${f(r.pnl)}</td><td>${r.exp==null?'—':f(r.exp)}</td><td class="${r.k==='bad'?'dn':r.k==='weak'?'':'up'}">${r.v}</td></tr>`).join('')}</tbody></table></div><p class="mu pfh">Бектест кожного бота за останні 30 днів (USDT) проти очікування з Pilot. «Збитковий» — варто перепідібрати в Pilot.</p>`:'<p class="mu">Немає ботів, створених з Pilot, — порівнювати нема з чим.</p>'):''}</div>`;if(h!==ATN.h){ATN.h=h;el.innerHTML=h}}
+async function attnCheck(){ATN.busy=1;attnR();const R=[];for(const x of bots){const bx=bxLive(x.g);if(!bx)continue;
+try{await mpNeed(dk(x.g));const dep=x.g.base*ladder(x.g)*2,s=summ(bt({...x.g},720,dep,0),dep),exp=bx.b>0?bx.pd*30*x.g.base/bx.b:null;
+const k=s.pnl<0?'bad':exp!=null&&s.pnl<exp*.5?'weak':'ok';R.push({p:x.g.pair,pnl:s.pnl,exp,k,v:k==='bad'?'збитковий':k==='weak'?'слабше за бектест':'у нормі'})}
+catch(e){R.push({p:x.g.pair,pnl:0,exp:null,k:'weak',v:'немає даних'})}await new Promise(r=>setTimeout(r,20))}
+ATN.chk=R;ATN.busy=0;attnR()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-atn="chk"]')&&!ATN.busy)attnCheck()});
 /* ---------- список ботів (фільтри, сортування, розгорнуті налаштування) і статистика за період ---------- */
 /* налаштування бота коротко: біржа й маржа, вхід, сітка (кожен ордер: відступ від входу, обсяг, умови), вихід */
 function cfgHtml(x){const g={...DEF,...x.g},L=[],pc=v=>n2(v*100,2).replace(/,?0+$/,'')+' %',row=(k,v)=>`<div class="tr"><span class="mu">${k}</span><span>${v}</span></div>`;
@@ -3002,6 +3093,14 @@ $('#thl').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;SET.the
 $('#thx').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw;SET[k]=SET[k]===0?1:0;sv('zset',SET);if(k==='anim')fxApply();setR()};
 $('#brl').onclick=e=>{const b=e.target.closest('[data-br]');if(!b)return;SET.brand=b.dataset.br;sv('zset',SET);applyTheme();setR()};
 $('#snd').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k=b.dataset.sw;if(k.startsWith('ev:'))SET.ev[k.slice(3)]=SET.ev[k.slice(3)]?0:1;else{SET[k]=SET[k]?0:1;if(k==='push'&&SET.push&&'Notification'in window&&Notification.permission!=='granted')Notification.requestPermission().then(p=>{if(p!=='granted'){SET.push=0;sv('zset',SET);setR()}})}sv('zset',SET);setR()};
+/* імпорт ботів (v62) з файлу «Експорт налаштувань»: лише налаштування ботів, усі — на паузі й без сервера/біржі; ключі й месенджери не імпортуються */
+function impBots(d){const L=Array.isArray(d&&d.bots)?d.bots.slice(0,100):[];let n=0;const bad=[];
+for(const b of L){const g=b&&b.g;if(!g||typeof g!=='object'||typeof g.pair!=='string'||!PAIRS[g.pair]){bad.push(g&&g.pair||'?');continue}
+const c={...g};delete c._tr;try{mk(c,typeof b.ex==='string'?b.ex:'Binance',false);n++}catch(e){bad.push(g.pair)}}
+if(n){sbots();lst()}toast(n?`Імпортовано ботів: ${n} (усі на паузі)${bad.length?'; пропущено: '+bad.slice(0,5).join(', '):''}.`:'У файлі немає ботів Orbix.')}
+$('#imp').onclick=()=>$('#impf').click();
+$('#impf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6)return toast('Файл завеликий.');
+const r=new FileReader();r.onload=()=>{try{impBots(JSON.parse(r.result))}catch(er){toast('Не вдалося прочитати файл: '+er.message)}};r.readAsText(f)};
 $('#exp').onclick=()=>{const d={set:SET,ms:{...MS,tg:{...MS.tg,token:'***'}},bots:bots.map(({g,ex,on})=>({g,ex,on})),ex:cx};const a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(d,null,1));a.download=BRANDS[SET.brand].n.toLowerCase()+'-settings.json';a.click()};
 $('#rs').onclick=()=>{if(!confirm('Скинути всі демо-дані (боти, бектести, топ, налаштування)?'))return;try{['zorya3','zex','zbt','zpf','ztop','ztf','zset','zms','zfeed','zseed','zfavp','zuid'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload()};
 
@@ -3082,7 +3181,7 @@ const VIEWS=['ov','bots','mk','ob','aw','bd','bs','jr','st','mon','sx','set','pf
 function fsOff(){for(const e of document.querySelectorAll('.xfs'))e.classList.remove('xfs');const lk=$('#lk');if(!lk||lk.hidden)document.body.style.overflow=''}
 function go(n){fsOff();if(n!=='ob'&&typeof obStop==='function')obStop(1);if(n!=='bd'&&typeof edEnd==='function')edEnd();if(n==='top'){go('ov');setTimeout(()=>{const e=$('#home-top');e&&e.scrollIntoView({behavior:'smooth',block:'start'})},50);return}
 if(n==='fb'&&CUR!=='fb')FB.from=CUR;VIEWS.forEach(k=>{const e=$('#v-'+k);if(e)e.hidden=k!==n});CUR=n;$$('.mi').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));$$('#tab button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===n));mnu(0);scrollTo(0,0);
-if(n==='st')sta();if(n==='ob')obOpen();if(n==='aw'&&typeof ptR==='function'){ptR();ptsLoad()}if(n==='mon')monR(1);if(n==='bd'){pv();mpR()}if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
+if(n==='st')sta();if(n==='ob')obOpen();if(n==='aw'&&typeof ptR==='function'){ptR();ptsLoad();psR()}if(n==='mon')monR(1);if(n==='bd'){pv();mpR()}if(n==='bs')bsl();if(n==='pf')pfr();if(n==='sx')sxr();if(n==='set')setR();if(n==='jr')jr();if(n==='mk')mkt();if(n==='bots')lst();if(n==='adm')admR(1);if(typeof aiFabSync==='function')aiFabSync();if(n==='ai'){aiR();if(AI.list===null&&!AI.off)aiList()}if(n==='fb'){FB.msg='';fbR();fbMine()}if(n==='ov')$$('.chv').forEach(c=>{if(c.offsetParent)c._d()})}
 $('#mb').onclick=()=>mnu($('#mn').hidden);$('#sh').onclick=()=>mnu(0);$('#brand').onclick=()=>go('ov');
 addEventListener('keydown',e=>{if(e.key==='Escape')mnu(0)});
 $('#mn').onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.v)go(t.dataset.v)};
@@ -3574,7 +3673,7 @@ toast(x.srv?'Бот '+x.g.pair+' переходить на сервер (до 5 
 async function srvLoad(){if(!SB||!CLOUD.u||SRV.busy)return;const L=bots.filter(x=>x.srv&&x.rid);if(!L.length)return;SRV.busy=1;try{
 const ids=L.map(x=>x.rid),s=await SB.from('bot_state').select('bot_id,state,updated_at').in('bot_id',ids);
 if(!s.error)for(const r of s.data||[]){const x=L.find(y=>y.rid===r.bot_id),st=r.state||{};if(!x||!st.b)continue;
-const b=mkBot(x.g);b.pos=st.b.pos||null;if(st.b.gs)b.gs=st.b.gs;if(st.b.gn)b.gn=st.b.gn;b.lc=st.b.lc||0;x.srvGq=st.fl&&st.fl.gq||null;b.tr=Array.isArray(st.b.tr)?st.b.tr:[];b.cd=st.b.cd||0;b.cum=st.b.cum||0;x.b=b;x.pk=st.pk||0;x.dd=st.dd||0;x.lt=st.lt||x.lt;x.srvSt=1;x.srvAt=Date.parse(r.updated_at);x.srvMis=st.fl&&st.fl.mis||null;x.srvRl=st.fl&&st.fl.rl||null;x.srvXs=st.xs;x.srvXe=st.xe||null;x.srvXr=st.xr||null;x.srvPend=Array.isArray(st.pend)?st.pend.length:0;x.srvSa=!!(st.fl&&st.fl.sa);x.srvMc=!!(st.fl&&st.fl.mc)}
+const b=mkBot(x.g);b.pos=st.b.pos||null;if(st.b.gs)b.gs=st.b.gs;if(st.b.gn)b.gn=st.b.gn;b.lc=st.b.lc||0;x.srvGq=st.fl&&st.fl.gq||null;b.tr=Array.isArray(st.b.tr)?st.b.tr:[];b.cd=st.b.cd||0;b.cum=st.b.cum||0;x.b=b;x.pk=st.pk||0;x.dd=st.dd||0;x.lt=st.lt||x.lt;x.srvSt=1;x.srvAt=Date.parse(r.updated_at);x.srvMis=st.fl&&st.fl.mis||null;x.srvRl=st.fl&&st.fl.rl||null;x.srvXs=st.xs;x.srvXe=st.xe||null;x.srvXr=st.xr||null;x.srvPend=Array.isArray(st.pend)?st.pend.length:0;x.srvSa=!!(st.fl&&st.fl.sa);x.srvSad=!!(st.fl&&st.fl.sad);x.srvTrd=!!(st.fl&&st.fl.trd);x.srvTrw=!!(st.fl&&st.fl.trw);x.srvMc=!!(st.fl&&st.fl.mc)}
 const e=await SB.from('bot_events').select('id,bot_id,level,message,created_at').in('bot_id',ids).order('created_at',{ascending:false}).limit(30);
 if(!e.error){let add=0;for(const r of (e.data||[]).slice().reverse()){if(SRV.seen.has(r.id))continue;SRV.seen.add(r.id);FEED.unshift({t:new Date(r.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),m:'☁ '+r.message});add++}
 if(add){FEED=FEED.slice(0,60);sv('zfeed',FEED);feedR()}}
@@ -3588,8 +3687,11 @@ const errLine=x=>{const e=srvErr(x);if(!e)return'';
 return`${e.xe?`<p class="dn" style="margin:0">⚠ ${esc(e.t)} · ${ago(e.at)}</p>`:''}<div class="ac"><button class="b sm p" data-a="cmd" data-k="resync" data-id="${x.id}">${x.b.pos?'Перезапустити угоду':'Скинути помилку'}</button><button class="b sm" data-a="mon" data-id="${x.id}">Деталі</button></div>`};
 const srvMisL=x=>{const m=x.srvMis;if(!x.tn||!m||!m.t||(m.k!=='xc'&&!m.on))return'';return`<p class="${m.k==='xc'?'mu':'dn'}" style="margin:0">${m.k==='xc'?'ℹ':'⚠'} Звірка з біржею: ${esc(m.t)}${m.k==='orphan'?' — перевірте позицію в Bybit Demo':''}</p>`};
 const srvRlL=x=>x.srv&&x.tn&&x.srvRl&&x.srvRl.t?`<p class="dn" style="margin:0">⏸ Нові угоди призупинено лімітом ризику: ${esc(x.srvRl.t)}</p>`:'';
-const srvSaL=x=>x.srv&&x.srvSa?`<p class="dn" style="margin:0">⏸ Пауза до кінця угоди: нових угод бот не відкриватиме${x.b.pos?', поточну доведе до кінця':''}. Відновити — «⋯» → «Відновити нові угоди».</p>`:'';
-const srvLine=x=>x.srv?srvMisL(x)+srvRlL(x)+srvSaL(x)+(x.srvMc?`<p class="mu" style="margin:0">⏳ Угода закривається за ринком…</p>`:'')+(x.srvSt&&x.srvAt?'':`<p class="mu" style="margin:0">☁ Сервер підхопить бота протягом 5 хвилин</p>`):'';
+const srvSaL=x=>x.srv&&x.srvSa?x.srvSad?`<p class="dn" style="margin:0">⏸ Бот відстає від бектесту — сервер призупинив нові угоди${x.b.pos?', поточну доведе до кінця':''}. Перевірте його в Pilot або «⋯» → «Відновити нові угоди».</p>`:`<p class="dn" style="margin:0">⏸ Пауза до кінця угоди: нових угод бот не відкриватиме${x.b.pos?', поточну доведе до кінця':''}. Відновити — «⋯» → «Відновити нові угоди».</p>`:'';
+/* пробний запуск (v62): до кінця періоду угоди лише в моделі; далі сервер вмикає ордери, якщо бот не відстає від бектесту */
+const trialOn=x=>!!(x.srv&&x.tn&&x.g._tr&&!x.srvTrd);
+const srvTrL=x=>trialOn(x)?`<p class="mu" style="margin:0">🧪 Пробний запуск${Date.now()<x.g._tr?' до '+new Date(x.g._tr).toLocaleDateString('uk-UA'):''}: угоди лише в моделі, без ордерів на біржі${x.srvTrw?' — бот відстає від бектесту, ордери не ввімкнено':'. Потім сервер увімкне ордери, якщо бот не гірший за бектест'}.</p>`:'';
+const srvLine=x=>x.srv?srvTrL(x)+srvMisL(x)+srvRlL(x)+srvSaL(x)+(x.srvMc?`<p class="mu" style="margin:0">⏳ Угода закривається за ринком…</p>`:'')+(x.srvSt&&x.srvAt?'':`<p class="mu" style="margin:0">☁ Сервер підхопить бота протягом 5 хвилин</p>`):'';
 /* коротка позначка в шапці картки; повний опис — у підказці */
 const srvTag=x=>x.srv?` · <span title="${esc('Працює на сервері 24/7'+(x.srvAt?', оновлено '+tm(x.srvAt):'')+(x.tn?((x.srvEx||'bybit')==='bybit'?'. Угоди на Bybit Demo: докупівлі, TP і SL стоять на самій біржі':'. Угоди дублюються на Binance Testnet (TP/SL — з сервера після закриття свічки)'):''))}">☁ 24/7</span>`:'';
 
