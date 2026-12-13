@@ -420,7 +420,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .obb{position:absolute;right:0;top:1px;bottom:1px;opacity:.22;border-radius:3px}.bid .obb{background:var(--up,#22c55e)}.ask .obb{background:var(--dn,#ef4444)}
 .bid b{color:var(--up,#22c55e)}.ask b{color:var(--dn,#ef4444)}.obw{outline:1px solid currentColor;outline-offset:-1px;font-weight:700}
 .obm{text-align:center;font-weight:700;padding:4px 0;margin:2px 0;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
-@media (max-width:380px){.obg{grid-template-columns:1fr}.obtp{max-height:320px;overflow:auto}}
+@media (max-width:380px){.obg{grid-template-columns:1fr}.obtp{max-height:220px;overflow:auto}}
 .scg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.scg input,.scg select{width:100%}
 .cstr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cstr .cstpl{flex:1;min-width:180px}.cstph{font-size:12px;margin:4px 0 0}.cstph:empty{display:none}
 /* ---------- новини «Великого капіталу»: картки з фото ---------- */
@@ -466,3 +466,22 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .cvt{margin:4px 0 10px}.cvt summary{cursor:pointer;font-size:13px;padding:4px 0}
 @media (max-width:480px){.cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ct{padding:10px 11px 9px;border-radius:14px}.ctv{font-size:18px}.cvsl{font-size:11px}}
 .cvw{font-weight:inherit}@media (max-width:400px){.cvw{display:none}}
+/* стакан для скальпу (v53): кластери, великий обсяг, плотності, мітки ордерів */
+.obset{margin:0 0 8px}.obset>summary{cursor:pointer;padding:4px 0}
+.lad{min-width:0;font-size:12px;font-variant-numeric:tabular-nums}
+.lr{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr) minmax(0,.9fr);align-items:center;gap:6px;padding:1px 4px;border-radius:4px;min-height:20px}
+.lr.lh{font-size:11px;padding-bottom:4px}.lr.lh .lp,.lr.lh .lv{text-align:right}
+.lc{position:relative;display:flex;justify-content:flex-end;gap:4px;font-size:10.5px;overflow:hidden;white-space:nowrap}
+.lc i{position:relative;font-style:normal}.lcb{position:absolute;right:0;top:2px;bottom:2px;background:var(--ln);border-radius:3px;opacity:.7}
+.lp{font-weight:600;text-align:right}.lv{position:relative;display:flex;justify-content:flex-end;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.lr.bid .lp{color:var(--up,#22c55e)}.lr.ask .lp{color:var(--dn,#ef4444)}
+.lm{display:flex;gap:3px;flex-wrap:wrap;font-size:10px}.lm i{font-style:normal;font-weight:700;padding:0 4px;border-radius:4px;border:1px solid currentColor}
+.lm i.up{color:var(--up,#22c55e)}.lm i.dn{color:var(--dn,#ef4444)}
+.lr.obv1{background:color-mix(in srgb,var(--warn) 16%,transparent)}.lr.obv2{background:color-mix(in srgb,var(--warn) 34%,transparent);font-weight:700}
+.dnt{position:relative;font-style:normal;font-size:10px;padding:0 4px;border-radius:4px;background:var(--ln)}
+.dnt.good{background:color-mix(in srgb,var(--up,#22c55e) 28%,transparent)}.dnt.bad{background:color-mix(in srgb,var(--dn,#ef4444) 30%,transparent)}
+.dnl{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.dnr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border:1px solid var(--ln);border-radius:12px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.dnr.bid b{color:var(--up,#22c55e)}.dnr.ask b{color:var(--dn,#ef4444)}
+@media (max-width:480px){.lr{gap:4px;grid-template-columns:minmax(0,.9fr) auto minmax(0,1.1fr) minmax(0,.7fr)}.lc{font-size:9.5px}}
+.scau{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.scau input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}

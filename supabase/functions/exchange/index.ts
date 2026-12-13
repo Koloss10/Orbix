@@ -3,9 +3,10 @@
 //   exchange = "binance" → Binance Futures Testnet: https://testnet.binancefuture.com
 // Ключі API зберігаються в Supabase Vault і не потрапляють у браузер.
 // Адреси бірж зашиті (exchanges.ts): ця функція фізично не може надіслати ордер на реальний рахунок.
-// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat", ... }
+// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel", ... }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, SYM } from "./exchanges.ts";
+import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, SC_PREFIX, SYM } from "./exchanges.ts";
+import { scLimitCheck } from "./sclimit.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -76,6 +77,35 @@ Deno.serve(async (req) => {
           return json({ ok: true, order: o, tp, sl });
         }
         return json({ ok: true, order: await marketNotional(ex, symbol, side, notional, lev) });
+      }
+      // скальп-бот (v53), лише Bybit Demo: лімітний вхід перед плотністю з тейком і стопом на ордері; один такий ордер на пару
+      if (action === "sclimit" || action === "scstate" || action === "sccancel") {
+        if (!ex.native) return json({ error: "scalp limit: Bybit only" }, 400);
+        const by = ex as ReturnType<typeof bybit>;
+        const mine = async () => (await by.openOrders(symbol)).filter((o: { link?: string }) => String(o.link || "").startsWith(SC_PREFIX));
+        if (action === "scstate") {
+          // link — лімітка бота: якщо її вже немає серед активних, біржа скаже, чи її виконали, і результат закритих позицій з since (мс)
+          const link = String(body?.link || "");
+          if (link && !/^oxsl[0-9a-z]{1,16}$/.test(link)) return json({ error: "invalid link" }, 400);
+          const p = (await by.positions(symbol))[0] || null, orders = await mine();
+          const gone = link && !orders.some((o: { link?: string }) => o.link === link);
+          const fill = gone ? await by.byLink(symbol, link) : null;
+          const closed = fill && fill.qty > 0 && !p ? await by.closedPnl(symbol, +body?.since || Date.now() - 36e5) : [];
+          return json({ ok: true, position: p, orders, fill, closed });
+        }
+        if (action === "sccancel") return json({ ok: true, cancelled: await cancelPrefix(by, symbol, SC_PREFIX) });
+        const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
+        const lev = Math.round(+body?.leverage || 0);
+        if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
+        if ((await by.positions(symbol)).length) return json({ error: "position exists", code: "busy" }, 409);
+        const F = await by.filt(symbol);
+        if (!F) return json({ error: "symbol not on testnet" }, 400);
+        const c = scLimitCheck({ side, price: +body?.price, tp: +body?.tp, sl: +body?.sl, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional });
+        if (c.error) return json({ error: c.error }, 400);
+        await cancelPrefix(by, symbol, SC_PREFIX); // попередня лімітка бота на цій парі
+        if (lev) await by.leverage(symbol, lev);
+        const o = await by.limitTpsl(symbol, side as "BUY" | "SELL", c.qty, c.price, SC_PREFIX + Date.now().toString(36), c.tp, c.sl);
+        return json({ ok: true, order: o, tp: c.tp, sl: c.sl });
       }
       if (action === "flat") { // зняти лімітні ордери бота й закрити позицію пари (зупинка або видалення серверного бота)
         // лише ордери цього бота (botId) або, для старої сторінки без botId, будь-які ордери Okavo — ручні ордери не чіпаються

@@ -1,0 +1,24 @@
+// Скальп-бот (v53): перевірка й округлення лімітного входу з тейком і стопом (чиста логіка, без мережі).
+// side BUY: стоп < ціна < тейк; SELL — навпаки. Тейк і стоп — не далі 20 % від ціни входу.
+// tick — крок ціни, step / minQty / minN — крок і мінімуми кількості біржі, notional — сума угоди в USDT (з плечем).
+const roundTo = (x, t) => {
+  if (!(t > 0)) return x;
+  const d = Math.max(0, -Math.floor(Math.log10(t) + 1e-9));
+  return +(Math.round(x / t) * t).toFixed(d);
+};
+const floorTo = (x, t) => {
+  if (!(t > 0)) return x;
+  const d = Math.max(0, -Math.floor(Math.log10(t) + 1e-9));
+  return +(Math.floor(x / t + 1e-9) * t).toFixed(d);
+};
+export function scLimitCheck({ side, price, tp, sl, tick = 0, step = 0, minQty = 0, minN = 0, notional }) {
+  if (side !== "BUY" && side !== "SELL") return { error: "invalid side" };
+  if (!(price > 0 && tp > 0 && sl > 0)) return { error: "price/tp/sl required" };
+  if (!(notional > 0 && notional <= 100000)) return { error: "invalid notional" };
+  const px = roundTo(price, tick), t = roundTo(tp, tick), s = roundTo(sl, tick), k = side === "BUY" ? 1 : -1;
+  if (!(k * (t - px) > 0 && k * (px - s) > 0)) return { error: "tp/sl on wrong side" };
+  if (Math.abs(t - px) / px > 0.2 || Math.abs(px - s) / px > 0.2) return { error: "tp/sl further than 20%" };
+  const qty = floorTo(notional / px, step);
+  if (!(qty > 0) || qty < minQty || qty * px < minN) return { error: `order too small: min ${Math.max(minN, minQty * px).toFixed(2)} USDT` };
+  return { price: px, tp: t, sl: s, qty };
+}
