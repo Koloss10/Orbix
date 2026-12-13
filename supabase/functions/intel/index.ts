@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     return brake;
   });
 
-  // новини: нові заголовки з RSS → оцінка AI (лише текст заголовків)
+  // новини: нові записи з RSS (заголовок, опис, фото) → оцінка, переклад і переказ українською від AI (лише публічний текст новин)
   const fresh: any[] = [];
   await step("news", async () => {
     const L: any[] = [];
@@ -152,12 +152,12 @@ Deno.serve(async (req) => {
       try {
         const r = await getJson(env("AI_BASE_URL", "https://api.groq.com/openai/v1") + "/chat/completions", 30000, {
           method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env("AI_API_KEY") },
-          body: JSON.stringify({ model: env("AI_NEWS_MODEL", env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b")), temperature: 0, max_tokens: 1500, messages: newsPrompt(nw) }),
+          body: JSON.stringify({ model: env("AI_NEWS_MODEL", env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b")), temperature: 0, max_tokens: 6000, messages: newsPrompt(nw) }),
         });
-        for (const s of parseScores(r.choices?.[0]?.message?.content, nw.length)) Object.assign(nw[s.i], { score: s.s, tag: s.tag });
+        for (const s of parseScores(r.choices?.[0]?.message?.content, nw.length)) Object.assign(nw[s.i], { score: s.s, tag: s.tag, i18n: s.tt ? { uk: { t: s.tt, s: s.ts ?? "" } } : null });
       } catch (e) { console.warn("intel news ai", (e as Error).message); }
     }
-    if (nw.length) await admin.from("news_items").upsert(nw.map((x) => ({ id: x.id, t: iso(x.t), src: x.src, title: x.title, url: x.url, score: x.score ?? null, tag: x.tag ?? null })));
+    if (nw.length) await admin.from("news_items").upsert(nw.map((x) => ({ id: x.id, t: iso(x.t), src: x.src, title: x.title, url: x.url, score: x.score ?? null, tag: x.tag ?? null, img: x.img || null, i18n: x.i18n ?? null })));
     fresh.push(...nw);
     const sc = nw.filter((x) => x.score != null);
     if (sc.length) put("news", "score", Math.floor(now / 36e5) * 36e5, +(sc.reduce((a, x) => a + x.score, 0) / sc.length).toFixed(3), { n: sc.length });
@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
     // великий день ETF — один раз: коли рядок з'явився вперше (перевірка за meta не потрібна: Farside додає день раз)
     const h = new Date(now).getUTCHours();
     if (h === 22) for (const r of rows.filter((x) => x.src === "etf" && Date.parse(x.t) >= now - DAY - 36e5 && Math.abs(x.v) >= 500)) msgs.push({ cat: "capital", text: etfText(r.k, r.v) });
-    for (const x of fresh.filter((x) => Math.abs(x.score ?? 0) === 2)) msgs.push({ cat: "news", text: `📰 ${x.score > 0 ? "🟢" : "🔴"} ${x.title} (${x.src})\n${x.url}` });
+    for (const x of fresh.filter((x) => Math.abs(x.score ?? 0) === 2)) msgs.push({ cat: "news", text: `📰 ${x.score > 0 ? "🟢" : "🔴"} ${x.i18n?.uk?.t ?? x.title} (${x.src})${x.i18n?.uk?.s ? "\n" + x.i18n.uk.s : ""}\n${x.url}` });
     if (!msgs.length) return 0;
     let sent = 0;
     for (const s of subs) {

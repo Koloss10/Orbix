@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { balData, brakeUntil, cbPremium, farNum, hexAmt, hlNet, hlTop, parseFarside, parseRss, parseScores, walletDeltas, walletText, DAY } from '../supabase/functions/intel/logic.js';
+import { balData, brakeUntil, cbPremium, farNum, hexAmt, hlNet, hlTop, newsPrompt, parseFarside, parseRss, parseScores, walletDeltas, walletText, DAY } from '../supabase/functions/intel/logic.js';
 
 test('Farside: числа в дужках — відтік, «-» — немає; рядки таблиці → денні суми', () => {
   assert.equal(farNum('(1,113.7)'), -1113.7); assert.equal(farNum('655.3'), 655.3); assert.equal(farNum('-'), null);
@@ -50,4 +50,29 @@ test('Оцінки новин: лише валідні індекси, оцін�
   const r = parseScores('ось: [{"i":0,"s":5,"tag":"etf"},{"i":7,"s":1},{"i":1,"s":-1.4,"tag":"xx"}]', 2);
   assert.equal(JSON.stringify(r), JSON.stringify([{ i: 0, s: 2, tag: 'etf' }, { i: 1, s: -1, tag: 'other' }]));
   assert.deepEqual(parseScores('немає json', 3), []);
+});
+
+test('RSS: фото (media:content, enclosure, <img> в описі) лише https і короткий опис без HTML', () => {
+  const it = (extra) => `<item><title>T</title><link>https://a.com/x</link><pubDate>Sat, 12 Dec 2026 01:00:00 +0000</pubDate>${extra}</item>`;
+  const x = `<rss><channel>${it('<media:content url="https://img.a.com/1.jpg" medium="image"/><description><![CDATA[<p>Bitcoin <b>rose</b> &amp; fell.</p>]]></description>')}`
+    + it('<enclosure url="https://img.a.com/2.png" type="image/png" length="1"/>')
+    + it('<description><![CDATA[<img src="https://img.a.com/3.webp" /> Text ' + 'w '.repeat(400) + ']]></description>')
+    + it('<media:thumbnail url="http://insecure.com/4.jpg"/>') + '</channel></rss>';
+  const r = parseRss(x, 'A');
+  assert.equal(r[0].img, 'https://img.a.com/1.jpg'); assert.equal(r[0].desc, 'Bitcoin rose & fell.');
+  assert.equal(r[1].img, 'https://img.a.com/2.png'); assert.equal(r[1].desc, '');
+  assert.equal(r[2].img, 'https://img.a.com/3.webp'); assert.ok(r[2].desc.length <= 400 && r[2].desc.startsWith('Text'));
+  assert.equal(r[3].img, '');
+});
+
+test('Новини AI: запит із заголовком і описом просить переклад і стислий переказ українською', () => {
+  const m = newsPrompt([{ title: 'BTC up', desc: 'ETF inflows hit record' }]);
+  assert.match(m[0].content, /Ukrainian/); assert.match(m[0].content, /"tt"/); assert.match(m[0].content, /"ts"/);
+  assert.ok(m[1].content.includes('BTC up') && m[1].content.includes('ETF inflows hit record'));
+});
+
+test('Новини AI: переклад заголовка й переказ — рядки з обмеженою довжиною, порожні відкидаються', () => {
+  const r = parseScores(JSON.stringify([{ i: 0, s: 1, tag: 'btc', tt: '  Біткоїн росте ', ts: 'х'.repeat(900) }, { i: 1, s: 0, tt: 5, ts: '' }]), 2);
+  assert.equal(r[0].tt, 'Біткоїн росте'); assert.equal(r[0].ts.length, 400);
+  assert.equal(r[1].tt, undefined); assert.equal(r[1].ts, undefined);
 });
