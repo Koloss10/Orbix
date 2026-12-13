@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { balData, brakeUntil, cbPremium, farNum, hexAmt, hlNet, hlTop, newsPrompt, parseFarside, parseRss, parseScores, walletDeltas, walletText, DAY } from '../supabase/functions/intel/logic.js';
+import { balData, brakeUntil, cbPremium, farNum, hexAmt, hlNet, hlTop, newsPrompt, newsWork, parseFarside, parseRss, parseScores, walletDeltas, walletText, DAY } from '../supabase/functions/intel/logic.js';
 
 test('Farside: числа в дужках — відтік, «-» — немає; рядки таблиці → денні суми', () => {
   assert.equal(farNum('(1,113.7)'), -1113.7); assert.equal(farNum('655.3'), 655.3); assert.equal(farNum('-'), null);
@@ -75,4 +75,14 @@ test('Новини AI: переклад заголовка й переказ —
   const r = parseScores(JSON.stringify([{ i: 0, s: 1, tag: 'btc', tt: '  Біткоїн росте ', ts: 'х'.repeat(900) }, { i: 1, s: 0, tt: 5, ts: '' }]), 2);
   assert.equal(r[0].tt, 'Біткоїн росте'); assert.equal(r[0].ts.length, 400);
   assert.equal(r[1].tt, undefined); assert.equal(r[1].ts, undefined);
+});
+
+test('newsWork: нові першими, плюс збережені без перекладу; з перекладом не чіпає', () => {
+  const r = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const have = [{ id: 'b', i18n: null }, { id: 'c', i18n: { uk: { t: 'x' } } }];
+  const { nw, work } = newsWork(r, have, 25);
+  assert.deepEqual(nw.map((x) => x.id), ['a', 'd']);
+  assert.deepEqual(work.map((x) => x.id), ['a', 'd', 'b']);
+  assert.deepEqual(newsWork(r, have, 2).work.map((x) => x.id), ['a', 'd']);
+  assert.deepEqual(newsWork([], null).work, []);
 });

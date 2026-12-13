@@ -6,7 +6,7 @@
 // Нічого не торгує. Доступ — лише з секретом розкладу (x-runner-secret, RPC runner_check), verify_jwt вимкнено.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import {
-  balData, brakeText, brakeUntil, cbPremium, DAY, etfText, hexAmt, hlNet, hlTop, newsPrompt, parseFarside, parseRss, parseScores,
+  balData, brakeText, brakeUntil, cbPremium, DAY, etfText, hexAmt, hlNet, hlTop, newsPrompt, newsWork, parseFarside, parseRss, parseScores,
   TOKENS, walletDeltas, walletText,
 } from "./logic.js";
 
@@ -145,23 +145,29 @@ Deno.serve(async (req) => {
     }
     const recent = L.filter((x) => now - x.t < 2 * DAY);
     for (const x of recent) x.id = await sha1(x.url);
-    const { data: have } = recent.length ? await admin.from("news_items").select("id").in("id", recent.map((x) => x.id)) : { data: [] };
-    const known = new Set((have ?? []).map((x: any) => x.id));
-    const nw = recent.filter((x) => !known.has(x.id)).slice(0, 25);
-    if (nw.length && env("AI_API_KEY")) {
+    const { data: have, error: he } = recent.length ? await admin.from("news_items").select("id,i18n,img").in("id", recent.map((x) => x.id)) : { data: [], error: null };
+    if (he) throw new Error("news_items select: " + he.message);
+    // нові новини + вже збережені без перекладу (дозаповнення фото й української мови)
+    const { nw, work } = newsWork(recent, have ?? [], 25);
+    if (work.length && env("AI_API_KEY")) {
       try {
         const r = await getJson(env("AI_BASE_URL", "https://api.groq.com/openai/v1") + "/chat/completions", 30000, {
           method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env("AI_API_KEY") },
-          body: JSON.stringify({ model: env("AI_NEWS_MODEL", env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b")), temperature: 0, max_tokens: 6000, messages: newsPrompt(nw) }),
+          body: JSON.stringify({ model: env("AI_NEWS_MODEL", env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b")), temperature: 0, max_tokens: 6000, messages: newsPrompt(work) }),
         });
-        for (const s of parseScores(r.choices?.[0]?.message?.content, nw.length)) Object.assign(nw[s.i], { score: s.s, tag: s.tag, i18n: s.tt ? { uk: { t: s.tt, s: s.ts ?? "" } } : null });
+        for (const s of parseScores(r.choices?.[0]?.message?.content, work.length)) Object.assign(work[s.i], { score: s.s, tag: s.tag, i18n: s.tt ? { uk: { t: s.tt, s: s.ts ?? "" } } : null });
       } catch (e) { console.warn("intel news ai", (e as Error).message); }
     }
-    if (nw.length) await admin.from("news_items").upsert(nw.map((x) => ({ id: x.id, t: iso(x.t), src: x.src, title: x.title, url: x.url, score: x.score ?? null, tag: x.tag ?? null, img: x.img || null, i18n: x.i18n ?? null })));
+    // старі записи оновлюємо лише коли AI дав переклад, щоб не стерти їхню оцінку
+    const up = work.filter((x) => nw.includes(x) || x.i18n);
+    if (up.length) {
+      const { error: ue } = await admin.from("news_items").upsert(up.map((x) => ({ id: x.id, t: iso(x.t), src: x.src, title: x.title, url: x.url, score: x.score ?? null, tag: x.tag ?? null, img: x.img || null, i18n: x.i18n ?? null })));
+      if (ue) throw new Error("news_items upsert: " + ue.message);
+    }
     fresh.push(...nw);
     const sc = nw.filter((x) => x.score != null);
     if (sc.length) put("news", "score", Math.floor(now / 36e5) * 36e5, +(sc.reduce((a, x) => a + x.score, 0) / sc.length).toFixed(3), { n: sc.length });
-    return nw.length;
+    return { new: nw.length, filled: up.length - nw.length };
   });
 
   if (rows.length) {
