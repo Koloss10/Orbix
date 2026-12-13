@@ -499,6 +499,7 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .dnr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border:1px solid var(--ln);border-radius:12px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .dnr.bid b{color:var(--up,#22c55e)}.dnr.ask b{color:var(--dn,#ef4444)}
 @media (max-width:480px){.lr{gap:4px;grid-template-columns:minmax(0,.9fr) auto minmax(0,1.1fr) minmax(0,.7fr)}.lc{font-size:9.5px}}
+.scau{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.scau input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -1877,6 +1878,39 @@ function quality(g,per,dep){normG(g);const A=aggC(hist(dk(g)),g.tf||1);return qu
 function qualityWF(g,ex,per,o={folds:6,ns:4}){normG(g);const c={pair:g.pair,ex,fut:g.fut,per,amt:g.base*ladder(g),tf:g.tf||1,dr:g.d,lev:g.lev||1},w=wfo(c,o);if(!w)return null;
 const tS=w.F[0].trE,A=aggC(hist(dk(g)),g.tf||1),e=entry(A,g),j0=lbT(A,tS),dep=g.base*ladder(g),s=summ(run(A.slice(j0),e.slice(j0),g,0,0,dep),dep);
 return{...w,mine:s.roi,dep}}
+/* ---------- Скальп від плотності (v53): чиста логіка рішень і автопідбору ----------
+   Налаштування c: wq — мінімальна якість плотності (0–1), wa — мінімальний вік, с, wd — найдальша відстань до плотності, %,
+   off — на скільки тіків стати перед плотністю, slb — на скільки тіків стоп за плотністю, tp — тейк, %, eta — найменший час з'їдання, с,
+   dir — напрям (0 обидва, 1 лише Long, −1 лише Short). Плотність покупців (s = 1) — вхід Long перед нею, продавців — Short.
+   Комісії Bybit за коло: вхід лімітом (maker 0,02 %) + вихід тейком чи стопом ринком (taker 0,055 %). */
+const SCW_FEE=.00075;
+const scwNet=tp=>tp/100-SCW_FEE;
+const scwF=(x,d)=>(+x).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
+/* найкраща плотність для входу або причина, чому немає: [{r, sc, eta, dist}] → {w} | {why} */
+function scwPick(c,D,V,T,now,o=DN_DEF){let best=null,why='немає плотності поруч';
+for(const r of D.w.values()){const d=r.s;if(c.dir&&+c.dir!==d)continue;const dist=d*(V.mid-r.p)/V.mid*100;if(dist<=0||dist>c.wd)continue;
+const sc=dnScore(r,now,o);if(sc.tag==='підставна?'){why='плотність схожа на підставну';continue}if(sc.q<c.wq){why='плотність ще слабка';continue}if(sc.age<c.wa){why='плотність ще нова';continue}
+const eta=dnEta(r,T,now);if(eta<c.eta){why='плотність швидко з\'їдають';continue}const k=sc.q-dist/(c.wd*4);if(!best||k>best.k)best={r,sc,eta,dist,k}}return best?{w:best}:{why}}
+/* план лімітки: ціна на off тіків перед плотністю (але не далі найкращої ціни свого боку, щоб не входити ринком), стоп — на slb тіків за нею,
+   тейк — tp % від входу; null — перед плотністю немає місця (вона й є найкращою ціною) */
+function scwPlan(c,w,V,tick){const r=w.r,d=r.s,raw=r.p+d*c.off*tick,px=+(d>0?Math.min(raw,V.bb):Math.max(raw,V.ba)).toPrecision(12),sl=+(r.p-d*c.slb*tick).toPrecision(12),tp=+(px*(1+d*c.tp/100)).toPrecision(12);
+if(d*(px-r.p)<=0)return null;return{d,px,sl,tp,key:dnKey(r.s,r.p)}}
+/* чи тримати виставлену лімітку: '' — так, інакше причина зняти */
+function scwKeep(c,ord,D,V,now,o=DN_DEF){const r=D.w.get(ord.key);if(!r)return'плотність зникла';const sc=dnScore(r,now,o);
+if(sc.tag==='підставна?')return'плотність схожа на підставну';if(sc.q<c.wq-.1)return'плотність ослабла';if(r.q<r.pk*.5)return'плотність швидко з\'їдають';
+if(Math.abs(V.mid-ord.px)/V.mid*100>c.wd*2)return'ціна пішла далеко';return''}
+/* автопідбір під пару: з глибини стакану, коливань за хвилину й частки відскоків; повертає налаштування і пояснення why */
+function scwAuto(V,D,L,tick,now){if(!(V.mid>0)||!(tick>0))return null;const why=[],U=[...V.bids,...V.asks].map(([p,q])=>p*q).sort((x,y)=>x-y);
+const p95=U[Math.floor(U.length*.95)]||0,nice=x=>{const m=10**Math.floor(Math.log10(x));return Math.round(x/m)*m},mn=Math.max(1e4,nice(p95*3||1e4));
+why.push(`плотність від ${scwF(mn,0)} $: утричі більше за 95 % рівнів стакану`);
+const R=[];for(let t=now-15*6e4;t<now;t+=6e4){let lo=Infinity,hi=0;for(const x of L)if(x.t>=t&&x.t<t+6e4){lo=Math.min(lo,x.p);hi=Math.max(hi,x.p)}if(hi>0)R.push((hi-lo)/V.mid)}
+const r1=R.length>=3?obMed(R.map(x=>x||1e-9)):0;const tp=+Math.min(1,Math.max(.12,r1*100*.5||.15)).toFixed(2);
+why.push(R.length>=3?`тейк ${scwF(tp,2)} %: половина звичайного руху ціни за хвилину (${scwF(r1*100,3)} %)`:`тейк ${scwF(tp,2)} %: ще мало угод для оцінки руху, взято обережний`);
+const slb=Math.min(50,Math.max(2,Math.round(tp/100*V.mid*.5/tick))),off=Math.min(10,Math.max(1,Math.round(slb/3))),wd=+Math.min(1,Math.max(.1,tp*1.5)).toFixed(2);
+why.push(`стоп за ${slb} тік. від плотності, вхід за ${off} тік. перед нею, плотності не далі ${scwF(wd,2)} %`);
+const b=dnBounce(D);let wq=.6,wa=20;if(b!=null&&b<.4){wq=.7;wa=30;why.push(`відскоків лише ${Math.round(b*100)} % — суворіші вимоги до плотності`)}
+else if(b!=null&&b>.6){wq=.55;wa=15;why.push(`відскоків ${Math.round(b*100)} % — можна входити раніше`)}else why.push('вимоги до плотності — середні');
+return{mn,tp,slb,off,wd,wq,wa,eta:20,why}}
 </script>
 <script>/* ===== інтерфейс ===== */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -3318,37 +3352,43 @@ document.addEventListener('change',e=>{if(e.target.id==='obp'){if(SCB.on)scStop(
 /* ---------- Скальп-бот (v52): лише Bybit Demo, лише поки відкритий екран «Стакан» ----------
    Кожен вхід — ринковий ордер із TP і SL позиції на самій біржі (exchange: tpPct / slPct); без захисту позиція закривається.
    Після виходу з екрана бот зупиняється, а відкриту позицію закриють TP або SL на біржі. */
-const SCD={amt:100,lev:5,tp:.3,sl:.2,dt:.3,it:.2,ww:0,dir:0,cd:60,mh:6,ml:20,mls:3};
+const SCD={amt:100,lev:5,tp:.3,sl:.2,dt:.3,it:.2,ww:0,dir:0,cd:60,mh:6,ml:20,mls:3,md:1,wq:60,wa:20,wd:.3,off:2,slb:3,eta:20,au:0};
 const SCB={on:0,busy:0,c:{...SCD,...(()=>{try{return JSON.parse(localStorage.getItem('ox_sc')||'{}')}catch(e){return{}}})()},st:{pos:null,last:0,n:[],dl:0,ls:0,day:''},log:[],why:'',tm:null,arm:0};
 async function scCall(body){if(!SB||!CLOUD.u)throw new Error('Увійдіть в акаунт.');const r=await SB.functions.invoke('exchange',{body:{exchange:'bybit',...body}});
 if(r.error){let m=r.error.message,c=null;try{const j=await r.error.context.json();m=j.error||m;c=j.code}catch(e){}throw new Error(m==='position exists'?'На цій парі вже є позиція на Bybit Demo — скальп-бот не входить, щоб не змішати її з іншою.':tnMsg(m,c))}return r.data}
 const scLog=t=>{SCB.log.unshift({t:Date.now(),m:t});if(SCB.log.length>30)SCB.log.length=30};
 function scSnap(){const V=obView(OB.B,50),W=obWalls(V,OB.wk),now=Date.now(),d=tpDelta(OB.T,now,6e4);return{mid:V.mid,d1:d.r,v1:d.v,im:obImb(V,.005),...scWalls(V,W)}}
-function scStop(m){SCB.on=0;SCB.arm=0;clearInterval(SCB.tm);SCB.tm=null;if(m)scLog(m)}
+function scStop(m){SCB.on=0;SCB.arm=0;clearInterval(SCB.tm);SCB.tm=null;if(m)scLog(m);scWake(0);
+if(SCB.st.ord){const s=sym(OB.pair);SCB.st.ord=null;scCall({action:'sccancel',symbol:s}).then(()=>{scLog('Лімітку знято на біржі');scR()}).catch(e=>scLog('Не вдалося зняти лімітку: '+e.message+' — зніміть її на Bybit Demo вручну'))}}
 async function scTick(){if(!SCB.on||SCB.busy||CUR!=='ob')return;const now=Date.now(),day=new Date(now).toISOString().slice(0,10),st=SCB.st;if(st.day!==day){st.day=day;st.dl=0;st.ls=0}
 if(now-OB.at>5000){SCB.why='немає свіжих даних стакану';return}const c=SCB.c,S=scSnap();
 if(st.pos){if(now-(st.pos.ck||0)<5000)return;SCB.busy=1;try{const r=await scCall({action:'positions'}),s=sym(OB.pair),open=(r.positions||[]).some(p=>p.symbol===s&&Math.abs(+p.amt)>0);st.pos.ck=Date.now();
 if(!open){const p=st.pos,win=p.d*(S.mid-p.px)>0,x=win?p.tp:p.sl,pnl=p.d*(x-p.px)*p.q;st.pos=null;st.last=Date.now();if(pnl<0){st.dl-=pnl;st.ls++}else st.ls=0;scLog(`Вихід за ${win?'тейком':'стопом'} ≈ ${n2(x,obDg(x))}, результат ≈ ${f(pnl)} USDT`)}}catch(e){SCB.why=e.message}finally{SCB.busy=0}return}
+if(+c.md===1)return scwTick(now);
 const D=scDecide({...c,tp:c.tp/100,sl:c.sl/100,dt:c.dt,it:c.it,ww:c.ww/100},S,st,now);SCB.why=D.why;if(!D.d)return;
 SCB.busy=1;try{const r=await scCall({action:'order',symbol:sym(OB.pair),side:D.d>0?'BUY':'SELL',notional:+c.amt,leverage:+c.lev,tpPct:c.tp/100,slPct:c.sl/100}),o=r.order||{};
 st.pos={d:D.d,px:+o.price||S.mid,q:+o.qty||0,tp:+r.tp,sl:+r.sl,t:Date.now(),ck:Date.now()};st.n.push(Date.now());st.n=st.n.filter(t=>Date.now()-t<36e5);
 scLog(`${D.d>0?'Long':'Short'} ${OB.pair} за ${n2(st.pos.px,obDg(st.pos.px))} (${D.why}); TP ${n2(st.pos.tp,obDg(st.pos.tp))}, SL ${n2(st.pos.sl,obDg(st.pos.sl))}`)}
 catch(e){scStop('Зупинено: '+e.message)}finally{SCB.busy=0}}
-function scBad(c){if(!(c.amt>=5&&c.amt<=5000))return'Сума угоди: від 5 до 5000 USDT.';if(!(c.lev>=1&&c.lev<=20))return'Плече: від 1 до 20.';if(!(c.tp>=.05&&c.tp<=20&&c.sl>=.05&&c.sl<=20))return'TP і SL: від 0,05 до 20 %.';
-if(c.sl>c.tp)return'Стоп більший за тейк — для скальпу так не можна: зробіть SL меншим за TP (наприклад, 1 до 1,5).';if(!(c.dt>0&&c.dt<1&&c.it>=0&&c.it<1))return'Пороги дельти й перекосу: від 0 до 1.';
-if(bots.some(x=>x.srv&&x.g.pair===OB.pair))return'На цій парі вже працює ваш серверний бот — оберіть іншу пару, щоб угоди не змішались.';return''}
+function scBad(c){if(!(c.amt>=5&&c.amt<=5000))return'Сума угоди: від 5 до 5000 USDT.';if(!(c.lev>=1&&c.lev<=20))return'Плече: від 1 до 20.';
+if(bots.some(x=>x.srv&&x.g.pair===OB.pair))return'На цій парі вже працює ваш серверний бот — оберіть іншу пару, щоб угоди не змішались.';if(+c.md===1)return scwBad(c);
+if(!(c.tp>=.05&&c.tp<=20&&c.sl>=.05&&c.sl<=20))return'TP і SL: від 0,05 до 20 %.';
+if(c.sl>c.tp)return'Стоп більший за тейк — для скальпу так не можна: зробіть SL меншим за TP (наприклад, 1 до 1,5).';if(!(c.dt>0&&c.dt<1&&c.it>=0&&c.it<1))return'Пороги дельти й перекосу: від 0 до 1.';return''}
 function scR(){const el=$('#scv');if(!el)return;const c=SCB.c,st=SCB.st,F=(k,l,h,step='any')=>`<label class="blf"><span class="mu">${l}</span><input type="number" step="${step}" data-sc="${k}" value="${c[k]}" ${SCB.on?'disabled':''} aria-label="${l}"></label>${h?'':''}`;
-const bad=scBad(c),on=SCB.on;el.innerHTML=`<p class="mu pfh">Входить, коли агресивні покупці (або продавці) переважають у стрічці й у стакані. Кожна угода — з тейком і стопом на самій біржі Bybit Demo (віртуальні кошти). Працює лише поки цей екран відкритий.</p>
-<div class="scg">${F('amt','Сума угоди, USDT (з плечем)')}${F('lev','Плече')}${F('tp','Тейк, %')}${F('sl','Стоп, %')}${F('dt','Дельта 1 хв від (0–1)')}${F('it','Перекіс від (0–1)')}${F('ww','Стіна не далі, % (0 — не треба)')}${F('cd','Пауза після угоди, с')}${F('mh','Угод за годину, макс.')}${F('ml','Стоп за добу, USDT збитку')}${F('mls','Збиткових поспіль — зупинка')}
+const bad=scBad(c),on=SCB.on,wm=+c.md===1,sel=(k,O)=>`<label class="blf"><span class="mu">${O[0]}</span><select data-sc="${k}" ${on?'disabled':''}>${O.slice(1).map(([v,l])=>`<option value="${v}"${+c[k]===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
+el.innerHTML=`<p class="mu pfh">${wm?'Шукає справжню плотність поруч із ціною, ставить лімітку на кілька тіків перед нею, стоп — за плотністю, тейк — невеликий. Плотність зникла чи ослабла — лімітку знято.':'Входить ринком, коли агресивні покупці (або продавці) переважають у стрічці й у стакані.'} Тейк і стоп стоять на самій біржі Bybit Demo (віртуальні кошти). Працює лише поки цей екран відкритий: екран не гасне, доки бот увімкнено.</p>
+<div class="scg">${sel('md',['Стратегія',[1,'Від плотності (лімітка)'],[0,'За потоком угод (ринок)']])}${F('amt','Сума угоди, USDT (з плечем)')}${F('lev','Плече')}${F('tp','Тейк, %')}
+${wm?`${F('wq','Якість плотності від, %')}${F('wa','Плотність стоїть від, с')}${F('wd','Плотність не далі, %')}${F('off','Вхід перед плотністю, тіків')}${F('slb','Стоп за плотністю, тіків')}${F('eta','З\'їдять не швидше, с')}`:`${F('sl','Стоп, %')}${F('dt','Дельта 1 хв від (0–1)')}${F('it','Перекіс від (0–1)')}${F('ww','Стіна не далі, % (0 — не треба)')}`}${F('cd','Пауза після угоди, с')}${F('mh','Угод за годину, макс.')}${F('ml','Стоп за добу, USDT збитку')}${F('mls','Збиткових поспіль — зупинка')}
 <label class="blf"><span class="mu">Напрям</span><select data-sc="dir" ${on?'disabled':''}><option value="0"${!+c.dir?' selected':''}>Обидва</option><option value="1"${+c.dir===1?' selected':''}>Лише Long</option><option value="-1"${+c.dir===-1?' selected':''}>Лише Short</option></select></label></div>
+${wm?`<p class="mu">Тейк після комісій біржі ≈ <b class="${scwNet(+c.tp)>0?'up':'dn'}">${n2(scwNet(+c.tp)*100,3)} %</b> від суми угоди.</p><div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="b sm" data-scw="auto" ${on?'disabled':''}>Підібрати під пару</button><label class="scau"><input type="checkbox" data-scc="au" ${+c.au?'checked':''}><span class="mu">Підлаштовувати кожні 10 хв</span></label></div>${SCB.aw&&SCB.aw.length?`<ul class="pfl">${SCB.aw.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:''}
 ${bad?`<p class="dn">${esc(bad)}</p>`:''}<div class="row" style="gap:8px;margin:8px 0">${on?'<button class="b sm d" data-scb="stop">Зупинити</button><button class="b sm" data-scb="close">Закрити позицію зараз</button>':`<button class="b sm p" data-scb="start" ${bad||!CLOUD.u?'disabled':''}>${SCB.arm?'Так, запустити на Bybit Demo':'Запустити скальп-бот'}</button>`}</div>
 ${!CLOUD.u?'<p class="mu">Увійдіть в акаунт і підключіть Bybit Demo (Профіль → Демо-торгівля).</p>':''}${SCB.arm&&!on?'<p class="mu">Натисніть ще раз, щоб підтвердити: бот почне надсилати ордери на Bybit Demo.</p>':''}
-<p class="mu">Стан: ${on?(st.pos?`у позиції ${st.pos.d>0?'Long':'Short'}`:esc(SCB.why||'чекаю на сигнал')):'зупинено'} · угод за годину ${st.n.filter(t=>Date.now()-t<36e5).length} · збиток за добу ${n2(st.dl,2)} USDT</p>
+<p class="mu">Стан: ${on?(st.pos?`у позиції ${st.pos.d>0?'Long':'Short'}`:st.ord?`лімітка ${st.ord.d>0?'Buy':'Sell'} ${n2(st.ord.px,obDg(st.ord.px))} — ${esc(SCB.why||'')}`:esc(SCB.why||'чекаю на сигнал')):'зупинено'} · угод за годину ${st.n.filter(t=>Date.now()-t<36e5).length} · збиток за добу ${n2(st.dl,2)} USDT</p>
 ${SCB.log.length?`<ul class="pfl">${SCB.log.slice(0,12).map(x=>`<li><span class="mu">${new Date(x.t).toLocaleTimeString('uk-UA')}</span> ${esc(x.m)}</li>`).join('')}</ul>`:''}`}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.sc;if(!k||SCB.on)return;SCB.c[k]=+e.target.value;try{localStorage.setItem('ox_sc',JSON.stringify(SCB.c))}catch(er){}});
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.sc;if(k)scR()});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.sc;if(k)scR();const q=e.target.dataset&&e.target.dataset.scc;if(q){SCB.c[q]=e.target.checked?1:0;try{localStorage.setItem('ox_sc',JSON.stringify(SCB.c))}catch(er){}scR()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-scb]');if(!b)return;const a=b.dataset.scb;
-if(a==='start'){if(scBad(SCB.c))return;if(!SCB.arm){SCB.arm=1;scR();setTimeout(()=>{if(SCB.arm&&!SCB.on){SCB.arm=0;scR()}},8000);return}SCB.arm=0;SCB.on=1;SCB.why='чекаю на сигнал';scLog(`Запущено на ${OB.pair}`);clearInterval(SCB.tm);SCB.tm=setInterval(()=>scTick().then(scR).catch(()=>{}),1000)}
+if(a==='start'){if(scBad(SCB.c))return;if(!SCB.arm){SCB.arm=1;scR();setTimeout(()=>{if(SCB.arm&&!SCB.on){SCB.arm=0;scR()}},8000);return}SCB.arm=0;SCB.on=1;SCB.why='чекаю на сигнал';scLog(`Запущено на ${OB.pair}`);scWake(1);if(+SCB.c.md===1){SCB.busy=1;scCall({action:'sccancel',symbol:sym(OB.pair)}).then(r=>{if(r.cancelled)scLog(`Знято старих ліміток бота: ${r.cancelled}`)}).catch(er=>scLog('Не вдалося перевірити старі лімітки: '+er.message)).finally(()=>{SCB.busy=0})}clearInterval(SCB.tm);SCB.tm=setInterval(()=>scTick().then(scR).catch(()=>{}),1000)}
 if(a==='stop')scStop('Зупинено вручну');
 if(a==='close'){scStop('Зупинено вручну');b.disabled=true;try{const r=await scCall({action:'close',symbol:sym(OB.pair)});SCB.st.pos=null;scLog(r.closed?'Позицію закрито ринком':'Позиції не було')}catch(er){scLog('Не вдалося закрити: '+er.message)}}
 scR()});
@@ -3367,6 +3407,47 @@ el.innerHTML=(N>0?li('Відкриті позиції',pfUsd(N))+li('Можли�
 li('Якщо всі докупівлі виконаються',pfUsd(tot(pfItems(1)))+' · за добу до '+pfUsd(all.var),'Повні драбини всіх активних ботів одночасно.')+
 (hi.length?`<p class="pfh">Пари, що рухаються майже однаково (кілька ботів на них — фактично одна ставка):</p><ul class="pfl">${hi.map(c=>`<li>${c.a.replace('/USDT','')} і ${c.b.replace('/USDT','')} — ${Math.round(c.r*100)} %</li>`).join('')}</ul>`:'')+
 (all.miss.length?`<p class="mu pfh">Без історії свічок (не враховано): ${all.miss.join(', ')}.</p>`:'')}
+/* ---------- Скальп від плотності (v53): робота бота на екрані «Стакан» ----------
+   Лімітка на кілька тіків перед справжньою плотністю, тейк і стоп — на самому ордері на Bybit Demo (дія exchange: sclimit).
+   Кожні 3 с бот звіряється з біржею (scstate): лімітку виконано → позиція з TP/SL; плотність зникла чи ослабла → лімітку знято (sccancel).
+   Логіка рішень — 06-scwall.js, плотності — 06-density.js. */
+const obDp=()=>+OB.s.dp===1000?1000:200;
+const scwC=()=>{const c=SCB.c;return{...c,wq:(+c.wq||0)/100,dir:+c.dir||0}};
+/* виставити план як лімітку */
+async function scwPlace(pl,w,now){const c=SCB.c,st=SCB.st,sc=dnScore(w.r,now,dnOpt());
+const r=await scCall({action:'sclimit',symbol:sym(OB.pair),side:pl.d>0?'BUY':'SELL',notional:+c.amt,leverage:+c.lev,price:pl.px,tp:pl.tp,sl:pl.sl}),o=r.order||{};
+st.ord={...pl,px:+o.price||pl.px,q:+o.qty||0,tp:+r.tp||pl.tp,sl:+r.sl||pl.sl,t:Date.now(),ck:Date.now()};const dg=obDg(pl.px);
+scLog(`Лімітка ${pl.d>0?'Buy':'Sell'} ${n2(st.ord.px,dg)} перед плотністю ${obUsd(w.r.u)} $ (${sc.tag}, ${Math.round(sc.q*100)}%); TP ${n2(st.ord.tp,dg)}, SL ${n2(st.ord.sl,dg)}`)}
+/* звірка лімітки з біржею: виконана — позиція, зникла — забути, треба зняти — зняти */
+async function scwCheck(why){const st=SCB.st,s=sym(OB.pair),r=await scCall({action:'scstate',symbol:s});if(!st.ord)return;st.ord.ck=Date.now();
+if(r.position){const p=r.position,o=st.ord;st.pos={d:p.amt>0?1:-1,px:+p.entry||o.px,q:Math.abs(+p.amt),tp:+p.tp||o.tp,sl:+p.sl||o.sl,t:Date.now(),ck:Date.now()};st.ord=null;st.n.push(Date.now());
+if((r.orders||[]).length)await scCall({action:'sccancel',symbol:s});scLog(`Лімітку виконано за ${n2(st.pos.px,obDg(st.pos.px))}: позиція ${st.pos.d>0?'Long':'Short'} з TP і SL на біржі`);return}
+if(!(r.orders||[]).length){st.ord=null;st.last=Date.now();scLog('Лімітки більше немає на біржі');return}
+if(why){await scCall({action:'sccancel',symbol:s});st.ord=null;scLog('Лімітку знято: '+why)}}
+/* один крок бота в режимі «від плотності» (позицію веде scTick) */
+async function scwTick(now){const c=SCB.c,st=SCB.st,V=obView(OB.B,obDp()),o=dnOpt(),C=scwC();
+if(!OB.tk||now-OB.D.t>3000){SCB.why='немає свіжих даних стакану';return}
+if(+c.au&&!st.ord&&now-(SCB.aut||0)>6e5)scwAutoApply(V,now,1);
+if(st.ord){const why=scwKeep(C,st.ord,OB.D,V,now,o);if(!why&&now-(st.ord.ck||0)<3000){SCB.why='лімітка стоїть перед плотністю';return}
+SCB.busy=1;try{await scwCheck(why)}catch(e){SCB.why=e.message}finally{SCB.busy=0}return}
+const b=scBlock(c,st,now);if(b){SCB.why=b;return}
+const P=scwPick(C,OB.D,V,OB.T,now,o);if(!P.w){SCB.why=P.why;return}
+const pl=scwPlan(C,P.w,V,OB.tk);if(!pl){SCB.why='ціна вже біля плотності — вхід був би ринковим';return}
+SCB.busy=1;try{await scwPlace(pl,P.w,now)}catch(e){scStop('Зупинено: '+e.message)}finally{SCB.busy=0}}
+/* автопідбір: налаштування під пару з того, що бот бачить у стакані й стрічці */
+function scwAutoApply(V,now,quiet){const a=scwAuto(V,OB.D,OB.TL,OB.tk,now);if(!a){SCB.aw=['Ще немає даних стакану — зачекайте кілька секунд.'];return}
+Object.assign(SCB.c,{tp:a.tp,slb:a.slb,off:a.off,wd:a.wd,wq:Math.round(a.wq*100),wa:a.wa,eta:a.eta});OB.s.mn=a.mn;obsSave();SCB.aut=now;SCB.aw=a.why;
+try{localStorage.setItem('ox_sc',JSON.stringify(SCB.c))}catch(e){}if(quiet)scLog('Автопідбір: тейк '+n2(a.tp,2)+' %, плотність від '+obUsd(a.mn)+' $');obSetR()}
+/* перевірка налаштувань режиму «від плотності» */
+function scwBad(c){if(!(c.tp>=.1&&c.tp<=5))return'Тейк: від 0,1 до 5 % (менший тейк з\'їдять комісії біржі).';
+if(!(c.wq>=0&&c.wq<=100))return'Якість плотності: від 0 до 100 %.';if(!(c.wa>=0&&c.wa<=3600))return'Вік плотності: від 0 до 3600 с.';
+if(!(c.wd>0&&c.wd<=3))return'Відстань до плотності: від 0,01 до 3 %.';if(!(c.off>=0&&c.off<=50&&c.slb>=1&&c.slb<=200))return'Відступи: перед плотністю 0–50 тіків, стоп 1–200 тіків.';
+if(!(c.eta>=0))return'Час з\'їдання: від 0 с.';return''}
+/* утримати екран увімкненим, поки бот працює (телефон не засне) */
+async function scWake(on){try{if(on&&navigator.wakeLock&&!SCB.wl){SCB.wl=await navigator.wakeLock.request('screen');SCB.wl.addEventListener('release',()=>{SCB.wl=null})}
+if(!on&&SCB.wl){await SCB.wl.release();SCB.wl=null}}catch(e){SCB.wl=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SCB.on)scWake(1)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-scw]');if(!b)return;if(b.dataset.scw==='auto'){scwAutoApply(obView(OB.B,obDp()),Date.now());scR()}});
 /* ---------- налаштування ---------- */
 function setR(){$('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${SET.theme===k}"><i style="background:linear-gradient(90deg,${t.v['--bg']} 0 30%,${t.v['--pan']} 30% 55%,${t.v['--ac']} 55% 75%,${t.v['--ac2']} 75% 90%,${t.v['--up']} 90%)"></i>${t.n}</button>`).join('');
 $('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Okavo');
