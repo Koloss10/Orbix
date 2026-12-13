@@ -455,6 +455,32 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .nwf a{font-weight:600}
 @media (max-width:560px){.nwg{gap:10px}.nwc{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-areas:'i t' 'f f'}.nwi{grid-area:i;aspect-ratio:1;margin:10px 0 0 10px;border-radius:10px;overflow:hidden}.nws{display:none}.nwb{right:4px;top:4px;padding:2px 6px;font-size:10px}.nwt{grid-area:t;padding:10px 12px 0 10px;gap:4px}.nwt b{font-size:14px}.nwt p{font-size:12.5px;-webkit-line-clamp:3}.nwf{grid-area:f;padding:8px 12px 10px}}
 @media (prefers-reduced-motion:reduce){.nwc{transition:none}.nwc:hover{transform:none}}
+/* ---------- «Великий капітал»: плитки статистики з графіками ---------- */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0 6px}
+.ct{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 14px 10px;border:1px solid var(--ln);border-radius:16px;overflow:hidden;
+background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,transparent),transparent 60%),var(--pan2)}
+.ct.w2{grid-column:1/-1}
+.ctk{font-size:12px;color:var(--mu);letter-spacing:.02em}
+.ctv{font:700 24px/1.15 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ctv small{font-size:13px;color:var(--mu);font-weight:600}
+.cvr{font-size:12px;line-height:1.35;min-height:2.7em;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cv{display:block;width:100%;height:auto;margin-top:auto;touch-action:pan-y;overflow:visible}
+.cv[data-tips]{cursor:crosshair}
+.cv .cva{fill:url(#cvag)}
+.cv .cvp{fill:none;stroke:var(--ac);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.cv .cvd{fill:var(--ac);stroke:var(--pan2);stroke-width:2}
+.cv .cvz{stroke:var(--ln);stroke-width:1}
+.cv .cvx{stroke:var(--mu);stroke-width:1;stroke-dasharray:3 3;opacity:0}.cv .cvx.on{opacity:1}
+.cv rect.up{fill:var(--up)}.cv rect.dn{fill:var(--dn)}
+.cvg{max-width:170px;margin:0 auto}
+.cv .cvn{stroke:var(--tx);stroke-width:3;stroke-linecap:round;transition:all .6s cubic-bezier(.2,.9,.3,1)}
+.cv .cvh{fill:var(--tx)}
+.cvs{display:flex;gap:2px;height:10px;margin-top:auto;border-radius:6px;overflow:hidden}
+.cvs i{display:block;height:100%;min-width:2px}.cvs i.up{background:var(--up)}.cvs i.dn{background:var(--dn)}
+.cvsl{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:12px;color:var(--mu);white-space:nowrap}
+.cvt{margin:4px 0 10px}.cvt summary{cursor:pointer;font-size:13px;padding:4px 0}
+@media (max-width:480px){.cg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ct{padding:10px 11px 9px;border-radius:14px}.ctv{font-size:18px}.cvsl{font-size:11px}}
+.cvw{font-weight:inherit}@media (max-width:400px){.cvw{display:none}}
 </style>
 </head>
 <body>
@@ -3006,6 +3032,49 @@ return`<h3>Детальніше</h3><div class="k">${K('Profit factor',gl?n2(gp/
 ${PR.length>1?`<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>Win rate</th><th>Прибуток, USDT</th></tr></thead><tbody>${PR.map(([k,r])=>`<tr><td>${esc(k)}</td><td>${r.n}</td><td>${n2(r.w/r.n*100,0)} %</td><td class="${cls(r.p)}">${f(r.p)}</td></tr>`).join('')}</tbody></table></div>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;SPD=b.dataset.sp;staPeriod()});
 {const bl=$('#blfs');if(bl){bl.innerHTML=blfHtml();bl.addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;BLF[k]=e.target.value;lst()})}}
+/* ---------- «Великий капітал»: статистика плитками з графіками (v64) ----------
+   Плитка = назва, головне число, рядок пояснення (на дотик чи наведення показує точку графіка) і графік:
+   спарклайн (рівень у часі), стовпці навколо нуля (приплив / відтік), шкала (індекс 0–100), смуга часток Long / Short.
+   Колір лише за змістом: зелений — приплив / Long, червоний — відтік / Short, акцент — нейтральна лінія. Знак +/− і ▲▼ дублюють колір. */
+const CV={W:300,H:72};
+const cvDay=t=>new Date(t).toLocaleDateString('uk-UA',{day:'numeric',month:'short'});
+const cvHour=t=>new Date(t).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'});
+const cvUsd=v=>v>=1e9?n2(v/1e9,1)+' млрд $':n2(v/1e6,0)+' млн $';
+const cvSign=(v,d=0)=>(v>0?'+':v<0?'−':'')+n2(Math.abs(v),d);
+const cvAttr=(tips,def)=>`data-tips="${esc(JSON.stringify(tips))}" data-def="${esc(def)}" role="img" aria-label="${esc(def)}"`;
+function cvSpark(vals,tips,def){if(vals.length<2)return'';const{W,H}=CV,mn=Math.min(...vals),r=Math.max(...vals)-mn||1;
+const P=vals.map((v,i)=>[i*W/(vals.length-1),H-6-(v-mn)/r*(H-16)]),d=P.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(''),e=P[P.length-1];
+return`<svg class="cv" viewBox="0 0 ${W} ${H}" ${cvAttr(tips,def)}><defs><linearGradient id="cvag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ac)" stop-opacity=".35"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></linearGradient></defs>`
++`<path class="cva" d="${d}L${W} ${H}L0 ${H}Z"/><path class="cvp" d="${d}"/><line class="cvx" x1="-9" x2="-9" y1="0" y2="${H}"/><circle class="cvd" cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4"/></svg>`}
+function cvBars(vals,tips,def){const n=vals.length;if(!n)return'';const{W,H}=CV,m=Math.max(...vals.map(Math.abs))||1,z=H/2,bw=W/n,g=Math.min(8,bw*.3);
+return`<svg class="cv" viewBox="0 0 ${W} ${H}" ${cvAttr(tips,def)}><line class="cvz" x1="0" x2="${W}" y1="${z}" y2="${z}"/>`
++vals.map((v,i)=>{const h=Math.max(2,Math.abs(v)/m*(z-4));return`<rect class="${v>=0?'up':'dn'}" x="${(i*bw+g/2).toFixed(1)}" y="${(v>=0?z-h:z).toFixed(1)}" width="${(bw-g).toFixed(1)}" height="${h.toFixed(1)}" rx="2"/>`}).join('')
++`<line class="cvx" x1="-9" x2="-9" y1="0" y2="${H}"/></svg>`}
+function cvGauge(v){v=Math.max(0,Math.min(100,Math.round(+v)||0));const a=Math.PI*(1-v/100),x=60+40*Math.cos(a),y=58-40*Math.sin(a);
+return`<svg class="cv cvg" viewBox="0 0 120 66" role="img" aria-label="Страх і жадібність: ${v} з 100"><defs><linearGradient id="cvgg"><stop offset="0" stop-color="var(--dn)"/><stop offset=".5" stop-color="var(--warn,#FBBF24)"/><stop offset="1" stop-color="var(--up)"/></linearGradient></defs>`
++`<path d="M14 58A46 46 0 0 1 106 58" fill="none" stroke="url(#cvgg)" stroke-width="9" stroke-linecap="round"/><line class="cvn" x1="60" y1="58" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><circle class="cvh" cx="60" cy="58" r="5"/></svg>`}
+function cvSplit(l,s,ll,sl){const t=(+l||0)+(+s||0),p=t?Math.round(l/t*100):50;
+return`<div class="cvs" role="img" aria-label="${esc(ll)} ${p} %, ${esc(sl)} ${100-p} %"><i class="up" style="width:${p}%"></i><i class="dn" style="width:${100-p}%"></i></div><div class="cvsl"><span>▲ <b class="cvw">${esc(ll)} </b>${p}%</span><span><b class="cvw">${esc(sl)} </b>${100-p}% ▼</span></div>`}
+const cvTile=(ttl,val,cl,note,chart,wide)=>`<div class="ct${wide?' w2':''}"><div class="ctk">${esc(ttl)}</div><div class="ctv ${cl}">${val}</div><div class="cvr mu">${esc(note)}</div>${chart}</div>`;
+function capViz(d){const T=[],old=a=>[...a].reverse();
+if(d.st.length>8){const a=+d.st[0].v,b=+d.st[7].v,ch=(a/b-1)*100,s=old(d.st.slice(0,30));
+T.push(cvTile('Стейблкоїни: нові гроші за 7 днів',cvSign(a-b)+' млн $',cls(ch),`${cvSign(ch,2)} % · ${ch>0?'гроші заходять у крипту':'гроші виходять'}`,
+cvSpark(s.map(x=>+x.v),s.map(x=>`${cvDay(x.t)}: ${n2(+x.v/1000,1)} млрд $`),'Загальний обсяг стейблкоїнів'),1))}
+for(const [k,a] of [['BTC',d.eb],['ETH',d.ee]])if(a.length){const s5=a.slice(0,5).reduce((x,y)=>x+ +y.v,0),s=old(a.slice(0,10));
+T.push(cvTile(`ETF ${k}: 5 днів`,cvSign(s5)+' млн $',cls(s5),`за день ${cvSign(+a[0].v)} млн $ · Farside`,cvBars(s.map(x=>+x.v),s.map(x=>`${cvDay(x.t)}: ${cvSign(+x.v)} млн $`),`Щоденні потоки ETF ${k}`)))}
+if(d.fg.length){const v=+d.fg[0].v;T.push(cvTile('Страх і жадібність',`${v}<small> / 100</small>`,'',v<=25?'Сильний страх':v<=45?'Страх':v<55?'Нейтрально':v<75?'Жадібність':'Сильна жадібність',cvGauge(v)))}
+if(d.cb.length){const s=old(d.cb.slice(0,24)),m=s.reduce((x,y)=>x+ +y.v,0)/s.length*100;
+T.push(cvTile('Премія Coinbase, 24 год',cvSign(m,2)+' %',cls(m),m>0?'американці купують':'американці продають',cvBars(s.map(x=>+x.v*100),s.map(x=>`${cvHour(x.t)}: ${cvSign(+x.v*100,3)} %`),'Премія Coinbase щогодини')))}
+if(d.tb.length){const r=+d.tb[0].v,l=+(d.tb[0].meta||{}).long||0;T.push(cvTile('Топ-трейдери Binance, BTC',n2(r,2),'','Long / Short',cvSplit(l,1-l,'Long','Short')))}
+for(const [k,a] of [['BTC',d.hb],['ETH',d.he]])if(a.length){const v=+a[0].v,m=a[0].meta||{};
+T.push(cvTile(`Кити Hyperliquid, ${k}`,(v>0?'+':'−')+cvUsd(Math.abs(v)),v>0?'up':'dn',`чистий ${v>0?'Long':'Short'} · ${m.acc||0} рахунків`,cvSplit(m.long||0,m.short||0,'Long','Short')))}
+return T.length?`<div class="cg">${T.join('')}</div>`:''}
+/* дотик чи наведення на графік → у рядку пояснення значення цієї точки й вертикальна мітка */
+function cvHover(e){const s=e.target.closest&&e.target.closest('svg.cv[data-tips]');if(!s)return;const tips=JSON.parse(s.dataset.tips),r=s.getBoundingClientRect(),n=tips.length;
+const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n))),x=CV.W*(n>1&&s.querySelector('.cvp')?i/(n-1):(i+.5)/n),c=s.querySelector('.cvx'),o=s.closest('.ct').querySelector('.cvr');
+c.setAttribute('x1',x);c.setAttribute('x2',x);c.classList.add('on');if(!o.dataset.def)o.dataset.def=o.textContent;o.textContent=tips[i]}
+function cvLeave(e){const s=e.target.closest&&e.target.closest('svg.cv[data-tips]');if(!s||e.target!==s)return;const c=s.querySelector('.cvx'),o=s.closest('.ct').querySelector('.cvr');
+c.classList.remove('on');if(o.dataset.def)o.textContent=o.dataset.def}
 /* ---------- Екран «Великий капітал» (v63): ринкові дані з публічних джерел, гаманці відомих гравців, новини ----------
    Дані збирає функція intel щогодини (public.mkt_intel, watch_wallets, whale_events, news_items — читати може будь-хто).
    Перевірено на історії: випуск стейблкоїнів — фільтр портфельного тренду (без Short під час припливу); ETF, страх/жадібність,
@@ -3031,13 +3100,13 @@ return L}
 /* новина-картка: фото (лише https), заголовок і переказ мовою програми (або оригінал), нижче посилання на джерело */
 const capLang=()=>(document.documentElement.lang||'uk').slice(0,2);
 function capNews(x,lang){const L=x.i18n&&x.i18n[lang]||null,tt=L&&L.t||x.title,ts=L&&L.s||'',u=/^https?:\/\//.test(x.url||'')?x.url:'',img=/^https:\/\//.test(x.img||'')?x.img:'',sc=x.score;const badge=sc==null?'':`<span class="nwb ${sc>0?'up':sc<0?'dn':'mu'}">${sc>0?'▲'.repeat(sc):sc<0?'▼'.repeat(-sc):'●'}</span>`;return`<article class="nwc"><div class="nwi${img?'':' noimg'}">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<span class="nws">${esc(x.src)}</span>${badge}</div><div class="nwt"><b>${esc(tt)}</b>${ts?`<p class="mu">${esc(ts)}</p>`:''}</div><p class="nwf mu">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Джерело: ${esc(x.src)} ↗</a>`:'Джерело: '+esc(x.src)} · ${tm(Date.parse(x.t))}</p></article>`}
-function capR(){const el=$('#capv');if(!el)return;if(!el.dataset.nwe){el.dataset.nwe=1;el.addEventListener('error',e=>{const i=e.target.closest&&e.target.closest('.nwi');if(i)i.classList.add('noimg')},true)}const head=`<p class="mu pfh">Публічні дані про великий капітал: оновлюються щогодини. Перевірено на історії: випуск стейблкоїнів допомагає портфельному тренду (фільтр «без Short під час припливу»). ETF, страх/жадібність, премія Coinbase й новини для DCA-ботів переваги не дали — тут вони для огляду, не як сигнал.</p>`;
+function capR(){const el=$('#capv');if(!el)return;if(!el.dataset.nwe){el.dataset.nwe=1;el.addEventListener('error',e=>{const i=e.target.closest&&e.target.closest('.nwi');if(i)i.classList.add('noimg')},true);el.addEventListener('pointermove',cvHover);el.addEventListener('pointerdown',cvHover);el.addEventListener('pointerleave',cvLeave,true)}const head=`<p class="mu pfh">Публічні дані про великий капітал: оновлюються щогодини. Перевірено на історії: випуск стейблкоїнів допомагає портфельному тренду (фільтр «без Short під час припливу»). ETF, страх/жадібність, премія Coinbase й новини для DCA-ботів переваги не дали — тут вони для огляду, не як сигнал.</p>`;
 if(CAP.busy&&!CAP.d){el.innerHTML=head+'<p class="mu">Завантажую…</p>';return}if(CAP.err&&!CAP.d){el.innerHTML=head+`<p class="dn">Не вдалося завантажити: ${esc(CAP.err)}</p><button class="b" data-cap="r">Спробувати ще</button>`;return}if(!CAP.d){el.innerHTML=head;return}
 const d=CAP.d,S=capSum(),W=new Map(d.ws.map(w=>[w.id,w])),px=capPx('BTC/USDT'),pe=capPx('ETH/USDT');
 const wUsd=b=>b?Object.entries(b).reduce((a,[k,v])=>a+(+v||0)*(k==='BTC'||k==='WBTC'?px||0:k==='ETH'||k==='WETH'?pe||0:k==='USDC'||k==='USDT'?1:0),0):null;
 const bk=d.bk[0]&&+d.bk[0].v>Date.now()?+d.bk[0].v:0;
 el.innerHTML=head+(bk?`<p class="dn">⛔ Діє запобіжник до ${new Date(bk).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'})}: великі відтоки з гаманців урядів/відомих осіб. Боти з увімкненим запобіжником не відкривають нові Long.</p>`:'')
-+(S.length?S.map(([a,b,c,n])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln,rgba(255,255,255,.08))"><span style="min-width:0">${esc(a)}<div class="mu" style="font-size:12px">${esc(n)}</div></span><b class="${c}" style="white-space:nowrap;text-align:right">${b}</b></div>`).join(''):'<p class="mu">Даних ще немає — збирач оновлює їх щогодини.</p>')
++(S.length?capViz(d)+`<details class="cvt"><summary class="mu">Цифрами й поясненнями</summary>${S.map(([a,b,c,n])=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln,rgba(255,255,255,.08))"><span style="min-width:0">${esc(a)}<div class="mu" style="font-size:12px">${esc(n)}</div></span><b class="${c}" style="white-space:nowrap;text-align:right">${b}</b></div>`).join('')}</details>`:'<p class="mu">Даних ще немає — збирач оновлює їх щогодини.</p>')
 +`<h3>Гаманці відомих гравців</h3>${d.ws.map(w=>{const u=wUsd(w.bal);return`<div class="row" style="justify-content:space-between;gap:8px;margin:6px 0"><span>${esc(w.label)}<div class="mu" style="font-size:12px">${esc(w.chain.toUpperCase())} · <a href="${w.chain==='btc'?'https://mempool.space/address/':'https://etherscan.io/address/'}${esc(w.address)}" target="_blank" rel="noopener">${esc(w.address.slice(0,8))}…</a> · ${esc(w.source.split(':')[0])}</div></span><b style="white-space:nowrap">${u==null?'—':capUsd(u)}</b></div>`}).join('')}
 ${d.we.length?`<details><summary class="mu">Останні перекази (${d.we.length})</summary>${d.we.map(e=>{const w=W.get(e.wallet_id);return`<p class="mu" style="margin:4px 0">${tm(Date.parse(e.t))} — ${esc(w?w.label:'?')}: <b class="${+e.usd<0?'dn':'up'}">${+e.delta<0?'відтік':'приплив'} ${n2(Math.abs(+e.delta),2)} ${esc(e.asset)} (${capUsd(Math.abs(+e.usd))})</b></p>`}).join('')}</details>`:'<p class="mu">Великих переказив ще не було.</p>'}
 <p class="mu pfh">Лише адреси з публічною атрибуцією (Arkham, Etherscan). Переказ на біржу ще не означає продажу.</p>
