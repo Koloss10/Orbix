@@ -34,6 +34,8 @@ test('Трекер: стоїть довго й її їдять — висока 
   E.dnTrack(S, view({ 100: 60 }), 0, O);
   const s = S.w.get('b100');
   E.dnTrack(S, view({ 100: 20 }), 5e3, O);
+  assert.equal(s.cxn, 0, 'знято — лише після підтвердження на наступному кроці');
+  E.dnTrack(S, view({ 100: 20 }), 5.25e3, O);
   assert.equal(s.cxn, 40);
   const bad = E.dnScore(s, 5e3, O);
   assert.equal(bad.tag, 'підставна?'); assert.ok(bad.q < good.q);
@@ -94,4 +96,21 @@ test('Кластери: купівлі й продажі по рядках за 
   assert.equal(E.clBuild(L, 3000, 900, 0.1).has(100), false);
   E.tlAdd(L, [], 2e6, 9e5);
   assert.equal(L.length, 0);
+});
+
+test('Запізнілі угоди не рахуються як зняття; знята й поставлена на ту саму ціну плотність пам\'ятає минуле', () => {
+  const D = E.dnNew();
+  E.dnTrack(D, view({ 100: 60 }), 0, O);
+  E.dnTrack(D, view({ 100: 30 }), 1e3, O);                 // стакан оновився раніше
+  E.dnTrades(D, [{ t: 1.1e3, s: -1, v: 30, p: 100 }]);      // угода прийшла слідом
+  E.dnTrack(D, view({ 100: 30 }), 1.25e3, O);
+  const r = D.w.get('b100');
+  assert.equal(r.cx, 0); assert.equal(r.eat, 30);
+  const S = E.dnNew();
+  E.dnTrack(S, view({ 100: 60 }), 0, O);
+  E.dnTrack(S, view({}), 1e3, O);                           // зняли
+  E.dnTrack(S, view({ 100: 60 }), 2e3, O);                  // поставили знову
+  const n = S.w.get('b100');
+  assert.equal(n.cxn, 59); assert.ok(n.mv >= 1); // лишився звичайний рівень 1
+  assert.equal(E.dnScore(n, 2e3, O).tag, 'підставна?');
 });

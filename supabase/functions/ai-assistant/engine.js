@@ -1004,14 +1004,16 @@ function dnFind(V,o=DN_DEF){const m=dnMed(V);if(!(m>0))return[];const out=[];
 for(const [s,L] of [[1,V.bids],[-1,V.asks]])for(const [p,q] of L){const u=p*q;if(u>=o.min&&u>=o.k*m)out.push({s,p,q,u,x:u/m})}return out}
 /* угоди по ціні плотності: агресивний продаж «їсть» плотність покупців, купівля — продавців */
 function dnTrades(D,list){for(const x of list||[])for(const r of D.w.values())if(r.p===x.p&&x.s===-r.s){r.eat+=x.v;r.pend+=x.v;r.le=x.t||r.le}return D}
-/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою */
-function dnDrop(r,q,mid,o){const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend),cx=d-tr;r.pend=0;r.cx+=cx;
-if(Math.abs(mid-r.p)/mid<=o.near)r.cxn+=cx}
+/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою. Зміна стакану буває раніше за угоду,
+   тож «знято» підтверджується на наступному кроці (pcx): угоди, що прийшли із запізненням, його зменшують */
+const dnFlush=r=>{if(r.pcx){r.cx+=r.pcx;if(r.pcn)r.cxn+=r.pcx}r.pcx=0;r.pcn=0};
+function dnDrop(r,q,mid,o){if(r.pcx){const late=Math.min(r.pcx,r.pend);r.pend-=late;r.pcx-=late;dnFlush(r)}
+const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend);r.pend=0;r.pcx=d-tr;r.pcn=Math.abs(mid-r.p)/mid<=o.near?1:0}
 /* дотик і результат: ціна підійшла на o.touch → чекаємо відскоку на o.bnc від плотності, поки вона стоїть */
 function dnTouch(D,r,mid,o){const dist=r.s*(mid-r.p)/mid;if(dist<=o.touch){if(!r.tc)r.tc=1;return}
 if(r.tc&&dist>=o.bnc){r.tc=0;r.bn++;D.st.bn++}}
 /* закрити запис: причина — пробили (ціна пройшла крізь рівень), з'їли, зняли, поза стаканом */
-function dnEnd(D,r,mid,inView,now,o){let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
+function dnEnd(D,r,mid,inView,now,o){dnFlush(r);let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
 else if(!inView)why='поза стаканом';else why=r.cx>r.eat?'зняли':'з\'їли';
 D.w.delete(dnKey(r.s,r.p));D.h.unshift({...r,why,end:now});const cut=now-o.keep*1e3;D.h=D.h.filter((x,i)=>i<200&&x.end>=cut)}
 /* «переставили»: щойно знята плотність того ж боку схожого розміру з'явилась на іншій ціні */
@@ -1022,7 +1024,9 @@ const lo=V.bids.length?V.bids[V.bids.length-1][0]:mid,hi=V.asks.length?V.asks[V.
 for(const r of [...D.w.values()]){const q=(r.s>0?bk:ak).get(r.p)||0,inView=r.p>=lo&&r.p<=hi;if(!inView){dnEnd(D,r,mid,0,now,o);continue}dnDrop(r,q,mid,o);r.q=q;
 if(q*r.p<o.min*.5){dnEnd(D,r,mid,inView,now,o);continue}r.u=q*r.p;r.pk=Math.max(r.pk,q);r.l=now;dnTouch(D,r,mid,o)}
 for(const c of cand){const k=dnKey(c.s,c.p),r=D.w.get(k);if(r){r.x=c.x;continue}
-const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};D.w.set(k,n);dnTouch(D,n,mid,o)}
+const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,pcx:0,pcn:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};
+/* та сама ціна: щойно знята й поставлена знову плотність не починає з чистого аркуша */
+const h=D.h.find(x=>x.s===c.s&&x.p===c.p&&x.why==='зняли'&&now-x.end<6e4);if(h){n.cx=h.cx;n.cxn=h.cxn;n.mv=Math.max(n.mv,(h.mv||0)+1);n.pk=Math.max(h.pk,c.q)}D.w.set(k,n);dnTouch(D,n,mid,o)}
 D.t=now;return D}
 /* оцінка плотності: q — якість 0…1 (вища — більше схожа на справжню), tag — коротко для людини */
 function dnScore(r,now,o=DN_DEF){const age=(now-r.f)/1e3,cxn=r.pk>0?r.cxn/r.pk:0,ice=r.eat>=r.pk,eatNow=r.le&&now-r.le<5e3;
@@ -1238,7 +1242,7 @@ const tS=w.F[0].trE,A=aggC(hist(dk(g)),g.tf||1),e=entry(A,g),j0=lbT(A,tS),dep=g.
 return{...w,mine:s.roi,dep}}
 /* ---------- Скальп від плотності (v53): чиста логіка рішень і автопідбору ----------
    Налаштування c: wq — мінімальна якість плотності (0–1), wa — мінімальний вік, с, wd — найдальша відстань до плотності, %,
-   off — на скільки тіків стати перед плотністю, slb — на скільки тіків стоп за плотністю, tp — тейк, %, eta — найменший час з'їдання, с,
+   ofp — на скільки % від ціни плотності стати перед нею, slp — на скільки % стоп за плотністю (обидва — щонайменше 1 тік), tp — тейк, %, eta — найменший час з'їдання, с,
    dir — напрям (0 обидва, 1 лише Long, −1 лише Short). Плотність покупців (s = 1) — вхід Long перед нею, продавців — Short.
    Комісії Bybit за коло: вхід лімітом (maker 0,02 %) + вихід тейком чи стопом ринком (taker 0,055 %). */
 const SCW_FEE=.00075;
@@ -1249,9 +1253,9 @@ function scwPick(c,D,V,T,now,o=DN_DEF){let best=null,why='немає плотн�
 for(const r of D.w.values()){const d=r.s;if(c.dir&&+c.dir!==d)continue;const dist=d*(V.mid-r.p)/V.mid*100;if(dist<=0||dist>c.wd)continue;
 const sc=dnScore(r,now,o);if(sc.tag==='підставна?'){why='плотність схожа на підставну';continue}if(sc.q<c.wq){why='плотність ще слабка';continue}if(sc.age<c.wa){why='плотність ще нова';continue}
 const eta=dnEta(r,T,now);if(eta<c.eta){why='плотність швидко з\'їдають';continue}const k=sc.q-dist/(c.wd*4);if(!best||k>best.k)best={r,sc,eta,dist,k}}return best?{w:best}:{why}}
-/* план лімітки: ціна на off тіків перед плотністю (але не далі найкращої ціни свого боку, щоб не входити ринком), стоп — на slb тіків за нею,
+/* план лімітки: ціна на ofp % перед плотністю (але не далі найкращої ціни свого боку, щоб не входити ринком), стоп — на slp % за нею,
    тейк — tp % від входу; null — перед плотністю немає місця (вона й є найкращою ціною) */
-function scwPlan(c,w,V,tick){const r=w.r,d=r.s,raw=r.p+d*c.off*tick,px=+(d>0?Math.min(raw,V.bb):Math.max(raw,V.ba)).toPrecision(12),sl=+(r.p-d*c.slb*tick).toPrecision(12),tp=+(px*(1+d*c.tp/100)).toPrecision(12);
+function scwPlan(c,w,V,tick){const r=w.r,d=r.s,tk=x=>Math.max(tick,Math.round(x/tick)*tick),raw=r.p+d*tk(r.p*c.ofp/100),px=+(d>0?Math.min(raw,V.bb):Math.max(raw,V.ba)).toPrecision(12),sl=+(r.p-d*tk(r.p*c.slp/100)).toPrecision(12),tp=+(px*(1+d*c.tp/100)).toPrecision(12);
 if(d*(px-r.p)<=0)return null;return{d,px,sl,tp,key:dnKey(r.s,r.p)}}
 /* чи тримати виставлену лімітку: '' — так, інакше причина зняти */
 function scwKeep(c,ord,D,V,now,o=DN_DEF){const r=D.w.get(ord.key);if(!r)return'плотність зникла';const sc=dnScore(r,now,o);
@@ -1264,10 +1268,10 @@ why.push(`плотність від ${scwF(mn,0)} $: утричі більше �
 const R=[];for(let t=now-15*6e4;t<now;t+=6e4){let lo=Infinity,hi=0;for(const x of L)if(x.t>=t&&x.t<t+6e4){lo=Math.min(lo,x.p);hi=Math.max(hi,x.p)}if(hi>0)R.push((hi-lo)/V.mid)}
 const r1=R.length>=3?obMed(R.map(x=>x||1e-9)):0;const tp=+Math.min(1,Math.max(.12,r1*100*.5||.15)).toFixed(2);
 why.push(R.length>=3?`тейк ${scwF(tp,2)} %: половина звичайного руху ціни за хвилину (${scwF(r1*100,3)} %)`:`тейк ${scwF(tp,2)} %: ще мало угод для оцінки руху, взято обережний`);
-const slb=Math.min(50,Math.max(2,Math.round(tp/100*V.mid*.5/tick))),off=Math.min(10,Math.max(1,Math.round(slb/3))),wd=+Math.min(1,Math.max(.1,tp*1.5)).toFixed(2);
-why.push(`стоп за ${slb} тік. від плотності, вхід за ${off} тік. перед нею, плотності не далі ${scwF(wd,2)} %`);
+const slp=+Math.min(2,Math.max(.02,tp*.5)).toFixed(3),ofp=+Math.max(.005,slp/4).toFixed(3),wd=+Math.min(1,Math.max(.1,tp*1.5)).toFixed(2);
+why.push(`стоп ${scwF(slp,3)} % за плотністю, вхід ${scwF(ofp,3)} % перед нею, плотності не далі ${scwF(wd,2)} %`);
 const b=dnBounce(D);let wq=.6,wa=20;if(b!=null&&b<.4){wq=.7;wa=30;why.push(`відскоків лише ${Math.round(b*100)} % — суворіші вимоги до плотності`)}
 else if(b!=null&&b>.6){wq=.55;wa=15;why.push(`відскоків ${Math.round(b*100)} % — можна входити раніше`)}else why.push('вимоги до плотності — середні');
-return{mn,tp,slb,off,wd,wq,wa,eta:20,why}}
+return{mn,tp,slp,ofp,wd,wq,wa,eta:20,why}}
 
 export { stcSig, ptGate, bxSig, bxFor, bxLive, bxOf, driftOf, DRIFT, setCorr, setPick, feeStat, ptSlice, ptTarget, ptOrders, ptRun, ptWeights, PT_DEF, labBt, labRng, labRand, labBench, labVerdict, setMx, pairOf, volF, regime, GridBot, mkBot, gridOn, gridLv, QMAX, Bot, entry, aggT, aggC, normG, tfMs, tfOff, DEF, rnd, lbT, lv, htfNeed, needOf, ocOn, mktDca, tpsOn, liqPx, ocAt, volAt, stepAt, ladder, OCI, reinvestFactor, SIG, SGN, ema, rsi, bbands, cci, stoch, macdH, whale, liq, act, casc, htf, WHL };

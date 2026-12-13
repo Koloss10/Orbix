@@ -14,14 +14,16 @@ function dnFind(V,o=DN_DEF){const m=dnMed(V);if(!(m>0))return[];const out=[];
 for(const [s,L] of [[1,V.bids],[-1,V.asks]])for(const [p,q] of L){const u=p*q;if(u>=o.min&&u>=o.k*m)out.push({s,p,q,u,x:u/m})}return out}
 /* угоди по ціні плотності: агресивний продаж «їсть» плотність покупців, купівля — продавців */
 function dnTrades(D,list){for(const x of list||[])for(const r of D.w.values())if(r.p===x.p&&x.s===-r.s){r.eat+=x.v;r.pend+=x.v;r.le=x.t||r.le}return D}
-/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою */
-function dnDrop(r,q,mid,o){const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend),cx=d-tr;r.pend=0;r.cx+=cx;
-if(Math.abs(mid-r.p)/mid<=o.near)r.cxn+=cx}
+/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою. Зміна стакану буває раніше за угоду,
+   тож «знято» підтверджується на наступному кроці (pcx): угоди, що прийшли із запізненням, його зменшують */
+const dnFlush=r=>{if(r.pcx){r.cx+=r.pcx;if(r.pcn)r.cxn+=r.pcx}r.pcx=0;r.pcn=0};
+function dnDrop(r,q,mid,o){if(r.pcx){const late=Math.min(r.pcx,r.pend);r.pend-=late;r.pcx-=late;dnFlush(r)}
+const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend);r.pend=0;r.pcx=d-tr;r.pcn=Math.abs(mid-r.p)/mid<=o.near?1:0}
 /* дотик і результат: ціна підійшла на o.touch → чекаємо відскоку на o.bnc від плотності, поки вона стоїть */
 function dnTouch(D,r,mid,o){const dist=r.s*(mid-r.p)/mid;if(dist<=o.touch){if(!r.tc)r.tc=1;return}
 if(r.tc&&dist>=o.bnc){r.tc=0;r.bn++;D.st.bn++}}
 /* закрити запис: причина — пробили (ціна пройшла крізь рівень), з'їли, зняли, поза стаканом */
-function dnEnd(D,r,mid,inView,now,o){let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
+function dnEnd(D,r,mid,inView,now,o){dnFlush(r);let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
 else if(!inView)why='поза стаканом';else why=r.cx>r.eat?'зняли':'з\'їли';
 D.w.delete(dnKey(r.s,r.p));D.h.unshift({...r,why,end:now});const cut=now-o.keep*1e3;D.h=D.h.filter((x,i)=>i<200&&x.end>=cut)}
 /* «переставили»: щойно знята плотність того ж боку схожого розміру з'явилась на іншій ціні */
@@ -32,7 +34,9 @@ const lo=V.bids.length?V.bids[V.bids.length-1][0]:mid,hi=V.asks.length?V.asks[V.
 for(const r of [...D.w.values()]){const q=(r.s>0?bk:ak).get(r.p)||0,inView=r.p>=lo&&r.p<=hi;if(!inView){dnEnd(D,r,mid,0,now,o);continue}dnDrop(r,q,mid,o);r.q=q;
 if(q*r.p<o.min*.5){dnEnd(D,r,mid,inView,now,o);continue}r.u=q*r.p;r.pk=Math.max(r.pk,q);r.l=now;dnTouch(D,r,mid,o)}
 for(const c of cand){const k=dnKey(c.s,c.p),r=D.w.get(k);if(r){r.x=c.x;continue}
-const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};D.w.set(k,n);dnTouch(D,n,mid,o)}
+const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,pcx:0,pcn:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};
+/* та сама ціна: щойно знята й поставлена знову плотність не починає з чистого аркуша */
+const h=D.h.find(x=>x.s===c.s&&x.p===c.p&&x.why==='зняли'&&now-x.end<6e4);if(h){n.cx=h.cx;n.cxn=h.cxn;n.mv=Math.max(n.mv,(h.mv||0)+1);n.pk=Math.max(h.pk,c.q)}D.w.set(k,n);dnTouch(D,n,mid,o)}
 D.t=now;return D}
 /* оцінка плотності: q — якість 0…1 (вища — більше схожа на справжню), tag — коротко для людини */
 function dnScore(r,now,o=DN_DEF){const age=(now-r.f)/1e3,cxn=r.pk>0?r.cxn/r.pk:0,ice=r.eat>=r.pk,eatNow=r.le&&now-r.le<5e3;

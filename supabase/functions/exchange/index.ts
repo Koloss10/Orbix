@@ -84,8 +84,14 @@ Deno.serve(async (req) => {
         const by = ex as ReturnType<typeof bybit>;
         const mine = async () => (await by.openOrders(symbol)).filter((o: { link?: string }) => String(o.link || "").startsWith(SC_PREFIX));
         if (action === "scstate") {
-          const p = (await by.positions(symbol))[0] || null;
-          return json({ ok: true, position: p, orders: await mine() });
+          // link — лімітка бота: якщо її вже немає серед активних, біржа скаже, чи її виконали, і результат закритих позицій з since (мс)
+          const link = String(body?.link || "");
+          if (link && !/^oxsl[0-9a-z]{1,16}$/.test(link)) return json({ error: "invalid link" }, 400);
+          const p = (await by.positions(symbol))[0] || null, orders = await mine();
+          const gone = link && !orders.some((o: { link?: string }) => o.link === link);
+          const fill = gone ? await by.byLink(symbol, link) : null;
+          const closed = fill && fill.qty > 0 && !p ? await by.closedPnl(symbol, +body?.since || Date.now() - 36e5) : [];
+          return json({ ok: true, position: p, orders, fill, closed });
         }
         if (action === "sccancel") return json({ ok: true, cancelled: await cancelPrefix(by, symbol, SC_PREFIX) });
         const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";

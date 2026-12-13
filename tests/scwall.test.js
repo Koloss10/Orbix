@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const { loadEngine } = require('./load-engine');
 const E = loadEngine();
 const O = { ...E.DN_DEF, min: 1000, k: 5 };
-const C = { wq: 0.5, wa: 20, wd: 0.5, off: 2, slb: 3, tp: 0.3, eta: 10, dir: 0 };
+const C = { wq: 0.5, wa: 20, wd: 0.5, ofp: 0.2, slp: 0.3, tp: 0.3, eta: 10, dir: 0 };
 function view(walls = {}, mid = 100.5) {
   const bb = Math.floor(mid), ba = bb + 1, bids = [], asks = [];
   for (let i = 0; i < 20; i++) { const b = bb - i, a = ba + i; bids.push([b, walls[b] || 1]); asks.push([a, walls[a] || 1]); }
@@ -33,7 +33,7 @@ test('План: лімітка на off тіків перед плотністю
   const D = aged(), V = view({ 100: 59 }), w = E.scwPick(C, D, V, [], 60e3, O).w;
   const W = { ...V, bb: 100.9, ba: 101 }, p = E.scwPlan(C, w, W, 0.1);
   assert.equal(p.d, 1); assert.equal(p.px, 100.2); assert.equal(p.sl, 99.7); assert.ok(Math.abs(p.tp - 100.5006) < 1e-9);
-  assert.equal(E.scwPlan({ ...C, off: 20 }, w, W, 0.1).px, 100.9); // не далі найкращої ціни покупців
+  assert.equal(E.scwPlan({ ...C, ofp: 2 }, w, W, 0.1).px, 100.9); // не далі найкращої ціни покупців
   assert.equal(E.scwPlan(C, { r: { s: 1, p: 100 } }, { ...V, bb: 100 }, 0.1), null); // плотність — найкраща ціна: перед нею немає місця
 });
 
@@ -52,7 +52,7 @@ test('Чистий тейк після комісій; автопідбір да
   for (let m = 0; m < 10; m++) for (let i = 0; i < 5; i++) L.push({ t: 1e6 - (10 - m) * 6e4 + i * 1e4, s: 1, v: 1, p: 100 + (i % 2) * 0.4 });
   const a = E.scwAuto(V, E.dnNew(), L, 0.1, 1e6);
   assert.ok(a.mn >= 1e4); assert.ok(a.tp >= 0.12 && a.tp <= 1);
-  assert.ok(a.slb >= 2 && a.off >= 1 && a.wd >= 0.1);
+  assert.ok(a.slp >= 0.02 && a.ofp >= 0.005 && a.wd >= 0.1);
   assert.ok(a.why.length >= 4);
   assert.equal(E.scwAuto({ mid: 0 }, E.dnNew(), [], 0.1, 0), null);
 });
