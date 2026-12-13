@@ -44,12 +44,14 @@ export function parseRss(xml, src, max = 30) {
   return out;
 }
 
-/* які новини віддати AI: нові (nw) і вже збережені без перекладу; work — разом, не більше max, нові першими */
-export function newsWork(recent, have, max = 25) {
+/* які новини віддати AI: нові (nw) і вже збережені без перекладу; work — разом, не більше max, нові першими;
+   imgs — збережені без фото, для яких RSS тепер дає фото (записуються окремо, незалежно від перекладу) */
+export function newsWork(recent, have, max = 10) {
   const H = new Map((have || []).map((x) => [x.id, x]));
   const nw = recent.filter((x) => !H.has(x.id)).slice(0, max);
   const old = recent.filter((x) => H.has(x.id) && !H.get(x.id).i18n);
-  return { nw, work: [...nw, ...old].slice(0, max) };
+  const imgs = recent.filter((x) => H.has(x.id) && !H.get(x.id).img && x.img).map((x) => ({ id: x.id, img: x.img }));
+  return { nw, work: [...nw, ...old].slice(0, max), imgs };
 }
 
 /* премія Coinbase за останню спільну закриту годину: cb — свічки Coinbase [[t (с), low, high, open, close, vol]], bn — Binance klines [[t (мс), o, h, l, c, …]] */

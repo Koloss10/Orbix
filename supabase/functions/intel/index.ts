@@ -148,7 +148,12 @@ Deno.serve(async (req) => {
     const { data: have, error: he } = recent.length ? await admin.from("news_items").select("id,i18n,img").in("id", recent.map((x) => x.id)) : { data: [], error: null };
     if (he) throw new Error("news_items select: " + he.message);
     // нові новини + вже збережені без перекладу (дозаповнення фото й української мови)
-    const { nw, work } = newsWork(recent, have ?? [], 25);
+    // партія по 10: заголовок і суть українською на 25 новин не вміщаються у відповідь AI
+    const { nw, work, imgs } = newsWork(recent, have ?? [], 10);
+    for (const x of imgs) {
+      const { error: ie } = await admin.from("news_items").update({ img: x.img }).eq("id", x.id);
+      if (ie) throw new Error("news_items img: " + ie.message);
+    }
     if (work.length && env("AI_API_KEY")) {
       try {
         const r = await getJson(env("AI_BASE_URL", "https://api.groq.com/openai/v1") + "/chat/completions", 30000, {
@@ -167,7 +172,7 @@ Deno.serve(async (req) => {
     fresh.push(...nw);
     const sc = nw.filter((x) => x.score != null);
     if (sc.length) put("news", "score", Math.floor(now / 36e5) * 36e5, +(sc.reduce((a, x) => a + x.score, 0) / sc.length).toFixed(3), { n: sc.length });
-    return { new: nw.length, filled: up.length - nw.length };
+    return { new: nw.length, filled: up.length - nw.length, img: imgs.length };
   });
 
   if (rows.length) {

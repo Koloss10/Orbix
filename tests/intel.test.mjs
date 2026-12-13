@@ -85,4 +85,11 @@ test('newsWork: нові першими, плюс збережені без пе
   assert.deepEqual(work.map((x) => x.id), ['a', 'd', 'b']);
   assert.deepEqual(newsWork(r, have, 2).work.map((x) => x.id), ['a', 'd']);
   assert.deepEqual(newsWork([], null).work, []);
+  assert.equal(newsWork(r).work.length, 4);
+});
+
+test('newsWork: фото для збережених без фото — окремо від перекладу', () => {
+  const r = [{ id: 'a', img: 'https://x/a.jpg' }, { id: 'b', img: '' }, { id: 'c', img: 'https://x/c.jpg' }];
+  const have = [{ id: 'a', img: null, i18n: { uk: {} } }, { id: 'b', img: null }, { id: 'c', img: 'https://x/old.jpg' }];
+  assert.deepEqual(newsWork(r, have).imgs, [{ id: 'a', img: 'https://x/a.jpg' }]);
 });
