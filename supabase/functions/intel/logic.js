@@ -26,13 +26,20 @@ export function parseFarside(html) {
 
 const unCdata = (s) => String(s || "").replace(/^\s*<!\[CDATA\[/, "").replace(/\]\]>\s*$/, "").trim();
 const unEnt = (s) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&#8217;/g, "’");
-/* RSS → [{title, url, t}] (лише записи з датою й посиланням http(s)) */
+const httpsUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "");
+const strip = (h) => unEnt(String(h || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+/* RSS → [{title, url, t, src, img, desc}] (лише записи з датою й посиланням http(s)); img — лише https, desc — до 400 символів без HTML */
 export function parseRss(xml, src, max = 30) {
   const out = [];
   for (const it of String(xml || "").split(/<item[\s>]/).slice(1, max + 1)) {
     const g = (tag) => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? unEnt(unCdata(m[1])) : ""; };
     const title = g("title").replace(/\s+/g, " ").slice(0, 300), url = g("link"), t = Date.parse(g("pubDate"));
-    if (title && /^https?:\/\//.test(url) && Number.isFinite(t)) out.push({ title, url, t, src });
+    const raw = g("description") || g("content:encoded");
+    const attr = (re) => { const m = it.match(re); return m ? unEnt(m[1]) : ""; };
+    const img = httpsUrl(attr(/<media:content[^>]*\burl="([^"]+)"/)) || httpsUrl(attr(/<media:thumbnail[^>]*\burl="([^"]+)"/))
+      || httpsUrl(attr(/<enclosure[^>]*\burl="([^"]+)"[^>]*type="image/)) || httpsUrl((raw.match(/<img[^>]*\bsrc="([^"]+)"/) || [])[1]);
+    const desc = strip(raw).slice(0, 400);
+    if (title && /^https?:\/\//.test(url) && Number.isFinite(t)) out.push({ title, url, t, src, img, desc });
   }
   return out;
 }
@@ -94,11 +101,11 @@ export function brakeUntil(events, now) {
   return out >= BRAKE_USD ? now + BRAKE_H * 36e5 : 0;
 }
 
-/* AI-оцінка новин: запит і розбір відповіді ([{i, s, tag}]) — лише заголовки, жодних даних користувачів */
+/* AI-оцінка й переклад новин: запит і розбір відповіді ([{i, s, tag, tt, ts}]) — лише публічні заголовки й описи, жодних даних користувачів */
 export function newsPrompt(items) {
   return [
-    { role: "system", content: "You rate crypto news headlines for short-term market impact on crypto prices. Reply ONLY with JSON array: [{\"i\":index,\"s\":score,\"tag\":tag}], score integer -2..2 (-2 very bearish, 0 neutral, 2 very bullish), tag one of: btc, eth, alts, regulation, politics, macro, etf, hack, other." },
-    { role: "user", content: items.map((x, i) => `${i}. ${x.title}`).join("\n") },
+    { role: "system", content: "You rate crypto news for short-term market impact on crypto prices and translate it for Ukrainian readers. Reply ONLY with JSON array: [{\"i\":index,\"s\":score,\"tag\":tag,\"tt\":title,\"ts\":summary}], score integer -2..2 (-2 very bearish, 0 neutral, 2 very bullish), tag one of: btc, eth, alts, regulation, politics, macro, etf, hack, other; tt — the headline translated into Ukrainian; ts — the key facts in Ukrainian, 1–2 short sentences (max 300 chars), no advice." },
+    { role: "user", content: items.map((x, i) => `${i}. ${x.title}${x.desc ? "\n   " + x.desc.slice(0, 300) : ""}`).join("\n") },
   ];
 }
 export function parseScores(text, n) {
@@ -106,8 +113,15 @@ export function parseScores(text, n) {
   if (!m) return [];
   try {
     const TAGS = ["btc", "eth", "alts", "regulation", "politics", "macro", "etf", "hack", "other"];
+    const str = (v, max) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
     return JSON.parse(m[0]).filter((x) => Number.isInteger(x?.i) && x.i >= 0 && x.i < n)
-      .map((x) => ({ i: x.i, s: Math.max(-2, Math.min(2, Math.round(+x.s) || 0)), tag: TAGS.includes(x.tag) ? x.tag : "other" }));
+      .map((x) => {
+        const r = { i: x.i, s: Math.max(-2, Math.min(2, Math.round(+x.s) || 0)), tag: TAGS.includes(x.tag) ? x.tag : "other" };
+        const tt = str(x.tt, 200), ts = str(x.ts, 400);
+        if (tt) r.tt = tt;
+        if (ts) r.ts = ts;
+        return r;
+      });
   } catch (_e) { return []; }
 }
 
