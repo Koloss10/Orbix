@@ -1,6 +1,6 @@
 /* ---------- старт ---------- */
 applyTheme();mnuR();
-$('#home-aw').hidden=true;$('#home-eq').hidden=true;SET.brand='orbix';$('#brl').closest('.card').hidden=true;applyTheme();mnuR();
+$('#home-aw').hidden=true;$('#home-eq').hidden=true;SET.brand='okavo';$('#brl').closest('.card').hidden=true;applyTheme();mnuR();
 MD.ip=mdInit();pfr();tfilter();favs();feedR();lst();go('ov');accR();boot();
 async function boot(){try{await MD.ip}finally{splashEnd()}accR();mnuR();
 $('#fp').innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');{const a=$('#awp'),v=a.value;a.innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');a.value=PAIRS[v]?v:PAIRS['BTC/USDT']?'BTC/USDT':PK[0]}$('#pl').innerHTML=PK.map(k=>`<option value="${k}">`).join('');if(!PAIRS[MKP])MKP=PK[0];

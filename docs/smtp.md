@@ -1,4 +1,4 @@
-# Власна пошта для листів Orbix (перед відкриттям для інших людей)
+# Власна пошта для листів Okavo (перед відкриттям для інших людей)
 
 Зараз листи реєстрації й коди входу шле вбудована пошта Supabase. Вона доходить **лише членам команди проєкту**, тому під час бета-тесту вимкнено «Confirm email». Перед тим як запрошувати інших людей, потрібно підключити власний SMTP і знову ввімкнути підтвердження пошти.
 
@@ -10,7 +10,7 @@
    Краще — власний домен (**Domains**: додати записи SPF/DKIM у DNS), тоді листи рідше потрапляють у спам.
 3. **SMTP & API → SMTP**: скопіюйте сервер (`smtp-relay.brevo.com`), порт `587`, логін і згенеруйте SMTP-ключ (пароль).
 4. Supabase → проєкт `krmnaypaitruhqgaxkfw` → **Authentication → Emails → SMTP Settings**:
-   увімкнути **Enable custom SMTP**; Sender email — адреса з кроку 2; Sender name — `Orbix`; Host, Port, Username, Password — з кроку 3. Зберегти.
+   увімкнути **Enable custom SMTP**; Sender email — адреса з кроку 2; Sender name — `Okavo`; Host, Port, Username, Password — з кроку 3. Зберегти.
 5. **Authentication → Sign In / Providers → Email**: увімкнути **Confirm email**.
 6. **Authentication → Rate Limits**: ліміт листів на годину (типово 30) — за потреби підняти.
 7. Перевірка: зареєструвати тестовий акаунт на іншу пошту, лист має прийти за хвилину (перевірте «Спам»).

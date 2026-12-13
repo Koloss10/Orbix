@@ -93,14 +93,14 @@ export function processBot({ g, state, candles, funding = null, oi = null, filte
 export function eventText(ev, g) {
   const pair = g.pair + ((ev.d || g.d) < 0 ? " Short" : " Long");
   const f = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
-  if (ev.kind === "open") return `Orbix (сервер): ${pair} — відкрито позицію по ${ev.price}`;
-  if (ev.kind === "gstart") return `Orbix (сервер): ${g.pair} — грід запущено від ${ev.price}: ${ev.L.length - 1} комірок, ${ev.L[0]} … ${ev.L[ev.L.length - 1]}`;
-  if (ev.kind === "gend") return `Orbix (сервер): ${g.pair} — ${ev.why === "sl" ? "грід закрито стопом за діапазоном" : ev.why === "liq" ? "грід ліквідовано" : ev.why === "rg" ? "режим ринку змінився — грід закрито" : "ціна вийшла з діапазону — сітку перезапущено"}${ev.why !== "rs" ? `, результат ${ev.pnl >= 0 ? "+" : "−"}${Math.abs(ev.pnl).toFixed(2)} USDT` : ""}`;
-  if (ev.kind === "po") return `Orbix (сервер): ${pair} — сигнал входу: лімітний ордер по ${ev.price}`;
-  if (ev.kind === "pox") return `Orbix (сервер): ${pair} — лімітний вхід знято: ціна не дійшла`;
-  if (ev.kind === "dca") return `Orbix (сервер): ${pair} — докупівля №${ev.n} по ${ev.price}`;
-  if (ev.kind === "bz") return `Orbix (сервер): ${pair} — закриття в беззбиток: закрито ${Math.round(ev.share * 100)} % позиції за ${ev.price}, лишилось ордерів: ${ev.n}`;
-  if (ev.kind === "part") return `Orbix (сервер): ${pair} — часткова фіксація TP: закрито ${Math.round(ev.share * 100)} % позиції по ${ev.price}`;
-  if (ev.kind === "close") return `Orbix (сервер): ${pair} — угоду закрито${ev.xs ? " за сигналом виходу по " + ev.price : ev.ss ? " за стоп-сигналом по " + ev.price : ""}, PnL ${f(ev.pnl)} USDT`;
-  return `Orbix (сервер): ${pair} — ${ev.kind === "liq" ? "ліквідація" : "Stop-Loss"}, PnL ${f(ev.pnl)} USDT`;
+  if (ev.kind === "open") return `Okavo (сервер): ${pair} — відкрито позицію по ${ev.price}`;
+  if (ev.kind === "gstart") return `Okavo (сервер): ${g.pair} — грід запущено від ${ev.price}: ${ev.L.length - 1} комірок, ${ev.L[0]} … ${ev.L[ev.L.length - 1]}`;
+  if (ev.kind === "gend") return `Okavo (сервер): ${g.pair} — ${ev.why === "sl" ? "грід закрито стопом за діапазоном" : ev.why === "liq" ? "грід ліквідовано" : ev.why === "rg" ? "режим ринку змінився — грід закрито" : "ціна вийшла з діапазону — сітку перезапущено"}${ev.why !== "rs" ? `, результат ${ev.pnl >= 0 ? "+" : "−"}${Math.abs(ev.pnl).toFixed(2)} USDT` : ""}`;
+  if (ev.kind === "po") return `Okavo (сервер): ${pair} — сигнал входу: лімітний ордер по ${ev.price}`;
+  if (ev.kind === "pox") return `Okavo (сервер): ${pair} — лімітний вхід знято: ціна не дійшла`;
+  if (ev.kind === "dca") return `Okavo (сервер): ${pair} — докупівля №${ev.n} по ${ev.price}`;
+  if (ev.kind === "bz") return `Okavo (сервер): ${pair} — закриття в беззбиток: закрито ${Math.round(ev.share * 100)} % позиції за ${ev.price}, лишилось ордерів: ${ev.n}`;
+  if (ev.kind === "part") return `Okavo (сервер): ${pair} — часткова фіксація TP: закрито ${Math.round(ev.share * 100)} % позиції по ${ev.price}`;
+  if (ev.kind === "close") return `Okavo (сервер): ${pair} — угоду закрито${ev.xs ? " за сигналом виходу по " + ev.price : ev.ss ? " за стоп-сигналом по " + ev.price : ""}, PnL ${f(ev.pnl)} USDT`;
+  return `Okavo (сервер): ${pair} — ${ev.kind === "liq" ? "ліквідація" : "Stop-Loss"}, PnL ${f(ev.pnl)} USDT`;
 }

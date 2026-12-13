@@ -1,4 +1,4 @@
-// Orbix AI: серверна функція помічника (етап 1 — лише читання й рекомендації).
+// Okavo AI: серверна функція помічника (етап 1 — лише читання й рекомендації).
 // POST /functions/v1/ai-assistant { message, conversationId?, context?: { type, id } }
 //
 // 1. JWT і 2FA (як у функції exchange). 2. AI_ENABLED і денний ліміт запитів (ai_usage).
@@ -25,7 +25,7 @@ const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-  if (env("AI_ENABLED", "true") === "false") return json({ error: "Orbix AI вимкнено", code: "disabled" }, 503);
+  if (env("AI_ENABLED", "true") === "false") return json({ error: "Okavo AI вимкнено", code: "disabled" }, 503);
   try {
     const url = env("SUPABASE_URL");
     const asUser = createClient(url, env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     const daily = Math.min(500, Math.max(1, Math.round(+env("AI_DAILY_LIMIT", String(LIMITS.dailyRequests))) || LIMITS.dailyRequests));
     const { data: used, error: qe } = await admin.rpc("ai_claim_daily_quota", { p_user_id: uid, p_limit: daily });
     if (qe) return json({ error: "Не вдалося перевірити ліміт" }, 503);
-    if (used == null || overLimit(used - 1, daily)) return json({ error: `Ліміт Orbix AI: ${daily} запитів на добу (UTC). Спробуйте пізніше.`, code: "limit" }, 429);
+    if (used == null || overLimit(used - 1, daily)) return json({ error: `Ліміт Okavo AI: ${daily} запитів на добу (UTC). Спробуйте пізніше.`, code: "limit" }, 429);
 
     // діалог: власний (перевірка user_id) або новий
     let convId = p.conversationId, history: { role: string; content: string }[] = [];
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // дані Orbix — від імені користувача (RLS + 2FA), лише потрібні стовпці; ключів бірж тут немає
+    // дані Okavo — від імені користувача (RLS + 2FA), лише потрібні стовпці; ключів бірж тут немає
     const reader = {
       async load() {
         const [b, s, pr] = await Promise.all([
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       await logUse(0, 0, false);
       const code = e instanceof AIError ? e.code : "unavailable";
       console.error("ai-assistant:", code, e instanceof Error ? e.message : e);
-      const msg = e instanceof AIError ? e.message : "Orbix AI тимчасово недоступний";
+      const msg = e instanceof AIError ? e.message : "Okavo AI тимчасово недоступний";
       return json({ error: msg, code }, code === "quota" ? 429 : 503);
     }
 
@@ -124,6 +124,6 @@ Deno.serve(async (req) => {
     return json({ ok: true, conversationId: convId, text: out.text, tools: out.tools, dataAt, usedToday: used, dailyLimit: daily });
   } catch (e) {
     console.error("ai-assistant:", e instanceof Error ? e.message : e);
-    return json({ error: "Orbix AI тимчасово недоступний" }, 500);
+    return json({ error: "Okavo AI тимчасово недоступний" }, 500);
   }
 });

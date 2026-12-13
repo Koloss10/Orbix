@@ -79,7 +79,7 @@ test('Бектест через run(): грід — свій клас, марж�
   assert.equal(R.b.tr.length, 2); assert.equal(E.ladder(g), 1);
 });
 
-test('Orbix Pilot для гріда: три напрями в звіті, результат — грід із допустимими налаштуваннями', () => {
+test('Okavo Pilot для гріда: три напрями в звіті, результат — грід із допустимими налаштуваннями', () => {
   const E2 = loadEngine(); E2.MD.mode = 'demo';
   const r = E2.gridAuto({ pair: 'BTC/USDT', ex: 'Binance', amt: 1000, per: 2400, tf: 1, dr: 0, fut: 1, lev: 0 });
   assert.equal(r.scr.length, 3); assert.ok(r.nev > 20);

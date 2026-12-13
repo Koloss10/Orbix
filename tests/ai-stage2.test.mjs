@@ -1,5 +1,5 @@
-// Orbix AI, етап 2: ринковий знімок (AI Market Analyst) і правила пошуку проблем ботів (AI Bot Monitor).
-// Вмикається лише секретом AI_STAGE=2; висновки рахують правила Orbix, модель їх лише пояснює.
+// Okavo AI, етап 2: ринковий знімок (AI Market Analyst) і правила пошуку проблем ботів (AI Bot Monitor).
+// Вмикається лише секретом AI_STAGE=2; висновки рахують правила Okavo, модель їх лише пояснює.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyze, rsi, fetchMarket } from '../supabase/functions/ai-assistant/market.js';

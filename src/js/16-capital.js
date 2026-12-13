@@ -4,7 +4,7 @@
    премія Coinbase і новини для DCA-ботів переваги не дали — тут лише для огляду. */
 const CAP={d:null,busy:0,err:'',sub:null};
 async function capQ(t,f){const r=await f(SB.from(t));if(r.error)throw new Error(r.error.message);return r.data||[]}
-async function capLoad(){if(!SB){CAP.err='Немає з’єднання з сервером Orbix.';capR();return}CAP.busy=1;capR();
+async function capLoad(){if(!SB){CAP.err='Немає з’єднання з сервером Okavo.';capR();return}CAP.busy=1;capR();
 try{const since=new Date(Date.now()-40*864e5).toISOString(),q=(src,k,lim=60)=>capQ('mkt_intel',x=>x.select('t,v,meta').eq('src',src).eq('k',k).gte('t',since).order('t',{ascending:false}).limit(lim));
 const [st,eb,ee,fg,cb,tb,hb,he,nw,ws,we,bk]=await Promise.all([q('stable','total',40),q('etf','btc',20),q('etf','eth',20),q('fng','index',3),q('cbp','btc',24),q('tls','BTCUSDT',2),q('hl','BTC',2),q('hl','ETH',2),
 capQ('news_items',x=>x.select('t,src,title,url,score,tag').order('t',{ascending:false}).limit(20)),capQ('watch_wallets',x=>x.select('id,label,who,kind,chain,address,source,bal,bal_at').eq('active',true).order('id')),

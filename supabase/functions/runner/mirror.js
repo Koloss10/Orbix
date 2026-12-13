@@ -23,7 +23,7 @@ export const MAX_TRIES = 5;
 /* вхід або докупівля за сигналом, старшим за цей час, на біржу не надсилається (сервер простоював) */
 export const STALE_MS = 30 * 60e3;
 const hex = (id) => String(id).replace(/-/g, "").slice(0, 12);
-/* лімітні ордери бота на парі (за префіксом ідентифікатора); без botId — будь-які ордери Orbix ("ox…"), але ніколи не ручні */
+/* лімітні ордери бота на парі (за префіксом ідентифікатора); без botId — будь-які ордери Okavo ("ox…"), але ніколи не ручні */
 const mineOf = async (ex, symbol, botId) => (await ex.openOrders(symbol)).filter((o) => String(o.link || "").startsWith(botId ? "ox" + hex(botId) : "ox"));
 /* зняти лише ордери цього бота — ручні ордери користувача на тій самій парі не чіпаються (замість cancelAll) */
 export async function cancelMine(ex, symbol, botId) {
@@ -496,7 +496,7 @@ export async function onReconcile({ fl, mp, out, g, log, notify, now = Date.now(
     const hint = d.k === "orphan" ? " Бот нею не керує: перевірте позицію в Bybit Demo і за потреби закрийте її там." : d.k === "nopos" ? " Нові ордери за цією угодою на біржу не надсилатимуться; бот продовжить після її закриття в моделі." : " Перевірте позицію в Bybit Demo.";
     const m = `Звірка з біржею: ${d.t}.${hint}`;
     await log("warn", m);
-    await notify(`Orbix (сервер): ${g.pair} — ${m}`, "other");
+    await notify(`Okavo (сервер): ${g.pair} — ${m}`, "other");
   }
   return fl.mis;
 }
@@ -637,7 +637,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
     await log(ev.kind === "liq" || ev.kind === "sl" ? "warn" : "info", text, ev);
     if (!(card && (await card(ev, text)))) await notify(text, ev.kind);
   }
-  for (const [lvl, m, tg] of rlMsg) { await log(lvl, m); if (tg) await notify(`Orbix (сервер): ${g.pair} — ${m}`, "risk"); }
+  for (const [lvl, m, tg] of rlMsg) { await log(lvl, m); if (tg) await notify(`Okavo (сервер): ${g.pair} — ${m}`, "risk"); }
   if (!mirror) return { saved: true };
   if (!ex) {
     if (pend.length) await log("error", "Ключі біржі не підключено — угоди не продубльовано");
@@ -662,7 +662,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
       const b = { ...a, tries: (a.tries || 0) + 1 };
       changed = true;
       exErr(e.message);
-      if (b.tries >= MAX_TRIES) { const m = `Біржа: дію «${a.kind}» знято після ${MAX_TRIES} спроб — ${e.message}`; await log("error", m); await notify(`Orbix (сервер): ${g.pair} — ${m}`, "error"); }
+      if (b.tries >= MAX_TRIES) { const m = `Біржа: дію «${a.kind}» знято після ${MAX_TRIES} спроб — ${e.message}`; await log("error", m); await notify(`Okavo (сервер): ${g.pair} — ${m}`, "error"); }
       else { await log("error", `Біржа: ${e.message} (спроба ${b.tries} з ${MAX_TRIES}, повторю)`); left.push(b); stop = true; }
     }
   }
@@ -678,7 +678,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
     const l = st.b.tr[st.b.tr.length - 1], f2 = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
     const m = `Угоду закрито вручну за ринком за ${man.px}, PnL моделі ${f2(l.pnl)} USDT`;
     await log("info", m, { kind: "manual_close", price: man.px, pnl: l.pnl, t: now });
-    await notify(`Orbix (сервер): ${g.pair} — ${m}`, "close");
+    await notify(`Okavo (сервер): ${g.pair} — ${m}`, "close");
   }
   const mp = st.b?.pos || null;
   if (!mp) { delete fl.lb; delete fl.e0; delete fl.ex; delete fl.tpl; delete fl.rg; delete fl.zg; delete fl.rs; delete fl.lt; } // угоди немає — дані драбини не потрібні
@@ -695,11 +695,11 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
           await cancelMine(ex, symbol, bot.id);
           const o = await ex.market(symbol, gp.amt > 0 ? "SELL" : "BUY", Math.abs(gp.amt), true);
           const m = `Bybit Demo: угоду вже закрила біржа, але після цього виконалась залишкова лімітна докупівля — зайву позицію ${Math.abs(gp.amt)} закрито ринком${o.price > 0 ? ` за ${o.price}` : ""}`;
-          await log("warn", m); await notify(`Orbix (сервер): ${g.pair} — ${m}`, "other");
+          await log("warn", m); await notify(`Okavo (сервер): ${g.pair} — ${m}`, "other");
         }
       }
       const m = await sync(ex, { g, symbol, botId: bot.id, fl, out, mp });
-      if (m) { await log("info", m); if (/закрито (біржею|ринком)|не прийняла/.test(m)) await notify(`Orbix (сервер): ${g.pair} — ${m}`, /не прийняла/.test(m) ? "error" : "close"); }
+      if (m) { await log("info", m); if (/закрито (біржею|ринком)|не прийняла/.test(m)) await notify(`Okavo (сервер): ${g.pair} — ${m}`, /не прийняла/.test(m) ? "error" : "close"); }
       await onReconcile({ fl, mp, out, g, log, notify, now });
       const pv = bot.state?.xs, cur = out.pos;
       st.xs = snapshot(out); delete st.xe; // звірка пройшла — біржа відповідає
@@ -723,7 +723,7 @@ export async function handleBot({ bot, g, r, symbol, mirror, native, ex, save, l
       const l = st.b.tr[st.b.tr.length - 1], f2 = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(2);
       const m = `Біржа закрила позицію (TP/SL/трейлінг) — угоду моделі закрито за ціною біржі ${rec.px}, PnL моделі ${f2(l.pnl)} USDT${gone ? "; незавершені докупівлі скасовано" : ""}`;
       await log("info", m, { kind: "xclose", price: rec.px, pnl: l.pnl, t: rec.t });
-      const tx = `Orbix (сервер): ${g.pair} — ${m}`;
+      const tx = `Okavo (сервер): ${g.pair} — ${m}`;
       if (!(card && (await card({ kind: "xclose", price: rec.px, pnl: l.pnl, t: rec.t, trade: l }, tx)))) await notify(tx, "xclose");
       xcDone = true;
     }

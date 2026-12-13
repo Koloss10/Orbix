@@ -1,4 +1,4 @@
-// Orbix AI: інструменти читання даних, які модель може викликати (function calling).
+// Okavo AI: інструменти читання даних, які модель може викликати (function calling).
 // Лише читання: жоден інструмент не змінює ботів, лімітів, ключів і не надсилає ордерів.
 //
 // Дані читає reader — у серверній функції він працює від імені користувача (його JWT), тож рядки
@@ -31,17 +31,17 @@ export const TOOL_DEFS = [
   fn("get_bot_details", "Налаштування одного бота: сума, ордери, мартингейл, плече, TP/SL, сигнали, режим (сервер, біржа).", BOT),
   fn("get_bot_state", "Поточний стан бота на сервері: відкрита позиція, середня ціна, докупівлі, просадка, звірка з біржею, час останньої обробки.", BOT),
   fn("get_bot_events", "Останні записи журналу бота (події, попередження, помилки біржі).", { ...BOT, properties: { ...BOT.properties, limit: { type: "integer", minimum: 1, maximum: 30 } } }),
-  fn("get_bot_trade_history", "Закриті угоди бота за моделлю Orbix і закриття за даними біржі.", { ...BOT, properties: { ...BOT.properties, limit: { type: "integer", minimum: 1, maximum: 50 } } }),
-  fn("get_risk_snapshot", "Ризики, пораховані логікою Orbix: ліміти профілю, повна драбина кожного бота, зайнята експозиція, збиток за добу, чи заблоковано нові угоди.", NONE),
+  fn("get_bot_trade_history", "Закриті угоди бота за моделлю Okavo і закриття за даними біржі.", { ...BOT, properties: { ...BOT.properties, limit: { type: "integer", minimum: 1, maximum: 50 } } }),
+  fn("get_risk_snapshot", "Ризики, пораховані логікою Okavo: ліміти профілю, повна драбина кожного бота, зайнята експозиція, збиток за добу, чи заблоковано нові угоди.", NONE),
   fn("get_backtest_results", "Останні збережені бектести: пара, період, прибуток, просадка, кількість угод, win rate, profit factor.", { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 20 } }, additionalProperties: false }),
-  fn("search_orbix_docs", "Пошук у довідці Orbix: як працюють налаштування й функції платформи.", { type: "object", properties: { query: { type: "string", maxLength: 200 } }, required: ["query"], additionalProperties: false }),
+  fn("search_orbix_docs", "Пошук у довідці Okavo: як працюють налаштування й функції платформи.", { type: "object", properties: { query: { type: "string", maxLength: 200 } }, required: ["query"], additionalProperties: false }),
 ];
 
 /* етап 2 (вмикається секретом AI_STAGE=2 після перевірки етапу 1): ринок і пошук проблем ботів */
 export const STAGE2_DEFS = [
-  fn("get_market_snapshot", "Ринковий знімок пари за публічними даними: ціна, зміна за 24 год, RSI, EMA20/50, ATR, режим ринку (тренд/боковик), аномалії, фандінг і mark price, ризики для Long і Short. Розраховано правилами Orbix.",
+  fn("get_market_snapshot", "Ринковий знімок пари за публічними даними: ціна, зміна за 24 год, RSI, EMA20/50, ATR, режим ринку (тренд/боковик), аномалії, фандінг і mark price, ризики для Long і Short. Розраховано правилами Okavo.",
     { type: "object", properties: { pair: { type: "string", description: "Пара, напр. SOL/USDT" }, timeframe_h: { type: "integer", enum: [1, 4, 12, 24] } }, required: ["pair"], additionalProperties: false }),
-  fn("find_bot_issues", "Перевірка всіх ботів правилами Orbix: давно не оброблявся сервером, пауза з відкритою позицією, сітка чи SL далі за ліквідацію, просадка, розбіжність моделі й біржі, черга біржі, помилки за 24 год, блок лімітом ризику.", NONE),
+  fn("find_bot_issues", "Перевірка всіх ботів правилами Okavo: давно не оброблявся сервером, пауза з відкритою позицією, сітка чи SL далі за ліквідацію, просадка, розбіжність моделі й біржі, черга біржі, помилки за 24 год, блок лімітом ризику.", NONE),
 ];
 
 /* ---------- що саме бачить модель ---------- */
@@ -130,7 +130,7 @@ export function createTools({ reader, now = () => Date.now(), stage = 1, fetchIm
       return {
         ...head(x), server_processed_at: iso(x.st.updated_at), last_candle_processed: iso(s.lt), open_position: pos,
         model: modelStats(s), equity_peak_usdt: r2(s.pk), exchange: exchangeStats(s), pending_exchange_actions: Array.isArray(s.pend) ? s.pend.length : 0,
-        note: "PnL моделі — розрахунок Orbix за свічками; exchange — фактичні закриття на демо-біржі. Це різні джерела.",
+        note: "PnL моделі — розрахунок Okavo за свічками; exchange — фактичні закриття на демо-біржі. Це різні джерела.",
       };
     },
     async get_bot_events({ bot, limit }) {
@@ -158,7 +158,7 @@ export function createTools({ reader, now = () => Date.now(), stage = 1, fetchIm
       const busy = ex.reduce((a, x) => a + (st(x) && st(x).b && st(x).b.pos ? ladderNotional(x.g) : 0), 0);
       const day = ex.reduce((a, x) => a + realizedSince(x.g, st(x), dayStart(t)), 0);
       return {
-        computed_by: "логіка Orbix (risk.js), як у сервері runner", at: iso(t), limits_usdt: lim, profile_read: !!profile,
+        computed_by: "логіка Okavo (risk.js), як у сервері runner", at: iso(t), limits_usdt: lim, profile_read: !!profile,
         exposure_open_usdt: r2(busy, 0), realized_today_utc_usdt: r2(day),
         bots: ex.map((x) => {
           const blk = riskBlock({ limits: lim, self: { g: x.g, state: st(x) }, peers: ex.filter((y) => y !== x).map((y) => ({ g: y.g, state: st(y) })), now: t });
@@ -204,7 +204,7 @@ export function createTools({ reader, now = () => Date.now(), stage = 1, fetchIm
   async function call(name, args) {
     if (!Object.prototype.hasOwnProperty.call(impl, name)) return { error: `Невідомий інструмент ${untrusted(name, 40)}. Доступні лише інструменти читання.` };
     try { return await impl[name](args && typeof args === "object" ? args : {}); }
-    catch (e) { return { error: "Не вдалося прочитати дані Orbix: " + untrusted(e && e.message, 120) }; }
+    catch (e) { return { error: "Не вдалося прочитати дані Okavo: " + untrusted(e && e.message, 120) }; }
   }
   /** псевдонім бота за його id (для контексту «відкрито з картки бота») */
   async function aliasOf(id) { const { list } = await data(); const x = list.find((y) => y.id === id); return x ? x.alias : null; }

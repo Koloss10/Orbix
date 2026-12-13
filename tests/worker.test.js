@@ -1,4 +1,4 @@
-// Фоновий потік (Web Worker) для Orbix Pilot і топу: рушій у зборці — окремий скрипт #oxeng, обробник повідомлень (OXGLUE)
+// Фоновий потік (Web Worker) для Okavo Pilot і топу: рушій у зборці — окремий скрипт #oxeng, обробник повідомлень (OXGLUE)
 // рахує підбір і повертає результат; головний потік не блокується.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');

@@ -591,7 +591,7 @@ test('Ручні ордери користувача на тій самій па
   // пауза
   ex = fakeEx(); manual(ex); await execute(ex, open(), ctx);
   await park(ex, { symbol: 'TONUSDT', botId: BOT }); assert.equal(alive(ex), 2);
-  // ордери іншого бота Orbix теж не чіпаються
+  // ордери іншого бота Okavo теж не чіпаються
   ex = fakeEx(); await execute(ex, open(), ctx);
   ex.S.orders.push({ link: linkId('99999999-0000-0000-0000-000000000000', T, 'd1'), side: 'BUY', qty: 1, price: 1, status: 'New' });
   ex.S.pos = null; await sync(ex, ctx);

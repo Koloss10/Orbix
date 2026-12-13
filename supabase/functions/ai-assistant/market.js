@@ -1,4 +1,4 @@
-// Orbix AI, етап 2 (AI Market Analyst): ринковий знімок пари за публічними даними (без ключів).
+// Okavo AI, етап 2 (AI Market Analyst): ринковий знімок пари за публічними даними (без ключів).
 // Джерела ті самі, що в runner: Binance USDⓈ-M (свічки, mark price, фандінг), резерв — Bybit.
 // Розрахунок — детермінований (тут), модель лише пояснює. fetch передається ззовні (тести без мережі).
 
@@ -76,5 +76,5 @@ export async function marketSnapshot(f, pair, tfH, now = Date.now()) {
   const m = await fetchMarket(f, pair, tfH), a = analyze(m.candles, tfH);
   return { pair, source: m.src, fetched_at: new Date(now).toISOString(), ...a, mark_price: r(m.mark, 6),
     funding_rate_pct: m.funding == null ? null : r(m.funding * 100, 4), next_funding: m.next_funding,
-    note: "Історичні показники, не прогноз. Режим і аномалії пораховано правилами Orbix." };
+    note: "Історичні показники, не прогноз. Режим і аномалії пораховано правилами Okavo." };
 }

@@ -2,7 +2,7 @@
    Дані — денні свічки біржі (Binance або Bybit, до ~4 років); без мережі (демо) — з годинних свічок, що вже є в браузері. */
 const PTD='BTC, ETH, SOL, XRP, DOGE, ADA, LINK, AVAX, DOT, LTC, BCH, TRX, ATOM, NEAR, FIL, UNI, ETC, XLM, AAVE, BNB';
 const PT={busy:0,r:null,dd:{}};
-/* випуск стейблкоїнів (v63) для фільтра «без Short під час припливу»: DefiLlama напряму, резерв — збирач Orbix (public.mkt_intel) */
+/* випуск стейблкоїнів (v63) для фільтра «без Short під час припливу»: DefiLlama напряму, резерв — збирач Okavo (public.mkt_intel) */
 let STC=null;
 async function stcLoad(){if(STC)return STC;try{const a=await jget('https://stablecoins.llama.fi/stablecoincharts/all');STC=a.map(x=>[+x.date*1000,Math.round(+x.totalCirculatingUSD.peggedUSD/1e6)]).filter(x=>x[1]>0);if(STC.length)return STC}catch(e){}
 try{if(typeof SB!=='undefined'&&SB){const r=await SB.from('mkt_intel').select('t,v').eq('src','stable').eq('k','total').order('t',{ascending:false}).limit(1000);if(!r.error&&r.data&&r.data.length){STC=r.data.map(x=>[Date.parse(x.t),+x.v]).reverse();return STC}}}catch(e){}STC=null;return null}
@@ -24,7 +24,7 @@ ${r.sfm===-1?'<p class="dn">Дані стейблкоїнів недоступн
 ${W.length?`<h3>Позиції на сьогодні (частка депозиту)</h3><div class="rptw"><table><thead><tr><th>Монета</th><th>Напрям</th><th>Частка</th></tr></thead><tbody>${W.map(([k,v])=>`<tr><td>${esc(k.replace('/USDT',''))}</td><td class="${v>0?'up':'dn'}">${v>0?'Long':'Short'}</td><td>${n2(Math.abs(v)*100,1)} %</td></tr>`).join('')}</tbody></table></div><p class="mu pfh">Сума часток може бути більшою за 100 % — це плече (не більше 2×). Перебудова — раз на добу.</p>`:'<p class="mu">Сьогодні тренду немає — портфель у USDT.</p>'}`}
 async function ptGo(){const L=[...new Set(String($('#ptp').value||'').toUpperCase().split(/[\s,;]+/).filter(Boolean).map(x=>x.includes('/')?x:x.replace(/USDT$/,'')+'/USDT'))].filter(p=>PAIRS[p]).slice(0,30);
 const lo=+$('#ptlo').value,tv=+$('#pttv').value,sf=$('#ptsf').checked;try{localStorage.setItem('ox_ptp',$('#ptp').value);localStorage.setItem('ox_ptsf',sf?'1':'0')}catch(e){}
-if(L.length<3){PT.r={err:'Потрібно щонайменше 3 монети зі списку пар Orbix.'};ptR();return}PT.busy=1;ptR();
+if(L.length<3){PT.r={err:'Потрібно щонайменше 3 монети зі списку пар Okavo.'};ptR();return}PT.busy=1;ptR();
 try{const S={};for(const p of L){S[p]=await ptDaily(p)}const stc=sf?await stcLoad():null,r=ptRun(S,{lo,tv,sf:sf&&stc?1:0,stc});if(!r.days)throw new Error('замало спільної історії (потрібно понад 70 днів)');r.sfm=sf?(stc?1:-1):0;PT.r=r}catch(e){PT.r={err:'Не вдалося: '+(e.message||e)}}
 PT.busy=0;ptR();try{$('#ptlo').value=String(lo);$('#pttv').value=String(tv);$('#ptsf').checked=sf}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-pt]')&&!PT.busy)ptGo()});
@@ -60,7 +60,7 @@ ${(st.ev||[]).length?`<details><summary class="mu">Журнал бота</summar
 <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b sm" data-pts="tog">${b.status==='running'?'Пауза':'Запустити'}</button><button class="b sm ${b.live?'':'p'}" data-pts="live">${b.live?'Вимкнути ордери':'Увімкнути ордери на Bybit Demo'}</button><button class="b sm" data-pts="upd">Взяти налаштування з форми</button><button class="b sm" data-pts="close">Закрити все</button><button class="b sm" data-pts="del">Видалити</button></div>
 <p class="mu pfh">Пауза зупиняє перебудову, позиції лишаються. «Закрити все» закриває позиції бота за ринком і ставить на паузу. Монети, на яких уже торгує інший ваш бот на Bybit Demo, портфель не чіпає.</p>`}
 async function ptsAct(a){const b=PTS.b;try{let r;
-if(a==='new'){const f=ptsForm();if(f.pairs.length<3)return toast('Потрібно щонайменше 3 монети зі списку пар Orbix.');if(!(f.dep>=50))return toast('Сума — щонайменше 50 USDT.');
+if(a==='new'){const f=ptsForm();if(f.pairs.length<3)return toast('Потрібно щонайменше 3 монети зі списку пар Okavo.');if(!(f.dep>=50))return toast('Сума — щонайменше 50 USDT.');
 r=await SB.from('pt_bots').insert({pairs:f.pairs,dep:f.dep,tv:f.tv,lo:f.lo,sf:f.sf,live:false})}
 else if(!b)return;
 else if(a==='tog')r=await SB.from('pt_bots').update({status:b.status==='running'?'paused':'running'}).eq('id',b.id);

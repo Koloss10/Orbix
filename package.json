@@ -1,7 +1,7 @@
 {
-  "name": "orbix",
+  "name": "okavo",
   "private": true,
-  "description": "Orbix — платформа DCA-ботів: інтерфейс (orbix.html), рушій, серверні функції Supabase. Лише Demo/Testnet.",
+  "description": "Okavo — платформа DCA-ботів: інтерфейс (orbix.html), рушій, серверні функції Supabase. Лише Demo/Testnet.",
   "scripts": {
     "build": "node tools/build.js",
     "check": "node tools/build.js --check",

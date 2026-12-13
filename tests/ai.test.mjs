@@ -1,6 +1,6 @@
-// Orbix AI (етап 1): адаптер моделі, перевірка запиту, інструменти читання, цикл діалогу.
+// Okavo AI (етап 1): адаптер моделі, перевірка запиту, інструменти читання, цикл діалогу.
 // Головне: модель бачить лише торгові дані (без пошти, імен, id і ключів), нічого не може змінити,
-// ризики бере з логіки Orbix, а текст із журналів не стає інструкцією.
+// ризики бере з логіки Okavo, а текст із журналів не стає інструкцією.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProvider, AIError } from '../supabase/functions/ai-assistant/provider.js';
@@ -147,7 +147,7 @@ test('Інструменти: стан бота з сервера; без ста
   assert.equal(h.model_trades.length, 1); assert.equal(h.exchange_closes[0].pnl_usdt, -0.5);
 });
 
-test('Ризики: рахує логіка Orbix (risk.js) — драбина BNB 7 490 > ліміт 3 000 блокує нові угоди', async () => {
+test('Ризики: рахує логіка Okavo (risk.js) — драбина BNB 7 490 > ліміт 3 000 блокує нові угоди', async () => {
   const t = createTools({ reader: fixture(), now: () => NOW });
   const r = await t.call('get_risk_snapshot');
   assert.equal(r.bots.length, 2); assert.equal(r.exposure_open_usdt, 285);
