@@ -1,4 +1,4 @@
-// Orbix intel (v63): щогодинний збирач «Великий капітал» (pg_cron orbix-intel, :07) — лише публічні безкоштовні джерела, без ключів:
+// Okavo intel (v63): щогодинний збирач «Великий капітал» (pg_cron orbix-intel, :07) — лише публічні безкоштовні джерела, без ключів:
 //   стейблкоїни (DefiLlama), потоки ETF (Farside), індекс страху й жадібності (alternative.me), премія Coinbase,
 //   позиції топ-трейдерів Binance, великі рахунки Hyperliquid, новини (RSS) з оцінкою AI (Groq, лише заголовки),
 //   баланси гаманців відомих гравців (mempool.space, публічний вузол Ethereum).
@@ -12,7 +12,7 @@ import {
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
-const UA = { "user-agent": "Orbix/1.0 (+https://koloss10.github.io/Orbix/)" };
+const UA = { "user-agent": "Okavo/1.0 (+https://koloss10.github.io/Orbix/)" };
 const get = async (url: string, ms = 15000, init: RequestInit = {}) => {
   const r = await fetch(url, { ...init, headers: { ...UA, ...(init.headers || {}) }, signal: AbortSignal.timeout(ms) });
   if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);

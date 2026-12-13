@@ -1,6 +1,6 @@
 name: Deploy Supabase function
 
-# Викладання Edge Function на Supabase (проєкт Orbix) кнопкою: Actions → «Deploy Supabase function» → Run workflow.
+# Викладання Edge Function на Supabase (проєкт Okavo) кнопкою: Actions → «Deploy Supabase function» → Run workflow.
 # Офіційний CLI бере ВСІ файли функції з репозиторію — пропустити файл неможливо (на відміну від ручного виклику).
 # Перед викладанням — npm run verify (збірка актуальна, усі тести зелені). verify_jwt — як у CLAUDE.md.
 # Потрібен секрет репозиторію SUPABASE_ACCESS_TOKEN (вносить власник у Settings → Secrets → Actions).

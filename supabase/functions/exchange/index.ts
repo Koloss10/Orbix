@@ -1,4 +1,4 @@
-// Orbix: торгівля на ДЕМО/ТЕСТНЕТІ біржі від імені користувача.
+// Okavo: торгівля на ДЕМО/ТЕСТНЕТІ біржі від імені користувача.
 //   exchange = "bybit"   → Bybit Demo Trading (віртуальні кошти, реальні ринкові ціни): https://api-demo.bybit.com
 //   exchange = "binance" → Binance Futures Testnet: https://testnet.binancefuture.com
 // Ключі API зберігаються в Supabase Vault і не потрапляють у браузер.
@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, order: await marketNotional(ex, symbol, side, notional, lev) });
       }
       if (action === "flat") { // зняти лімітні ордери бота й закрити позицію пари (зупинка або видалення серверного бота)
-        // лише ордери цього бота (botId) або, для старої сторінки без botId, будь-які ордери Orbix — ручні ордери не чіпаються
+        // лише ордери цього бота (botId) або, для старої сторінки без botId, будь-які ордери Okavo — ручні ордери не чіпаються
         const bid = String(body?.botId || "");
         if (bid && !/^[0-9a-f-]{36}$/i.test(bid)) return json({ error: "invalid botId" }, 400);
         if (ex.native) await cancelPrefix(ex as ReturnType<typeof bybit>, symbol, bid ? botPrefix(bid.toLowerCase()) : "ox");

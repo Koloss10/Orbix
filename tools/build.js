@@ -39,12 +39,12 @@ function generated() {
   const eng = fs.readdirSync(path.join(src, 'js')).filter(f => /^0\d-.*\.js$/.test(f)).sort();
   const files = {
     [path.join(fn, 'runner', 'engine.js')]: '// ЗГЕНЕРОВАНО tools/build.js з src/js/' + eng.join(', ') + ' — не редагуйте вручну.\n' +
-      '// Торговий рушій Orbix для сервера (той самий код, що й у браузері).\n' +
+      '// Торговий рушій Okavo для сервера (той самий код, що й у браузері).\n' +
       eng.map(f => read('js/' + f)).join('') + `\nexport { ${ENGINE_EXPORTS.join(', ')} };\n`,
   };
   for (const f of fs.readdirSync(sh)) for (const d of ['exchange', 'runner'])
     files[path.join(fn, d, f)] = fs.readFileSync(path.join(sh, f), 'utf8');
-  // Orbix AI рахує ризики тією самою логікою, що й runner: копії risk.js і рушія (лише читання, торгівлю не зачіпає)
+  // Okavo AI рахує ризики тією самою логікою, що й runner: копії risk.js і рушія (лише читання, торгівлю не зачіпає)
   files[path.join(fn, 'ai-assistant', 'engine.js')] = files[path.join(fn, 'runner', 'engine.js')];
   files[path.join(fn, 'ai-assistant', 'risk.js')] = '// ЗГЕНЕРОВАНО tools/build.js з supabase/functions/runner/risk.js — не редагуйте вручну.\n' +
     fs.readFileSync(path.join(fn, 'runner', 'risk.js'), 'utf8');

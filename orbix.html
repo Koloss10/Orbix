@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://cdn.jsdelivr.net"><link rel="preconnect" href="https://krmnaypaitruhqgaxkfw.supabase.co" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Orbix — торгові боти</title>
+<title>Okavo — торгові боти</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322D3EE'/%3E%3Cstop offset='1' stop-color='%238B5CF6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='%230B1020'/%3E%3Ccircle cx='24' cy='25' r='15' fill='none' stroke='url(%23g)' stroke-width='6.6'/%3E%3Ccircle cx='27.4' cy='21.6' r='5.4' fill='%23F1F5F9'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
 <style>
 :root{--bg:#0B0D12;--pan:#12151D;--pan2:#0F1218;--ln:#222838;--tx:#E6E9F0;--mu:#8A93A6;--ac:#22D3EE;--ac2:#8B5CF6;--up:#34D399;--dn:#FB7185;--warn:#FBBF24;--actx:#06111A;--glow1:rgba(34,211,238,.10);--glow2:rgba(139,92,246,.12);--r:16px;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -150,13 +151,16 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 /* ---------- заставка ---------- */
 #splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(600px 400px at 50% 40%,var(--glow2),transparent 70%),radial-gradient(500px 300px at 50% 70%,var(--glow1),transparent 70%),var(--bg);color:var(--tx);cursor:pointer;transition:opacity .6s ease,transform .6s ease}
 #splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
-.sp-orb{position:relative;width:132px;height:132px}
-.sp-orb i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent}
-.sp-orb .r1{border-top-color:var(--ac);border-right-color:var(--ac);animation:sp-rot 1.6s linear infinite;filter:drop-shadow(0 0 8px var(--ac))}
-.sp-orb .r2{inset:16px;border-bottom-color:var(--ac2);border-left-color:var(--ac2);animation:sp-rot 2.4s linear infinite reverse;filter:drop-shadow(0 0 6px var(--ac2))}
-.sp-orb .r3{inset:34px;border-color:color-mix(in srgb,var(--tx) 70%,transparent);animation:sp-pulse 1.8s ease-in-out infinite}
-.sp-orb .core{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--ac);box-shadow:0 0 18px 4px var(--ac);animation:sp-pulse 1.8s ease-in-out infinite}
-.sp-orb .sat{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--ac2);box-shadow:0 0 14px 3px var(--ac2);animation:sp-orbit 2.2s linear infinite}
+.sp-eye{position:relative;width:132px;height:132px}
+.sp-eye svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--ac) 45%,transparent))}
+.sp-eye .ring{animation:sp-draw 1s cubic-bezier(.65,0,.35,1) .1s backwards}
+.sp-eye .pop{transform-origin:27.4px 21.6px;animation:sp-pop .5s cubic-bezier(.2,.9,.3,1.4) .85s backwards}
+.sp-eye .pupil{animation:sp-look 3.6s ease-in-out 1.9s infinite}
+.sp-eye .lid{transform-origin:24px 25px;animation:sp-blink 3.6s ease-in-out 1.35s infinite}
+.sp-eye .breath{transform-origin:24px 25px;animation:sp-breathe 2.4s ease-in-out 1.1s infinite}
+.sp-eye .scan{transform-origin:24px 25px;opacity:.8;animation:sp-fade .6s ease .9s backwards,sp-rot 1.6s linear .9s infinite}
+.sp-eye .wave{transform-origin:24px 25px;opacity:0;animation:sp-wave 2.4s cubic-bezier(.2,.6,.3,1) 1s infinite}
+.sp-eye .w2{animation-delay:2.2s}
 .sp-name{display:flex;gap:6px;font:700 34px 'Space Grotesk',Inter,sans-serif;letter-spacing:.14em}
 .sp-name span{opacity:0;transform:translateY(12px);animation:sp-in .5s cubic-bezier(.2,.8,.2,1) forwards;background:linear-gradient(90deg,var(--tx),var(--ac),var(--ac2),var(--tx));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp-name span:nth-child(1){animation-delay:.15s}.sp-name span:nth-child(2){animation-delay:.25s}.sp-name span:nth-child(3){animation-delay:.35s}.sp-name span:nth-child(4){animation-delay:.45s}.sp-name span:nth-child(5){animation-delay:.55s}
@@ -165,8 +169,14 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 .sp-bar{width:180px;height:3px;border-radius:3px;background:var(--ln);overflow:hidden}
 .sp-bar i{display:block;height:100%;width:40%;border-radius:3px;background:linear-gradient(90deg,var(--ac),var(--ac2));animation:sp-load 1.2s ease-in-out infinite}
 .sp-skip{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mu);opacity:0;animation:sp-in .6s ease 2s forwards}
+@keyframes sp-breathe{0%,100%{transform:scale(.96)}50%{transform:scale(1.03)}}
+@keyframes sp-draw{from{stroke-dashoffset:100}}
+@keyframes sp-pop{from{transform:scale(0)}}
+@keyframes sp-blink{0%,90%,100%{transform:none}94%{transform:scaleY(.08)}}
 @keyframes sp-rot{to{transform:rotate(360deg)}}
-@keyframes sp-orbit{from{transform:rotate(0) translateX(60px)}to{transform:rotate(360deg) translateX(60px)}}
+@keyframes sp-fade{from{opacity:0}}
+@keyframes sp-wave{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+@keyframes sp-look{0%,20%,100%{transform:none}32%,48%{transform:translate(-7.6px,2.6px)}60%,76%{transform:translate(-3px,7.4px)}}
 @keyframes sp-pulse{0%,100%{transform:scale(.9);opacity:.75}50%{transform:scale(1.08);opacity:1}}
 @keyframes sp-in{to{opacity:1;transform:none}}
 @keyframes sp-shine{to{background-position:-300% 0}}
@@ -209,7 +219,7 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 .hch-e{height:64px;display:flex;align-items:center;justify-content:center;font-size:13px;border:1px dashed var(--ln);border-radius:12px}
 .h-btn{gap:8px}
 @media (max-width:560px){.h-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.h-ring{width:72px;height:72px}}
-@media (prefers-reduced-motion:reduce){.hero2 .h-orb,.h-pill.on i,.hdot,.hch .hln,.sp-orb *,.sp-bar i,.sp-name span{animation:none!important}.hch .hln{stroke-dashoffset:0}.sp-name span,.sp-tag{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hero2 .h-orb,.h-pill.on i,.hdot,.hch .hln,.sp-eye *,.sp-bar i,.sp-name span{animation:none!important}.hch .hln{stroke-dashoffset:0}.sp-name span,.sp-tag{opacity:1;transform:none}}
 /* ---------- вкладки профілю ---------- */
 .pft{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
 .pft::-webkit-scrollbar{display:none}
@@ -263,7 +273,7 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 #srbg{position:fixed;inset:0;background:rgba(5,7,10,.6);z-index:11}#srp{position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));width:min(640px,calc(100vw - 16px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow:auto;z-index:12;background:var(--pan);border:1px solid var(--ln);border-radius:var(--r);padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}.srh{display:flex;gap:8px;position:sticky;top:-12px;background:var(--pan);padding:0 0 8px}.srh input{flex:1;min-width:0}#srr h3{margin:12px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}.sri{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;margin-bottom:6px;padding:8px 12px}.sri .mu{font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.chip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bc.flash{outline:2px solid var(--ac);outline-offset:2px;transition:outline-color .3s}
 @media (max-width:480px){header{gap:6px}header #sbtn,header #mb{padding:0 9px!important}.chip{font-size:10px;letter-spacing:.03em;padding:4px 8px}.brand{gap:6px;padding-right:0}}
 
-/* ---------- Orbix AI ---------- */
+/* ---------- Okavo AI ---------- */
 .aig{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
 .aih{display:flex;align-items:center;gap:12px;margin-bottom:6px}.aih h2{margin:0;margin-right:auto;display:flex;align-items:center;gap:8px}.aih .chip{margin-left:0}
 .aiq{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
@@ -280,7 +290,7 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 @media (max-width:860px){.aig{grid-template-columns:1fr}.aimg{max-width:94%}}
 @media (prefers-reduced-motion:reduce){.aiw{animation:none}}
 
-/* ---------- Orbix AI: плаваюча кнопка й вікно ---------- */
+/* ---------- Okavo AI: плаваюча кнопка й вікно ---------- */
 #aifab{position:fixed;left:0;top:0;z-index:7;width:56px;height:56px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 color:var(--ac);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 30%,var(--pan2)),var(--pan2) 70%);
 box-shadow:0 10px 28px -10px color-mix(in srgb,var(--ac) 80%,transparent),0 0 0 6px color-mix(in srgb,var(--ac) 8%,transparent),inset 0 1px 0 rgba(255,255,255,.12);
@@ -423,8 +433,8 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <body>
 <canvas id="bgfx" aria-hidden="true"></canvas>
 <div id="splash" role="presentation" aria-hidden="true">
-<div class="sp-orb"><i class="r1"></i><i class="r2"></i><i class="r3"></i><b class="sat"></b><b class="core"></b></div>
-<div class="sp-name"><span>O</span><span>R</span><span>B</span><span>I</span><span>X</span></div>
+<div class="sp-eye"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2)"/></linearGradient></defs><circle class="wave" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="1.2"/><circle class="wave w2" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="1.2"/><circle class="scan" cx="24" cy="25" r="21.5" fill="none" stroke="url(#spg)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="16 84"/><g class="lid"><g class="breath"><circle class="ring" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="6.6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 25)"/><g class="pop"><circle class="pupil" cx="27.4" cy="21.6" r="5.4" fill="var(--tx)"/></g></g></g></svg></div>
+<div class="sp-name"><span>O</span><span>K</span><span>A</span><span>V</span><span>O</span></div>
 <div class="sp-tag">Торгові боти · Demo / Testnet</div>
 <div class="sp-bar"><i></i></div>
 <div class="sp-skip">Торкніться, щоб пропустити</div>
@@ -448,7 +458,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <div class="card" id="home-bots"><h2>Мої боти</h2><div id="bl"></div><div class="row" style="margin-top:12px"><button class="b d" id="ks">Аварійна зупинка всіх</button></div></div>
 <div class="card" id="home-eq"><h2>Крива капіталу</h2><div id="ch"></div></div>
 <div class="card" id="home-feed"><h2>Останні події</h2><div class="feed" id="feed"></div></div>
-<div class="card" id="home-aw"><h2>Orbix Pilot</h2><p class="mu" style="margin-bottom:10px">Вкажіть біржу, пару й суму: Pilot підбере таймфрейм, індикатори, DCA-сітку, плече, TP та SL, порахує депозит зі страховкою й одразу проведе бектест.</p><button class="b p" id="awg">Відкрити Orbix Pilot</button></div>
+<div class="card" id="home-aw"><h2>Okavo Pilot</h2><p class="mu" style="margin-bottom:10px">Вкажіть біржу, пару й суму: Pilot підбере таймфрейм, індикатори, DCA-сітку, плече, TP та SL, порахує депозит зі страховкою й одразу проведе бектест.</p><button class="b p" id="awg">Відкрити Okavo Pilot</button></div>
 </section>
 
 <section id="v-bots" class="s" hidden>
@@ -456,14 +466,14 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 </section>
 
 <section id="v-mk" class="s" hidden>
-<div class="card"><h2>Ринок</h2><input class="srch" id="mq" type="search" placeholder="Знайти пару, напр. ETH" autocomplete="off" aria-label="Знайти пару" aria-controls="mkl"><div class="row" id="mkm" style="margin-bottom:8px"><button class="b sm tg" data-mm="F">Ф'ючерси USDⓈ-M</button><button class="b sm tg" data-mm="S">Спот</button></div><p class="mu" id="mks" style="margin-bottom:8px"></p><div id="mkc"></div><div class="row" style="margin-top:10px"><button class="b p" id="mkb">Створити бота на цій парі</button><button class="b" id="mka">Orbix Pilot для пари</button></div></div>
+<div class="card"><h2>Ринок</h2><input class="srch" id="mq" type="search" placeholder="Знайти пару, напр. ETH" autocomplete="off" aria-label="Знайти пару" aria-controls="mkl"><div class="row" id="mkm" style="margin-bottom:8px"><button class="b sm tg" data-mm="F">Ф'ючерси USDⓈ-M</button><button class="b sm tg" data-mm="S">Спот</button></div><p class="mu" id="mks" style="margin-bottom:8px"></p><div id="mkc"></div><div class="row" style="margin-top:10px"><button class="b p" id="mkb">Створити бота на цій парі</button><button class="b" id="mka">Okavo Pilot для пари</button></div></div>
 <div class="card"><h2>Пари</h2><div class="pft" id="mkt" role="group" aria-label="Список пар"><button class="b sm tg" data-mt="all">Усі</button><button class="b sm tg" data-mt="up">Ростуть</button><button class="b sm tg" data-mt="dn">Падають</button><button class="b sm tg" data-mt="fav">★ Обрані</button></div><div id="mkl"></div></div>
 </section>
 
 <section id="v-cap" class="s" hidden><div class="card"><h2>Великий капітал</h2><div id="capv"></div></div></section>
 <section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><div id="obv" aria-live="off"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
 <section id="v-aw" class="s" hidden>
-<div class="card"><h2>Orbix Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
+<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
 <details class="card" id="psc"><summary><b>Набір ботів</b> <span class="mu">— кілька пар, сума ділиться за ризиком</span></summary><div id="psv" style="margin-top:10px"></div></details>
 <details class="card" id="ptc"><summary><b>Портфельний тренд</b> <span class="mu">— кошик монет, як у трендових фондів</span></summary><div id="ptv" style="margin-top:10px"></div><div id="pts" style="margin-top:14px"></div></details>
@@ -506,7 +516,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <div class="card"><h2>Тема оформлення</h2><div class="th" id="thl"></div><div id="thx"></div></div>
 <div class="card"><h2>Назва та логотип</h2><div class="br" id="brl"></div><p class="mu" style="margin-top:10px">Перед використанням назви перевірте вільність домену й торгової марки.</p></div>
 <div class="card"><h2>Звук і сповіщення</h2><div id="snd"></div></div>
-<div class="card"><h2>Дані</h2><p class="mu" style="margin-bottom:10px">Без входу боти й бектести зберігаються в цьому браузері. Після входу в акаунт (Профіль) вони зберігаються в хмарі Orbix і доступні з будь-якого пристрою. Тема, звук і месенджери завжди лишаються на цьому пристрої.</p><div class="row"><button class="b" id="exp">Експорт налаштувань</button><button class="b" id="imp">Імпорт ботів з файлу</button><input type="file" id="impf" accept="application/json,.json" hidden><button class="b d" id="rs">Скинути демо</button></div></div>
+<div class="card"><h2>Дані</h2><p class="mu" style="margin-bottom:10px">Без входу боти й бектести зберігаються в цьому браузері. Після входу в акаунт (Профіль) вони зберігаються в хмарі Okavo і доступні з будь-якого пристрою. Тема, звук і месенджери завжди лишаються на цьому пристрої.</p><div class="row"><button class="b" id="exp">Експорт налаштувань</button><button class="b" id="imp">Імпорт ботів з файлу</button><input type="file" id="impf" accept="application/json,.json" hidden><button class="b d" id="rs">Скинути демо</button></div></div>
 </section>
 
 <section id="v-pf" class="s" hidden>
@@ -519,7 +529,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 <div class="card" id="tnc" data-pt="x"></div>
 <div class="card" id="rkc" data-pt="x"></div>
 <div class="card" data-pt="x"><h2>Біржі для paper-ботів і бектесту</h2><div id="exl"></div><p class="mu" style="margin-top:10px">Це лише вибір біржі для симуляції (комісії, пари, плече) у конструкторі, бектесті й paper-ботах. Ключі тут не потрібні й не зберігаються. Справжні ордери на демо-рахунку — у картці «Демо-торгівля на біржі» вище.</p></div>
-<div class="card" data-pt="n"><h2>Сповіщення в Telegram</h2><p class="mu" style="margin-bottom:10px">Повідомлення про відкриття угоди, докупівлю, закриття, стоп і помилки. Надсилає сервер Orbix: токен бота зберігається в зашифрованому сховищі, браузер його не бачить.</p><div id="msg"></div></div>
+<div class="card" data-pt="n"><h2>Сповіщення в Telegram</h2><p class="mu" style="margin-bottom:10px">Повідомлення про відкриття угоди, докупівлю, закриття, стоп і помилки. Надсилає сервер Okavo: токен бота зберігається в зашифрованому сховищі, браузер його не бачить.</p><div id="msg"></div></div>
 <div class="card" data-pt="a"><h2>Безпека</h2><div id="sec"></div></div>
 </section>
 
@@ -540,10 +550,10 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 </div>
 
 <nav id="tab" aria-label="Розділи" hidden></nav>
-<button id="aifab" type="button" aria-label="Orbix AI — помічник. Утримайте, щоб пересунути" aria-haspopup="dialog" aria-expanded="false" aria-controls="aipop"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="aifg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity=".15"/></radialGradient></defs><ellipse class="aifr" cx="24" cy="24" rx="19" ry="8" transform="rotate(-28 24 24)"/><circle cx="24" cy="24" r="8.5" fill="url(#aifg)"/><path class="aifs" d="M24 18.6l1.4 3.9 3.9 1.5-3.9 1.4-1.4 3.9-1.5-3.9-3.9-1.4 3.9-1.5z"/><g class="aifo"><circle cx="40.5" cy="15" r="2.6"/></g></svg></button>
-<section id="aipop" role="dialog" aria-modal="false" aria-labelledby="aipt" hidden><div class="aiph"><b id="aipt">Orbix AI</b><span class="chip">бета</span><button class="b sm" id="aipo" type="button">На весь екран</button><button class="b sm" id="aipx" type="button" aria-label="Закрити Orbix AI">×</button></div><div id="aipb"></div></section>
+<button id="aifab" type="button" aria-label="Okavo AI — помічник. Утримайте, щоб пересунути" aria-haspopup="dialog" aria-expanded="false" aria-controls="aipop"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="aifg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="currentColor" stop-opacity=".9"/><stop offset="1" stop-color="currentColor" stop-opacity=".15"/></radialGradient></defs><ellipse class="aifr" cx="24" cy="24" rx="19" ry="8" transform="rotate(-28 24 24)"/><circle cx="24" cy="24" r="8.5" fill="url(#aifg)"/><path class="aifs" d="M24 18.6l1.4 3.9 3.9 1.5-3.9 1.4-1.4 3.9-1.5-3.9-3.9-1.4 3.9-1.5z"/><g class="aifo"><circle cx="40.5" cy="15" r="2.6"/></g></svg></button>
+<section id="aipop" role="dialog" aria-modal="false" aria-labelledby="aipt" hidden><div class="aiph"><b id="aipt">Okavo AI</b><span class="chip">бета</span><button class="b sm" id="aipo" type="button">На весь екран</button><button class="b sm" id="aipx" type="button" aria-label="Закрити Okavo AI">×</button></div><div id="aipb"></div></section>
 <div id="ts" role="status" hidden></div>
-<div id="lk" hidden role="dialog" aria-modal="true" aria-labelledby="lkt"><div class="lkb"><span class="av" style="width:72px;height:72px"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2 id="lkt" style="margin:14px 0 6px">Orbix заблоковано</h2><p class="mu" style="margin-bottom:16px">Підтвердіть, що це ви: відбиток пальця, Face ID або PIN пристрою.</p><p class="mu" id="lka" style="margin:-8px 0 14px;font-size:13px"></p><button class="b p" id="lkb">Розблокувати</button><p class="dn" id="lkm" style="margin-top:10px"></p><button class="b sm" id="lkr" style="margin-top:18px">Не вдається розблокувати</button></div></div>
+<div id="lk" hidden role="dialog" aria-modal="true" aria-labelledby="lkt"><div class="lkb"><span class="av" style="width:72px;height:72px"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2 id="lkt" style="margin:14px 0 6px">Okavo заблоковано</h2><p class="mu" style="margin-bottom:16px">Підтвердіть, що це ви: відбиток пальця, Face ID або PIN пристрою.</p><p class="mu" id="lka" style="margin:-8px 0 14px;font-size:13px"></p><button class="b p" id="lkb">Розблокувати</button><p class="dn" id="lkm" style="margin-top:10px"></p><button class="b sm" id="lkr" style="margin-top:18px">Не вдається розблокувати</button></div></div>
 <div id="srbg" hidden></div>
 <div id="srp" role="dialog" aria-modal="true" aria-label="Пошук" hidden><div class="srh"><input id="srq" type="search" placeholder="Пошук: бот, пара, розділ, індикатор…" autocomplete="off" aria-label="Що шукати"><button class="b" id="srx" aria-label="Закрити пошук">✕</button></div><div id="srr" aria-live="polite"></div></div>
 <div id="sh" hidden></div>
@@ -992,7 +1002,7 @@ return{n:s.n,mn,dca,end:b.eqv(A[A.length-1]),liq:b.tr.some(t=>t.liq),sl:b.tr.fil
 const STR=[['Mean reversion: RSI + Bollinger',['rsi','bb'],2],['Осцилятори: RSI, CCI, Stochastic (2 з 3)',['rsi','cci','stoch'],2],['Тренд + відкат: EMA, RSI, MACD',['ema','rsi','macd'],3],['Патерн + рівень підтримки',['pat','lvl'],2],['Fibonacci + RSI',['fib','rsi'],2],['TA-консенсус + Bollinger',['ta','bb'],2],['MACD + Stochastic',['macd','stoch'],2],
 ['SuperTrend + RSI',['st','rsi'],2],['Keltner + RSI',['kc','rsi'],2],['Parabolic SAR + MACD',['psar','macd'],2],['Hull MA + Stochastic',['hma','stoch'],2],['% зміни ціни + Bollinger',['pc','bb'],2]];
 const pick=(R,a)=>a[R()*a.length|0];
-/* Orbix Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
+/* Okavo Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
    1) широкий пошук: таймфрейм × стратегія × напрям × випадкові параметри — оцінка на навчанні;
    2) доведення: найкращі кандидати — сусідні значення по одному параметру;
    3) фільтри й вихід за сигналом: кожен варіант лишається, лише якщо покращує оцінку на навчанні;
@@ -1049,7 +1059,7 @@ const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
 function amPresets(c,LV){const D=k=>amDom(c,k,LV),mid=L=>L[(L.length-1)>>1],lv=mid(LV),P=[];
 if(c.rr>0){for(const n of D('orders').slice(0,3))for(const sl of [.008,.015,.03])P.push({orders:n,step:.003,smul:1,mult:1,sl,tp:c.rr*sl,trail:0,lev:lv});return P}
 const O=c.on>0?[c.on]:[3,5,8];for(const n of O)for(const st of [.008,.016,.03])for(const tp of [.008,.012])P.push({orders:n,step:st,smul:1.2,mult:n>=8?1.1:mid(D('mult')),tp,sl:.06,trail:0,lev:lv});return P}
-/* етапи Orbix Pilot: 1) кожна стратегія × таймфрейм × напрям на однакових стартових сітках (scr — таблиця «що перевірено»),
+/* етапи Okavo Pilot: 1) кожна стратегія × таймфрейм × напрям на однакових стартових сітках (scr — таблиця «що перевірено»),
    2) 12 найкращих — повний перебір параметрів (amSweep), 3) фільтри й вихід, 4) вибір за стійкістю */
 function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],scr=[],nev={n:0},mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0,PR=amPresets(c,LV);
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
@@ -1203,7 +1213,7 @@ function csBad(g,cs,what){if(!Array.isArray(cs))return'';const tfb=g.tf||1;
 for(const gr of cs)for(const f of gr||[]){if(!f||!f.a)return`${what}: порожній фільтр.`;const chk=o=>{if(o.t==='f'&&!FI[o.i]||o.t==='s'&&!SIG[o.i])return`${what}: невідомий індикатор.`;if(o.tf&&o.tf<tfb)return`${what}: інтервал фільтра не може бути меншим за таймфрейм бота (${typeof tfl==='function'?tfl(tfb):tfb+' год'}).`;return''};
 let e=chk(f.a);if(e)return e;if(f.a.t==='s')continue;if(!['<','>','xu','xd'].includes(f.op))return`${what}: не вибрано порівняння.`;
 if(f.b&&f.b.t==='f'){e=chk(f.b);if(e)return e}else if(!f.b||!isFinite(+f.b.v))return`${what}: вкажіть число для порівняння.`}return''}
-/* ---------- Orbix Pilot: гнучкі набори з заданою кількістю фільтрів ----------
+/* ---------- Okavo Pilot: гнучкі набори з заданою кількістю фільтрів ----------
    Шаблони фільтрів для Long (R — генератор випадкових чисел, H — старший інтервал або 0). Для Short бот отримує
    віддзеркалений набір (csMirror), для нейтрального — Long-набір (Short дзеркалиться в рушії). */
 const FT=[['fr',R=>({a:{t:'f',i:'fr',tf:0,p:[]},op:'<',b:{t:'n',v:pick(R,[0,.003,.005,.008])}})],
@@ -1249,7 +1259,7 @@ if(A[2]==='l')return{...f,a:sw(f.a),op:fl[f.op],b:f.b&&f.b.t==='f'?sw(f.b):f.b};
 if(A[2]==='a'&&A[6])return{...f,a:sw(f.a),b:f.b&&f.b.t==='f'?sw(f.b):f.b};return f}))}
 const csName=cs=>(cs&&cs[0]||[]).map(f=>f.a.t==='s'?(SGN[f.a.i]||f.a.i):`${(FI[f.a.i]||[f.a.i])[0].split(' — ')[0].split(' (')[0]}${f.a.tf?'·'+(typeof tfl==='function'?tfl(f.a.tf):f.a.tf+'г'):''} ${({'<':'<','>':'>',xu:'↗',xd:'↘'})[f.op]} ${f.b&&f.b.t==='f'?(FI[f.b.i]||[f.b.i])[0].split(' — ')[0]:f.b?f.b.v:''}`).join(' · ');
 /* «Розрахувати» в конструкторі: підбір порогів і періодів наявних гнучких фільтрів входу (індикатори не змінюються).
-   Як в Orbix Pilot: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
+   Як в Okavo Pilot: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
    Повертає {g, before, after} або null, якщо даних замало. */
 function flexTune(g,per,iters=60,seed=1){if(!csOn(g.fe))return null;const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf));if(k<200)return null;
 const R=rng(seed*7919+k),cs=A.slice(-k),o={c:{amt:0},A,cs,off:(A.length-k)*tf,t1:Math.floor(k*.5),tr:Math.floor(k*.7),k};
@@ -1335,7 +1345,7 @@ if(st<=2*fm*1.5)return`Крок сітки ${(st*100).toFixed(3)} % майже �
 if(typeof fltOf==='function'&&px>0){const b=new Bot(g),L=gridLv(g,px,x=>b.lp(x,false)),q=gridQ(g,L,(s,p)=>b.qty(s,p));if(!q)return`Сума ${g.base} USDT замала для ${g.qn} рівнів: ордер на рівень менший за мінімум біржі. Зменште кількість рівнів або збільште суму.`}return''}
 /* крок сітки (частка) — для підказки у формі */
 const gridStep=g=>g.qg?((1+g.qhi)/(1-g.qlo))**(1/g.qn)-1:(g.qlo+g.qhi)/g.qn;
-/* ---------- Orbix Pilot для гріда: напрям, діапазон, рівні, стоп, плече ----------
+/* ---------- Okavo Pilot для гріда: напрям, діапазон, рівні, стоп, плече ----------
    Ті самі частини історії, що й для DCA: навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
    1) однакові стартові варіанти для кожного напряму (таблиця scr); 2) для 6 найкращих — повний перебір параметрів (два проходи);
    3) вибір за стійкістю (amRob, amPick). Грід не має сигналу входу — сітка запускається одразу. */
@@ -1352,7 +1362,7 @@ for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [
 const out=amPick(C,cand).map(x=>({...x,off}));out.scr=scr;out.nev=nev.n;return out}
 /* стоп за діапазоном (ціни) для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва */
 function gridStops(g,L){const sl=+g.qsl>0?+g.qsl:0,d=g.d;return{lo:sl&&d>=0?L[0]*(1-sl):0,hi:sl&&d<=0?L[L.length-1]*(1+sl):0}}
-/* ---------- Orbix Pilot для трендового бота ----------
+/* ---------- Okavo Pilot для трендового бота ----------
    Один вхід за ансамблем Дончіана (dne), вихід — Chandelier за ATR (xs = chx) або жорсткий стоп; тейку немає (тренд не обрізається).
    Перебір: період ансамблю, множник ATR виходу, стоп, плече; ті самі частини історії й вибір за стійкістю, що й для DCA. */
 const TAM={dnp:[10,15,20,30,40,55],chk:[2,2.5,3,4,5],sl:[.03,.05,.08,.12]};
@@ -1456,7 +1466,7 @@ ewc:['Елліотт: завершена корекція A-B-C вниз (1/0)',
 ewcs:['Елліотт: завершена корекція A-B-C вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).c,P=>60,'ewc'],
 ew5:['Елліотт: хвиля 5 вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,1).w5,P=>60,'ew5s'],
 ew5s:['Елліотт: хвиля 5 вниз (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).w5,P=>60,'ew5']});
-/* шаблони для Orbix Pilot (вхід Long; для Short — дзеркало) */
+/* шаблони для Okavo Pilot (вхід Long; для Short — дзеркало) */
 const zf=(i,p,op,v)=>({a:{t:'f',i,tf:0,p},op,b:{t:'n',v}});
 FT.push(['dz',R=>zf('dzin',[pick(R,[1,1.2,1.5]),300],'>',.5)],['dzd',R=>zf('dzd',[1.2,300],'<',pick(R,[.5,1,2]))],
 ['lx',R=>zf('lxl',[pick(R,[2,3,5])],'>',.5)],['ld',R=>zf('ldu',[pick(R,[2,3])],'<',pick(R,[1,2,3]))],
@@ -1468,7 +1478,7 @@ for(const s of [1,-1]){const L=lqOf(A,s,3).L.filter(l=>l.e<0),cl=[];L.sort((a,b)
 for(let a=0;a<L.length&&cl.length<3;a++){let w=0,b=a;for(;b<L.length&&Math.abs(L[b].p/L[a].p-1)<=ZBAND;b++)w+=L[b].w;if(w>=3){const sl=L.slice(a,b);cl.push({s,p:sl.reduce((x,l)=>x+l.p*l.w,0)/w,w,L:[...new Set(sl.map(l=>l.L))].sort((x,y)=>x-y)});a=b-1}}out.lq.push(...cl)}
 for(const s of [1,-1]){const E=ewOf(A,o.em||3,s).W.slice(-1)[0];if(E&&E.at>n-150)out.ew.push({s,at:E.at,t:E.t,mk:E.mk.map(([p,l])=>({j:p.j,p:s>0?p.p:-p.p,l}))})}
 out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
-/* ---------- Orbix Pilot: самостійний підбір фільтрів під пару (c.nf === −2) ----------
+/* ---------- Okavo Pilot: самостійний підбір фільтрів під пару (c.nf === −2) ----------
    Ті самі частини історії, що й в auto(): навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
    1) основа — звичайний пошук auto(): таймфрейм, напрям, готова стратегія, сітка (amCands, amRefine);
    2) до кожного з 12 кандидатів по одному додаються фільтри бібліотеки: спершу бектест кожного варіанта шаблонів FT,
@@ -1482,7 +1492,7 @@ out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
    Генератор віддає прогрес ({p: 0…1, t: текст}), результат — останнім ({done: [...]}). autoSel() — синхронна обгортка. */
 const NOSL=.95,SELMV=8; // SELMV — мінімум угод на відборі (50–70 %) для самостійного підбору
  // «без стопу»: стоп так далеко, що на практиці не спрацьовує; страхує перехресна маржа з балансом
-/* налаштування стопу Orbix Pilot: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
+/* налаштування стопу Okavo Pilot: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
 function amNoStop(c,g){const base=c.amt>0?amBase({...c,sm:2},g)||g.base:g.base,M=base*ladder(g);return{sl:NOSL,mg:'c',base,cb:c.amt>0?c.amt:Math.round(3*M)}}
 function amStopFix(c,g){return c.sm===2?{...g,...amNoStop(c,g)}:g}
 /* усі варіанти шаблонів FT для таймфрейму tf (детерміновано): кожен шаблон із різними порогами й інтервалами */
@@ -1777,12 +1787,12 @@ ocean:{n:'Глибина (океан)',v:{'--bg':'#031524','--pan':'#072238','--
 magma:{n:'Магма (вулкан)',v:{'--bg':'#120806','--pan':'#1D0E0A','--pan2':'#170B08','--ln':'#3A1A12','--tx':'#FDEDE6','--mu':'#B88A7A','--ac':'#FF7A2F','--ac2':'#FFC93C','--up':'#4ADE80','--dn':'#F43F5E','--warn':'#FFC93C','--actx':'#1F0A03','--glow1':'rgba(255,122,47,.15)','--glow2':'rgba(255,201,60,.08)','--r':'12px'}},
 light:{n:'Світла (денна)',v:{'--bg':'#F3F5FA','--pan':'#FFFFFF','--pan2':'#F7F8FC','--ln':'#DEE3EE','--tx':'#121826','--mu':'#5B667E','--ac':'#0EA5E9','--ac2':'#7C3AED','--up':'#059669','--dn':'#E11D48','--warn':'#D97706','--actx':'#FFFFFF','--glow1':'rgba(14,165,233,.12)','--glow2':'rgba(124,58,237,.10)','--r':'16px'}}};
 const BRANDS={
-orbix:{n:'ORBIX',t:'Орбіта: ринок обертається навколо вашої стратегії',svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2)"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="none" stroke="url(#lg1)" stroke-width="3" stroke-dasharray="86 34" stroke-linecap="round" transform="rotate(-30 24 24)"/><circle cx="24" cy="24" r="8" fill="none" stroke="var(--tx)" stroke-width="2.5"/><circle cx="24" cy="24" r="2.6" fill="var(--ac)"/><circle cx="40" cy="12" r="3.2" fill="var(--ac2)"/></svg>'},
+okavo:{n:'OKAVO',t:'Око ринку: бачить вхід і ризик раніше за емоції',svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2)"/></linearGradient></defs><circle cx="24" cy="25" r="15" fill="none" stroke="url(#lgo)" stroke-width="6.6"/><circle cx="27.4" cy="21.6" r="5.4" fill="var(--tx)"/></svg>'},
 kvantix:{n:'KVANTIX',t:'Квант: точні кроки сітки замість емоцій',svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--ac2)"/><stop offset="1" stop-color="var(--ac)"/></linearGradient></defs><path d="M24 3 42 13.5v21L24 45 6 34.5v-21Z" fill="none" stroke="url(#lg2)" stroke-width="3" stroke-linejoin="round"/><path d="M14 30 20 20l5 7 4-5 5 8" fill="none" stroke="var(--tx)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="30" r="2.4" fill="var(--ac)"/></svg>'},
 nexora:{n:'NEXORA',t:'Нексус: усі біржі й боти в одній точці',svg:'<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2)"/></linearGradient></defs><rect x="6" y="6" width="36" height="36" rx="11" fill="none" stroke="url(#lg3)" stroke-width="3"/><path d="M15 32V16l18 16V16" fill="none" stroke="var(--tx)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="32" r="2.6" fill="var(--ac)"/></svg>'}};
-let SET=ld('zset',{theme:'tech',brand:'orbix',anim:1,splash:1,snd:1,vib:1,toast:1,push:0,ev:{open:1,dca:1,close:1,sl:1,err:1}});
+let SET=ld('zset',{theme:'tech',brand:'okavo',anim:1,splash:1,snd:1,vib:1,toast:1,push:0,ev:{open:1,dca:1,close:1,sl:1,err:1}});if(!BRANDS[SET.brand])SET.brand='okavo';/* старий бренд orbix у збережених налаштуваннях */
 function applyTheme(){const t=THEMES[SET.theme]||THEMES.tech,r=document.documentElement;for(const k in t.v)r.style.setProperty(k,t.v[k]);if(SET.theme==='light')r.setAttribute('data-light','');else r.removeAttribute('data-light');
-const b=BRANDS[SET.brand]||BRANDS.orbix;$('#logo').innerHTML=b.svg;$('#bname').textContent=b.n;document.title=b.n.charAt(0)+b.n.slice(1).toLowerCase()+' — торгові боти';$$('.chv').forEach(c=>c._d&&c._d());fxApply()}
+const b=BRANDS[SET.brand]||BRANDS.okavo;$('#logo').innerHTML=b.svg;$('#bname').textContent=b.n;document.title=b.n.charAt(0)+b.n.slice(1).toLowerCase()+' — торгові боти';$$('.chv').forEach(c=>c._d&&c._d());fxApply()}
 const TH=()=>{const s=getComputedStyle(document.documentElement),g=k=>s.getPropertyValue(k).trim()||'#888';return{up:g('--up'),dn:g('--dn'),ac:g('--ac'),ac2:g('--ac2'),mu:g('--mu'),ln:g('--ln'),tx:g('--tx'),pan:g('--pan2'),warn:g('--warn')}};
 
 /* ---------- звук, сповіщення, події, месенджери ---------- */
@@ -1801,9 +1811,9 @@ const avg=p?p.cost/p.q:(d.price||lastC(dk(g)).c);return s+`\nСередня ці
 let TG={st:null,loaded:0,err:''};
 const TGM={'invalid token format':'Токен має вигляд 123456789:AA… (його видає @BotFather).','invalid chat id':'Chat ID — число (напр. 123456789 або -100…) або @назва_каналу.','mfa required':'Спершу підтвердьте вхід кодом з Google Authenticator.','not authenticated':'Увійдіть в акаунт.','telegram not configured':'Спершу збережіть токен на сервері.','telegram not configured or 2FA code required':'Спершу збережіть токен на сервері або підтвердьте вхід кодом 2FA.'};
 /* пояснення відмов Telegram українською */
-const tgMsg=m=>TGM[m]||(/chat not found/i.test(m)?'Telegram не знає цього чату. Відкрийте свого бота в Telegram, натисніть «Start» і напишіть йому будь-що, потім натисніть тут «Знайти мій чат» — Orbix сам підставить правильний Chat ID.'
-:/terminated by other getUpdates/i.test(m)?'Telegram отримав два запити одночасно. Зачекайте кілька секунд і натисніть ще раз. Якщо повторюється — цей бот запущений ще в іншій програмі: створіть окремого бота для Orbix у @BotFather.'
-:/webhook is active/i.test(m)?'Бот уже підключений до іншого сервісу (webhook). Створіть окремого бота для Orbix у @BotFather.'
+const tgMsg=m=>TGM[m]||(/chat not found/i.test(m)?'Telegram не знає цього чату. Відкрийте свого бота в Telegram, натисніть «Start» і напишіть йому будь-що, потім натисніть тут «Знайти мій чат» — Okavo сам підставить правильний Chat ID.'
+:/terminated by other getUpdates/i.test(m)?'Telegram отримав два запити одночасно. Зачекайте кілька секунд і натисніть ще раз. Якщо повторюється — цей бот запущений ще в іншій програмі: створіть окремого бота для Okavo у @BotFather.'
+:/webhook is active/i.test(m)?'Бот уже підключений до іншого сервісу (webhook). Створіть окремого бота для Okavo у @BotFather.'
 :/bot can't initiate conversation|bot can.t initiate/i.test(m)?'Бот не може написати першим. Відкрийте свого бота в Telegram і натисніть «Start».'
 :/blocked by the user/i.test(m)?'Ви заблокували бота в Telegram. Розблокуйте його й натисніть «Start».'
 :/Unauthorized|401/i.test(m)?'Telegram не приймає токен: він неправильний або відкликаний. Скопіюйте токен у @BotFather ще раз і збережіть на сервері.'
@@ -2092,7 +2102,7 @@ return`<div class="bc ${x.on?'on':'off'} s-${sk}" data-bot="${x.id}"><div class=
 ${typeof cfgHtml==='function'?cfgHtml(x):''}${srvLine(x)}${p&&p.ta&&+x.g.trail>0&&p.peak>0?`<p class="mu" style="margin:0">Тейк-профіт досягнуто — працює трейлінг: угода закриється, коли ціна відкотиться на ${n2(x.g.trail*100,2).replace(/,?0+$/,'')} % від ${dOf(x.g,p)>0?'максимуму':'мінімуму'} ${n2(p.peak,p.peak<1?5:2)} (≈ ${n2(p.peak*(1-dOf(x.g,p)*x.g.trail),p.peak<1?5:2)}).</p>${trHint(x,p)}`:''}${typeof errLine==='function'?errLine(x):''}${x.g.maxd>0?`<p class="mu" style="margin:0">Угод: ${x.b.nd||0} з ${x.g.maxd}${(x.b.nd||0)>=x.g.maxd&&!p?' — ліміт досягнуто, нових угод бот не відкриватиме':(x.b.nd||0)>=x.g.maxd?' — ліміт досягнуто, поточна угода буде остання':''}</p>`:''}${x.tn?((ex,r)=>r&&(r.worst>=.1||r.zero)?`<p class="rndw" style="margin:0">${rndText(r,ex,1)}</p>`:'')(x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit',rndInfo(x.g,x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit')):''}<div class="bm"><div>PnL з відкритою<b class="${cls(v)}">${f(v)}</b></div>${gridOn(x.g)?((rt,st)=>`<div>Обертів<b>${Math.max(rt,x.b.gn||0)}</b></div><div>Стопів сітки<b class="${st?'dn':''}">${st}</b></div>`)(s.filter(t=>t.gr&&!t.sl&&!t.liq).length,s.filter(t=>t.sl||t.liq).length):`<div>Угод / win<b>${s.length} / ${s.length?Math.round(w/s.length*100):0}%</b></div><div>Позиція<b>${p?p.n+' з '+x.g.orders+' орд.':'немає'}</b></div>`}<div>Просадка<b class="${cls(x.dd)}">${f(x.dd,0)}</b></div>${fdCell(x,p)}${feeCell(x)}</div>
 <div class="gr" id="gr${x.id}" hidden></div><div class="gr" id="jr${x.id}" hidden></div></div>`}
 const BGR=[['err','Потребують уваги'],['deal','В угоді'],['wait','Очікують сигнал'],['stop','Зупинено']];
-function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):(BLOAD?'<p class="mu">Завантажую ботів та їхню історію…</p>':'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Orbix Pilot або створіть свого.</p>')}
+function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):(BLOAD?'<p class="mu">Завантажую ботів та їхню історію…</p>':'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Okavo Pilot або створіть свого.</p>')}
 function lst(){lstTo($('#bl'),bots);lstTo($('#bl2'),typeof blFilter==='function'?blFilter(bots):bots,!!(typeof BLF!=='undefined'&&BLF&&BLF.so));upd()}
 const jrn=x=>x.b.tr.length?x.b.tr.slice(-10).reverse().map(t=>`<div class="tr"><span>${tm(t.ts)}, ордерів ${t.n}${t.man?', вручну':t.cx?', скасовано':t.xs?', сигнал':t.liq?', ліквідація':t.sl?', SL':''}</span><span class="mono ${cls(t.pnl)}">${f(t.pnl)}</span></div>`).join(''):'<p class="mu">Угод ще немає.</p>';
 function upd(){let pnl=0,all=[];
@@ -2115,7 +2125,7 @@ if(!$('#h-pnl')){h.innerHTML=`<div class="card hero2"><div class="h-orb" aria-hi
 <div class="h-main"><div class="h-l"><div class="mu">Прибуток ботів, USDT</div><div class="h-big"><span class="hv" id="h-pnl">0,00</span><span class="h-pct" id="h-pct"></span></div><div class="h-sub" id="h-day"></div></div>
 <div class="h-ring" id="h-ring"></div></div>
 <div class="h-chips" id="h-chips"></div><div class="h-chart" id="h-ch"></div>
-<div class="row h-btn"><button class="b p" id="h-aw">Orbix Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div><div id="attn"></div>`;
+<div class="row h-btn"><button class="b p" id="h-aw">Okavo Pilot</button><button class="b" id="h-nb">Новий бот</button><button class="b" id="h-mk">Ринок</button></div></div><div id="attn"></div>`;
 HERO.ck=null;$('#h-aw').onclick=()=>go('aw');$('#h-nb').onclick=()=>go('bd');$('#h-mk').onclick=()=>go('mk')}
 if(typeof attnR==='function'&&!ATN.busy)attnR();const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0),on=bots.filter(x=>x.on).length,srv=bots.filter(x=>x.on&&x.srv).length,open=bots.filter(x=>x.b&&x.b.pos).length;
 const d0=Math.floor(Date.now()/864e5)*864e5,day=all.reduce((a,t)=>a+((+t.ts||0)>=d0?+t.pnl||0:0),0),dn=all.filter(t=>(+t.ts||0)>=d0).length;
@@ -2207,7 +2217,7 @@ ${fs>40?'<p class="mu pfh">Комісії забирають більшу час
 async function labRunUi(){const el=$('#labv');if(!el)return;const c=cfg(),e=bad(c);if(e){toast(e);return}const dep=c.dep;el.innerHTML='<p class="mu">Рахую 60 прогонів…</p>';
 let L;try{const k=dk(c.g),r=oxRun('lab',{g:c.g,per:c.per,dep,N:60},[k],[c.g.pair]);L=r?await r:labBt(c.g,c.per,dep,60)}catch(er){el.innerHTML=`<p class="dn">Не вдалося: ${esc(er.message||er)}</p>`;return}
 const v=labVerdict(L.pct);el.innerHTML=`<div class="k">${K('Ваш вхід',f(L.roi,1)+' %',cls(L.roi))}${K('Випадковий вхід, медіана',f(L.med,1)+' %',cls(L.med))}${K('Випадковий, 10–90 %',`${f(L.p10,1)} … ${f(L.p90,1)} %`)}${K('Кращий за випадкові',n2(L.pct,0)+' %',v.k===2?'up':v.k===0?'dn':'')}</div>
-<p class="${v.k===2?'up':v.k===0?'dn':'mu'}"><b>${v.t}</b>${v.k===0?' — результат дають сітка, вихід і сам ринок, а не індикатори входу. Спрощення входу нічого не зіпсує.':v.k===2?'. Увага: на реальних даних Orbix перевага, видна на історії, часто зникає на нових даних — перевіряйте на непобаченому періоді.':''}</p>`}
+<p class="${v.k===2?'up':v.k===0?'dn':'mu'}"><b>${v.t}</b>${v.k===0?' — результат дають сітка, вихід і сам ринок, а не індикатори входу. Спрощення входу нічого не зіпсує.':v.k===2?'. Увага: на реальних даних Okavo перевага, видна на історії, часто зникає на нових даних — перевіряйте на непобаченому періоді.':''}</p>`}
 document.addEventListener('click',e=>{if(e.target.closest('[data-lab]'))labRunUi()});
 /* ---------- форма конструктора ---------- */
 const NUM=[['frp','RSI період','rp',1],['frs','RSI поріг','rm',1],['fbn','Bollinger період','bn',1],['fbk','Bollinger k','bk',1],['fcn','CCI період','cn',1],['fcv','CCI рівень','cv',1],['fb','Сума на бота (маржа), USDT','base',1],['fo','Ордерів DCA','orders',1],['fs','Крок, %','step',100],['fx','Множник кроку','smul',1],['fm','Множник ордера (мартингейл)','mult',1],['ft','Take-Profit, %','tp',100],['fs1','Multi-TP: частка на TP1, %','s1',100],['ft2','Multi-TP: другий TP, %','tp2',100],['fr','Trailing, %','trail',100],['fl','Stop-Loss, %','sl',100],['fc','Пауза після угоди, свічок','cd',1],['fmd','Зупинити після N угод (0 — без ліміту)','maxd',1],['fbz','Закриття в беззбиток: останніх ордерів (0 — вимкнено)','bz',1],['fpu','Підтяжка сітки, % (0 — вимкнено)','pu',100],['feo','Вхід з відступом, % (0 — ринком)','eo',100],['few','Вхід з відступом: чекати свічок','ew',1],['fcb','Баланс рахунку для перехресної маржі, USDT (0 — сума бота)','cb',1],['fxm','Вихід за сигналом: мін. прибуток, %','xmin',100],['frv','Реінвест прибутку, %','rv',100],['fk','Мін. сигналів із вибраних','k',1],['ffm','Фундаментальний фільтр: мін. бал','fm',1],['fadx','ADX — сила тренду: поріг (0 — вимкнено)','adx',1],['favl','ATR: мін. волатильність, % від ціни (0 — без межі)','avl',1],['favh','ATR: макс. волатильність, % від ціни (0 — без межі)','avh',1],['fwk','Кити: сплеск об\'єму, × від середнього (0 — вимкнено)','wk',1],['fwn','Кити: мін. оборот свічки, USDT','wn',1],['fwb','Кити: частка покупців (Long) / продавців (Short), %','wb',100],['flqt','Ліквідність: допуск зони, %','lqt',100],['flqn','Ліквідність: мін. дотиків','lqn',1],['flqd','Рух до ліквідності: макс. відстань, %','lqd',100],['fak','Сплеск активності (проти свічки), × розмаху (0 — вимкнено)','ak',1],['flk','Каскад ліквідацій, × об\'єму (0 — вимкнено)','lk',1],['fhte','Тренд: період EMA старшого таймфрейму','hte',1],['flive','Ордерів DCA одночасно на біржі (0 — усі)','live',1],['flv','Плече','lev',1],['fql','Нижня межа, % нижче ціни запуску','qlo',100],['fdnp','Період каналу Дончіана (свічок)','dnp',1],['ftsl','Стоп-лос, % від входу','_tsl',100],['fchk','Вихід: множник ATR (Chandelier)','chk',1],['fqh','Верхня межа, % вище ціни запуску','qhi',100],['fqn','Кількість рівнів (2–200)','qn',1],['fqa','Крок за волатильністю, × ATR (0 — вимкнено)','qa',1],['fqsl','Стоп за межею діапазону, % (0 — без стопу)','qsl',100]];
@@ -2350,7 +2360,7 @@ if(!s)return toast('Посилання на бота пошкоджене — н
 const sv2=(id,v)=>{const e=$(id);if(!(v>0))return;const o=e.value;e.value=String(v);if(e.value!==String(v))e.value=o};sv2('#fper',s.per);sv2('#fdp',s.dep);
 go('bd');toast('Налаштування бота з посилання завантажено — можна запускати бектест')}
 $('#bshare').onclick=async()=>{const c=cfg(),e=bad(c);if(e)return $('#res').innerHTML=`<p class="dn">${e}</p>`;const url=shareUrl(c);
-try{if(navigator.share){await navigator.share({title:'Orbix: налаштування бота',url});return}}catch(er){if(er&&er.name==='AbortError')return}
+try{if(navigator.share){await navigator.share({title:'Okavo: налаштування бота',url});return}}catch(er){if(er&&er.name==='AbortError')return}
 try{await navigator.clipboard.writeText(url);toast('Посилання на бота скопійовано')}catch(er){prompt('Скопіюйте посилання на бота:',url)}};
 $('#bt').onclick=()=>{const c=cfg(),e=bad(c);if(e)return $('#res').innerHTML=`<p class="dn">${e}</p>`;
 withData(dk(c.g),$('#res'),()=>{const R=bt(c.g,c.per,c.dep,1),s=summ(R,c.dep);bsave(c,s);
@@ -2572,7 +2582,7 @@ el.innerHTML=head+(ok.length?`<p>У плюсі <b>${pos} з ${ok.length}</b> п�
 `<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>PnL, %</th><th>Просідання</th><th>Вінрейт</th></tr></thead><tbody>${S.map(r=>r.ok?`<tr><td>${esc(r.p)}</td><td>${r.s.n}</td><td class="${cls(r.s.roi)}">${r.s.roi>0?'+':''}${n2(r.s.roi,2)}</td><td>${n2(r.s.ddp,1)} %</td><td>${n2(r.s.wr,0)} %</td></tr>`:`<tr><td>${esc(r.p)}</td><td colspan="4" class="mu">${esc(r.err||'чекає')}</td></tr>`).join('')}</tbody></table></div>`}
 async function mpRun(){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=mpList();if(!L.length){toast('Вкажіть хоча б одну пару.');return}try{localStorage.setItem('ox_mpp',$('#mpp').value)}catch(er){}
 MP.busy=1;MP.stop=0;MP.rows=L.map(p=>({p,ok:0}));mpR();
-for(const r of MP.rows){if(MP.stop)break;if(!PAIRS[r.p]){r.err='пари немає в списку Orbix';mpR();continue}
+for(const r of MP.rows){if(MP.stop)break;if(!PAIRS[r.p]){r.err='пари немає в списку Okavo';mpR();continue}
 const g={...c.g,pair:r.p};try{await mpNeed(dk(g));await new Promise(z=>setTimeout(z,30));const R=bt(g,c.per,c.dep,0);r.s=summ(R,c.dep);r.ok=1}catch(er){r.err='не вдалося: '+(er.message||er)}mpR()}
 MP.busy=0;mpR()}
 function mpMake(all){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=(MP.rows||[]).filter(r=>r.ok&&(all||r.s.pnl>0)).map(r=>r.p);if(!L.length){toast('Немає пар для створення ботів.');return}
@@ -2626,9 +2636,9 @@ fg.insertAdjacentHTML('afterend','<p class="rndw" id="bdmh" hidden></p>');
 for(const b of document.querySelectorAll('#bdm button'))b.onclick=()=>{bdSimple=b.dataset.v==='s';try{localStorage.setItem(BDK,bdSimple?'s':'a')}catch(e){}bdApply()};
 fg.addEventListener('change',e=>{if(bdSimple||(e.target&&e.target.id==='fbty'))bdApply()});bdApply()}
 bdInit();
-/* після заповнення форми (редагування бота, Orbix Pilot, посилання) — оновити видимість і підказку */
+/* після заповнення форми (редагування бота, Okavo Pilot, посилання) — оновити видимість і підказку */
 const bdFill0=fill;fill=function(...a){const r=bdFill0.apply(this,a);bdApply();return r};
-/* ---------- Orbix Pilot ---------- */
+/* ---------- Okavo Pilot ---------- */
 const AWP=[[168,'1 тиждень'],[720,'1 місяць'],[4380,'6 місяців'],[8760,'1 рік'],[17520,'2 роки'],[26208,'3 роки']];
 $('#awf').innerHTML=sel('awgt','Тип бота',[[0,'DCA'],[1,'Грід (сітка в діапазоні)'],[2,'Тренд (пробій і вихід за ATR)']],0)+sel('awe','Біржа',[])+sel('awp','Пара',PK.map(k=>[k,k]),'BTC/USDT')+'<label>Депозит, USDT (0 = підібрати)<input id="awa" type="number" inputmode="decimal" step="any" value="1000"></label>'+sel('awr2','Період бектесту',AWP,8760)+sel('awt','Таймфрейм свічок',[[0,'Авто (1г, 4г, 12г, 1д, 1т)'],...TFS])+sel('awd','Напрямок',[[0,'Авто'],[1,'Long'],[-1,'Short'],[9,'Нейтральний']])+sel('awnf','Фільтри входу',[[-2,'Підібрати самостійно'],[0,'Лише готові стратегії']],-2)+sel('awnf2','Скільки фільтрів додати',[[0,'Визначить сам'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],0)+sel('awsm','Стоп-лос',[[0,'Авто: порівняти'],[1,'Зі стопом'],[2,'Без стопу']],0)+sel('awrv','Реінвестування прибутку',[[0,'Вимкнено'],[.25,'25 %'],[.5,'50 %'],[1,'100 %']],0)+sel('awtr','Лише за денним трендом',[[1,'Так — менше угод, менше збитків'],[0,'Ні']])+sel('awm','Ринок',[[1,'Futures'],[0,'Spot']])+sel('awl','Плече',[[0,'Авто (за характером)'],[1,'1×'],[2,'2×'],[3,'3×'],[5,'5×'],[10,'10×']])
 +sel('awo','Ордерів у сітці',[[0,'Самостійно (2–12)'],...[1,2,3,4,5,6,8,10,12,15,20,25].map(n=>[n,'Рівно '+n])],0)
@@ -2715,7 +2725,7 @@ const AWD=['awnf','awnf2','awsm','awrr','awo','aweo','awtr','awrv'];
 const awTg=()=>{const gr=+$('#awgt').value>0;for(const id of AWD)$('#'+id).closest('label').hidden=gr;if(!gr){$('#awnf2').closest('label').hidden=+$('#awnf').value!==-2;$('#awsm').closest('label').hidden=+$('#awrr').value>0}};
 for(const id of ['awnf','awrr','awgt'])$('#'+id).addEventListener('change',awTg);awTg();
 
-/* ---------- топові боти: щонеділі перераховує Orbix Pilot ---------- */
+/* ---------- топові боти: щонеділі перераховує Okavo Pilot ---------- */
 let TOP=ld('ztop',{ts:0,at:0,list:[]}),topBusy=0;if(!TOP.v||TOP.v<5)TOP={ts:0,at:0,list:[],v:5};
 const TPER=[[24,'День'],[168,'Тиждень'],[720,'Місяць'],[8760,'Рік']];
 let TF=ld('ztf',{per:8760,by:'roi',dep:0,d:0,tf:0,dd:0,ex:''});
@@ -2727,7 +2737,7 @@ function addFav(E,ex){TOP.list=[pack(E,ex),...TOP.list.filter(x=>x.g.pair!==E.g.
 function topJob(force){const ws=lastSun();if(topBusy||MD.mode==='init'||(!force&&TOP.ts>=ws&&TOP.m===MD.mode))return;topBusy=1;const pairs=PK.slice(0,12),res=[];let i=0,skipped=0;favs();
 const step=async()=>{if(i>=pairs.length){/* рейтинг — лише за перевіркою поза підбором (останні 30% періоду), щоб не винагороджувати підгонку */
 res.sort((a,b)=>((b.wf&&b.wf.v==='стабільна')-(a.wf&&a.wf.v==='стабільна'))||(b.troi+(b.tdd||0))-(a.troi+(a.tdd||0)));TOP={ts:ws,at:Date.now(),list:res.slice(0,30),v:5,m:MD.mode,skip:skipped,np:pairs.length};sv('ztop',TOP);topBusy=0;favs();seed();return}
-const p=pairs[i++];$('#tops').textContent=`Orbix Pilot оновлює топ на ${hsrc()} і робить walk-forward перевірку: ${i} з ${pairs.length}…`;
+const p=pairs[i++];$('#tops').textContent=`Okavo Pilot оновлює топ на ${hsrc()} і робить walk-forward перевірку: ${i} з ${pairs.length}…`;
 try{await need(dk({pair:p,fut:1}));const ex=cx.find(e=>listed(p,e));if(ex){const c={pair:p,ex,amt:0,per:8760,tf:0,dr:0,fut:1,lev:0};
 /* у фоновому потоці: головний потік вільний (боти, вкладки, прокрутка) */
 const bg=oxRun('top',{c,salt:ws%997,tper:TPER},[dk(c)],[p]);if(bg){const r=await bg;if(r.wf&&(r.wf.v==='стабільна'||r.wf.v==='сумнівна'))for(const x of r.items)res.push({ex,...x,wf:r.wf});else skipped++}else{const t=auto(c,ws%997);
@@ -2736,7 +2746,7 @@ const w=wfo(c,{folds:8,ns:4}),wf=w&&{v:w.verdict,pos:w.pos,n:w.n,oos:w.oos,wfe:w
 setTimeout(step,20)};step()}
 function tfilter(){$('#tfl').innerHTML=sel('tf-per','Період',TPER,TF.per)+sel('tf-by','Сортувати за',[['roi','Дохідність, %'],['pnl','PnL, USDT'],['wr','Win rate'],['n','Кількість угод'],['dd','Найменша просадка']],TF.by)+sel('tf-dep','Депозит до',[[0,'Будь-який'],[100,'100 USDT'],[300,'300 USDT'],[500,'500 USDT'],[1000,'1 000 USDT'],[3000,'3 000 USDT']],TF.dep)+sel('tf-d','Напрямок',[[0,'Усі'],[1,'Long'],[-1,'Short']],TF.d)+sel('tf-tf','Таймфрейм',[[0,'Усі'],...TFS],TF.tf)+sel('tf-bg','Рівень',[[0,'Усі'],[1,'Для новачків']],TF.bg||0)+sel('tf-dd','Просадка до',[[0,'Будь-яка'],[5,'5%'],[10,'10%'],[20,'20%'],[35,'35%']],TF.dd)+sel('tf-ex','Біржа',[['','Усі'],...cx.map(e=>[e,e])],TF.ex);
 $('#tfl').onchange=()=>{TF={per:+$('#tf-per').value,by:$('#tf-by').value,dep:+$('#tf-dep').value,d:+$('#tf-d').value,tf:+$('#tf-tf').value,dd:+$('#tf-dd').value,ex:$('#tf-ex').value,bg:+$('#tf-bg').value};sv('ztf',TF);favs()}}
-/* єдиний список «Топ Боти»: готові стратегії Orbix (Supabase) + результати Orbix Pilot */
+/* єдиний список «Топ Боти»: готові стратегії Okavo (Supabase) + результати Okavo Pilot */
 let FAVT=ld('zfavt',{}),ITEMS={};
 const tkey=x=>'t:'+x.g.pair+'|'+x.g.tf+'|'+x.g.d+'|'+(x.g.name||'')+'|'+x.ex;
 function topItems(){const o=[];for(const p of PRE){if(!p._p)continue;o.push({k:'p:'+p.id,src:'pre',pid:p.id,ex:p.exchange,g:{...DEF,...p.config,name:p.name},need:p._dep,res:0,troi:null,p:p._p,title:p.name,desc:p.description||'',risk:p.risk_level})}
@@ -2746,12 +2756,12 @@ const isFav=it=>it.src==='pre'?FAVP.has(it.pid):!!FAVT[it.k];
 const tBeg=(g,s)=>(g.lev||1)<=3&&s.n>=10&&s.wr>=60&&s.ddp>-15;
 function tcard(it,r,per){const s=it.p&&it.p[per]||{pnl:0,roi:0,n:0,wr:0,ddp:0},fv=isFav(it),g=it.g;ITEMS[it.k]=it;
 return`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${r?'#'+r+' ':''}${esc(it.title)}</b><button class="b sm tg" data-a="f" data-k="${esc(it.k)}" aria-pressed="${fv}" aria-label="${fv?'Прибрати з обраних':'Додати в обрані'}" style="font-size:18px;min-width:44px">${fv?'★':'☆'}</button></div>
-${tBeg(g,s)?'<p><span class="chip" title="Плече до 3×, просадка менша за 15 %, win rate від 60 %, щонайменше 10 угод за період">для новачків</span></p>':''}<p class="mu">${it.src==='pre'?g.pair+' · ':''}${dir(g)} · ${tfl(g.tf)} · ${g.lev||1}× · ${esc(it.ex)}${it.risk?' · ризик '+(RISK[it.risk]||esc(it.risk)):''}</p><p class="mu">${it.src==='pre'?'Orbix: ':'Orbix Pilot: '}${esc(it.desc)}</p>${it.wf?`<p class="mu">Walk-forward: <b class="${it.wf.v==='стабільна'?'up':''}">${it.wf.pos} з ${it.wf.n} кроків у плюсі</b>, ${it.wf.v}</p>`:''}
+${tBeg(g,s)?'<p><span class="chip" title="Плече до 3×, просадка менша за 15 %, win rate від 60 %, щонайменше 10 угод за період">для новачків</span></p>':''}<p class="mu">${it.src==='pre'?g.pair+' · ':''}${dir(g)} · ${tfl(g.tf)} · ${g.lev||1}× · ${esc(it.ex)}${it.risk?' · ризик '+(RISK[it.risk]||esc(it.risk)):''}</p><p class="mu">${it.src==='pre'?'Okavo: ':'Okavo Pilot: '}${esc(it.desc)}</p>${it.wf?`<p class="mu">Walk-forward: <b class="${it.wf.v==='стабільна'?'up':''}">${it.wf.pos} з ${it.wf.n} кроків у плюсі</b>, ${it.wf.v}</p>`:''}
 <p class="mono ${cls(s.roi)}" style="margin:6px 0;font-size:18px">${f(s.roi,1)}% <span style="font-size:13px">(${f(s.pnl,0)} USDT)</span></p>
 <p class="mu">За ${TPER.find(t=>t[0]===per)[1].toLowerCase()}: угод ${s.n}, win ${s.wr.toFixed(0)}%, просадка ${f(s.ddp,1)}%${it.src==='top'&&per===8760?'. Рік включає період підбору параметрів — орієнтуйтесь на тест поза підбором.':''}</p><p class="mu">Депозит від ${n2(it.need,0)} USDT${it.res?', страховка '+n2(it.res,0):''}.${it.troi!=null?` Тест поза підбором: ${f(it.troi,0)}%.`:''}</p>
 <div class="row"><button class="b p" data-k="${esc(it.k)}" data-a="r">Запустити</button><button class="b" data-k="${esc(it.k)}" data-a="o">Відкрити</button></div></div>`}
 function favs(){const all=topItems(),per=TF.per;
-$('#tops').textContent=(topBusy?'':TOP.at?`Orbix Pilot: ${fmtd(TOP.at)}, наступне оновлення в неділю.${TOP.skip?` Не пройшли walk-forward: ${TOP.skip} з ${TOP.np} пар.`:''} `:'Orbix Pilot ще не рахував топ. ')+(PRE.length?`Стратегій Orbix: ${PRE.length}. `:'')+`Відсотки — бектест на ${hsrc()}, а не обіцянка прибутку.`;
+$('#tops').textContent=(topBusy?'':TOP.at?`Okavo Pilot: ${fmtd(TOP.at)}, наступне оновлення в неділю.${TOP.skip?` Не пройшли walk-forward: ${TOP.skip} з ${TOP.np} пар.`:''} `:'Okavo Pilot ще не рахував топ. ')+(PRE.length?`Стратегій Okavo: ${PRE.length}. `:'')+`Відсотки — бектест на ${hsrc()}, а не обіцянка прибутку.`;
 const L=all.map(x=>({x,s:x.p&&x.p[per]||{pnl:0,roi:0,n:0,wr:0,ddp:0}})).filter(({x,s})=>(!TF.dep||x.need<=TF.dep)&&(!TF.d||x.g.d===TF.d)&&(!TF.tf||x.g.tf===TF.tf)&&(!TF.dd||-s.ddp<=TF.dd)&&(!TF.ex||x.ex===TF.ex)&&(!TF.bg||tBeg(x.g,s)));
 L.sort((a,b)=>TF.by==='dd'?b.s.ddp-a.s.ddp:b.s[TF.by]-a.s[TF.by]);
 $('#fav').innerHTML=L.length?L.slice(0,10).map(({x},r)=>tcard(x,r+1,per)).join(''):(topBusy||MD.mode==='init'?'<p class="mu">Рахую…</p>':'<p class="mu">За цим фільтром ботів немає. Змініть фільтр або натисніть «Оновити».</p>');
@@ -2772,7 +2782,7 @@ $('#topr').onclick=()=>topJob(1);
 const hasSess=()=>{try{return!!localStorage.getItem('sb-krmnaypaitruhqgaxkfw-auth-token')}catch(e){return false}};
 function seed(){if(ld('zseed',0)||bots.length||!TOP.list.length||CLOUD.u||CLOUD.pend||hasSess())return;TOP.list.slice(0,3).forEach(x=>{mk(x.g,x.ex).demo=1});sv('zseed',1);sbots();lst()}
 
-/* ---------- Фоновий потік для важких розрахунків (Orbix Pilot, топ ботів) ----------
+/* ---------- Фоновий потік для важких розрахунків (Okavo Pilot, топ ботів) ----------
    Підбір і walk-forward рахуються секундами; у головному потоці це «заморожувало» екран (не гортається, не натискається,
    довго не з'являються боти). Тут той самий рушій (скрипт #oxeng) працює у Web Worker: головний потік передає свічки
    й дані пари, отримує результат. Якщо Worker недоступний (старий браузер, заборона blob:) — розрахунок у головному потоці, як раніше. */
@@ -2833,7 +2843,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ps]');if(!
    Дані — денні свічки біржі (Binance або Bybit, до ~4 років); без мережі (демо) — з годинних свічок, що вже є в браузері. */
 const PTD='BTC, ETH, SOL, XRP, DOGE, ADA, LINK, AVAX, DOT, LTC, BCH, TRX, ATOM, NEAR, FIL, UNI, ETC, XLM, AAVE, BNB';
 const PT={busy:0,r:null,dd:{}};
-/* випуск стейблкоїнів (v63) для фільтра «без Short під час припливу»: DefiLlama напряму, резерв — збирач Orbix (public.mkt_intel) */
+/* випуск стейблкоїнів (v63) для фільтра «без Short під час припливу»: DefiLlama напряму, резерв — збирач Okavo (public.mkt_intel) */
 let STC=null;
 async function stcLoad(){if(STC)return STC;try{const a=await jget('https://stablecoins.llama.fi/stablecoincharts/all');STC=a.map(x=>[+x.date*1000,Math.round(+x.totalCirculatingUSD.peggedUSD/1e6)]).filter(x=>x[1]>0);if(STC.length)return STC}catch(e){}
 try{if(typeof SB!=='undefined'&&SB){const r=await SB.from('mkt_intel').select('t,v').eq('src','stable').eq('k','total').order('t',{ascending:false}).limit(1000);if(!r.error&&r.data&&r.data.length){STC=r.data.map(x=>[Date.parse(x.t),+x.v]).reverse();return STC}}}catch(e){}STC=null;return null}
@@ -2855,7 +2865,7 @@ ${r.sfm===-1?'<p class="dn">Дані стейблкоїнів недоступн
 ${W.length?`<h3>Позиції на сьогодні (частка депозиту)</h3><div class="rptw"><table><thead><tr><th>Монета</th><th>Напрям</th><th>Частка</th></tr></thead><tbody>${W.map(([k,v])=>`<tr><td>${esc(k.replace('/USDT',''))}</td><td class="${v>0?'up':'dn'}">${v>0?'Long':'Short'}</td><td>${n2(Math.abs(v)*100,1)} %</td></tr>`).join('')}</tbody></table></div><p class="mu pfh">Сума часток може бути більшою за 100 % — це плече (не більше 2×). Перебудова — раз на добу.</p>`:'<p class="mu">Сьогодні тренду немає — портфель у USDT.</p>'}`}
 async function ptGo(){const L=[...new Set(String($('#ptp').value||'').toUpperCase().split(/[\s,;]+/).filter(Boolean).map(x=>x.includes('/')?x:x.replace(/USDT$/,'')+'/USDT'))].filter(p=>PAIRS[p]).slice(0,30);
 const lo=+$('#ptlo').value,tv=+$('#pttv').value,sf=$('#ptsf').checked;try{localStorage.setItem('ox_ptp',$('#ptp').value);localStorage.setItem('ox_ptsf',sf?'1':'0')}catch(e){}
-if(L.length<3){PT.r={err:'Потрібно щонайменше 3 монети зі списку пар Orbix.'};ptR();return}PT.busy=1;ptR();
+if(L.length<3){PT.r={err:'Потрібно щонайменше 3 монети зі списку пар Okavo.'};ptR();return}PT.busy=1;ptR();
 try{const S={};for(const p of L){S[p]=await ptDaily(p)}const stc=sf?await stcLoad():null,r=ptRun(S,{lo,tv,sf:sf&&stc?1:0,stc});if(!r.days)throw new Error('замало спільної історії (потрібно понад 70 днів)');r.sfm=sf?(stc?1:-1):0;PT.r=r}catch(e){PT.r={err:'Не вдалося: '+(e.message||e)}}
 PT.busy=0;ptR();try{$('#ptlo').value=String(lo);$('#pttv').value=String(tv);$('#ptsf').checked=sf}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-pt]')&&!PT.busy)ptGo()});
@@ -2891,7 +2901,7 @@ ${(st.ev||[]).length?`<details><summary class="mu">Журнал бота</summar
 <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b sm" data-pts="tog">${b.status==='running'?'Пауза':'Запустити'}</button><button class="b sm ${b.live?'':'p'}" data-pts="live">${b.live?'Вимкнути ордери':'Увімкнути ордери на Bybit Demo'}</button><button class="b sm" data-pts="upd">Взяти налаштування з форми</button><button class="b sm" data-pts="close">Закрити все</button><button class="b sm" data-pts="del">Видалити</button></div>
 <p class="mu pfh">Пауза зупиняє перебудову, позиції лишаються. «Закрити все» закриває позиції бота за ринком і ставить на паузу. Монети, на яких уже торгує інший ваш бот на Bybit Demo, портфель не чіпає.</p>`}
 async function ptsAct(a){const b=PTS.b;try{let r;
-if(a==='new'){const f=ptsForm();if(f.pairs.length<3)return toast('Потрібно щонайменше 3 монети зі списку пар Orbix.');if(!(f.dep>=50))return toast('Сума — щонайменше 50 USDT.');
+if(a==='new'){const f=ptsForm();if(f.pairs.length<3)return toast('Потрібно щонайменше 3 монети зі списку пар Okavo.');if(!(f.dep>=50))return toast('Сума — щонайменше 50 USDT.');
 r=await SB.from('pt_bots').insert({pairs:f.pairs,dep:f.dep,tv:f.tv,lo:f.lo,sf:f.sf,live:false})}
 else if(!b)return;
 else if(a==='tog')r=await SB.from('pt_bots').update({status:b.status==='running'?'paused':'running'}).eq('id',b.id);
@@ -2975,7 +2985,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!
    премія Coinbase і новини для DCA-ботів переваги не дали — тут лише для огляду. */
 const CAP={d:null,busy:0,err:'',sub:null};
 async function capQ(t,f){const r=await f(SB.from(t));if(r.error)throw new Error(r.error.message);return r.data||[]}
-async function capLoad(){if(!SB){CAP.err='Немає з’єднання з сервером Orbix.';capR();return}CAP.busy=1;capR();
+async function capLoad(){if(!SB){CAP.err='Немає з’єднання з сервером Okavo.';capR();return}CAP.busy=1;capR();
 try{const since=new Date(Date.now()-40*864e5).toISOString(),q=(src,k,lim=60)=>capQ('mkt_intel',x=>x.select('t,v,meta').eq('src',src).eq('k',k).gte('t',since).order('t',{ascending:false}).limit(lim));
 const [st,eb,ee,fg,cb,tb,hb,he,nw,ws,we,bk]=await Promise.all([q('stable','total',40),q('etf','btc',20),q('etf','eth',20),q('fng','index',3),q('cbp','btc',24),q('tls','BTCUSDT',2),q('hl','BTC',2),q('hl','ETH',2),
 capQ('news_items',x=>x.select('t,src,title,url,score,tag').order('t',{ascending:false}).limit(20)),capQ('watch_wallets',x=>x.select('id,label,who,kind,chain,address,source,bal,bal_at').eq('active',true).order('id')),
@@ -3057,7 +3067,7 @@ function sxr(){const o=$('#sxs');o.innerHTML=bots.map(x=>`<option value="${x.id}
 $('#sxo').onclick=()=>{const v=$('#sxs').value,g=v==='b'?SXG:(bots.find(x=>x.id===+v)||{}).g;if(!g)return $('#sxt').innerHTML='<p class="dn">Створіть бота або відкрийте стрес-тест із конструктора.</p>';
 const M=g.base*ladder(g),r=stress(g);$('#sxt').innerHTML=`<div class="sc" tabindex="0" role="region" aria-label="Таблиця, гортайте вбік"><table><tr><th>Сценарій</th><th>Ордерів</th><th>Мін. капітал</th><th>Кінець</th><th>Результат</th></tr>${r.map(x=>`<tr><td>${x.n}</td><td>${x.dca}</td><td class="mono ${cls(x.mn)}">${f(x.mn,0)}</td><td class="mono ${cls(x.end)}">${f(x.end,0)}</td><td>${x.liq?'ліквідація':x.sl?'SL':'—'}</td></tr>`).join('')}</table></div><p class="mu" style="margin-top:8px">Маржа сітки ${n2(M,0)} USDT. Бот відкриває позицію перед ударом ринку; стопи виконуються з прослизанням 2%. Найгірший збиток: ${f(Math.min(...r.map(x=>x.mn)),0)} USDT.</p>`};
 $('#pfb').onclick=()=>{const o=$('#pft2');o.textContent='Рахую…';needAll([dk({...DEF,pair:'BTC/USDT'}),dk({...DEF,pair:'ETH/USDT'})]).then(()=>setTimeout(()=>{const t0=performance.now();for(let i=0;i<100;i++)bt({...DEF,pair:'BTC/USDT',rm:30+i%10},8760,1000,0);const a=performance.now()-t0,t1=performance.now();auto({pair:'ETH/USDT',ex:'Bybit',amt:1000,per:8760,tf:0,dr:0,fut:1,lev:0},1);const b=performance.now()-t1;
-o.innerHTML=KV('100 бектестів, 1 рік',Math.round(a)+' мс')+KV('Orbix Pilot, 1 рік, усі таймфрейми',Math.round(b)+' мс')+KV('Пар у пам’яті',Object.keys(D).length+' з '+PK.length)+KV('Активних ботів',bots.filter(x=>x.on).length)+KV('Джерело даних',MD.mode==='live'?MD.src+(MD.fut?' + '+MD.fsrc:''):'демо')},30)).catch(e=>o.textContent='Помилка: '+e.message)};
+o.innerHTML=KV('100 бектестів, 1 рік',Math.round(a)+' мс')+KV('Okavo Pilot, 1 рік, усі таймфрейми',Math.round(b)+' мс')+KV('Пар у пам’яті',Object.keys(D).length+' з '+PK.length)+KV('Активних ботів',bots.filter(x=>x.on).length)+KV('Джерело даних',MD.mode==='live'?MD.src+(MD.fut?' + '+MD.fsrc:''):'демо')},30)).catch(e=>o.textContent='Помилка: '+e.message)};
 
 /* ---------- статистика ---------- */
 function sta(){staPeriod();try{prRisk()}catch(e){const el=$('#prk');if(el)el.textContent='Не вдалося порахувати ризик: '+e.message}const R=bots.map(x=>{const t=x.b.tr,w=t.filter(a=>a.pnl>0).length,gp=t.filter(a=>a.pnl>0).reduce((a,b)=>a+b.pnl,0),gl=-t.filter(a=>a.pnl<=0).reduce((a,b)=>a+b.pnl,0);return{x,n:t.length,wr:t.length?w/t.length*100:0,v:bv(x),pf:gl?gp/gl:gp?Infinity:0,dd:x.dd,fd:fdBot(x)}});
@@ -3144,7 +3154,7 @@ li('Якщо всі докупівлі виконаються',pfUsd(tot(pfItems
 (all.miss.length?`<p class="mu pfh">Без історії свічок (не враховано): ${all.miss.join(', ')}.</p>`:'')}
 /* ---------- налаштування ---------- */
 function setR(){$('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${SET.theme===k}"><i style="background:linear-gradient(90deg,${t.v['--bg']} 0 30%,${t.v['--pan']} 30% 55%,${t.v['--ac']} 55% 75%,${t.v['--ac2']} 75% 90%,${t.v['--up']} 90%)"></i>${t.n}</button>`).join('');
-$('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Orbix');
+$('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Okavo');
 $('#brl').innerHTML=Object.entries(BRANDS).map(([k,b])=>`<button data-br="${k}" aria-pressed="${SET.brand===k}">${b.svg}<span>${b.n}<div class="mu" style="font:400 12px Inter,sans-serif;letter-spacing:0">${b.t}</div></span></button>`).join('');
 $('#snd').innerHTML=SW('Звукові сигнали',SET.snd,'snd','Різні тони для відкриття, DCA, прибутку, збитку й помилок')+SW('Вібрація',SET.vib,'vib')+SW('Спливаючі повідомлення',SET.toast,'toast')+SW('Системні сповіщення браузера',SET.push,'push','Запитає дозвіл; працюють, коли вкладка у фоні')+`<h3>Які події сповіщати</h3>`+Object.entries(EVN).map(([k,l])=>SW(l,SET.ev[k],'ev:'+k)).join('')+`<div class="row" style="margin-top:12px"><button class="b" id="sndt">Перевірити звук</button></div>`;
 $('#sndt').onclick=()=>{const s=SET.snd;SET.snd=1;beep('win');SET.snd=s;toast('Перевірка: так виглядає сповіщення')}}
@@ -3156,7 +3166,7 @@ $('#snd').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;const k
 function impBots(d){const L=Array.isArray(d&&d.bots)?d.bots.slice(0,100):[];let n=0;const bad=[];
 for(const b of L){const g=b&&b.g;if(!g||typeof g!=='object'||typeof g.pair!=='string'||!PAIRS[g.pair]){bad.push(g&&g.pair||'?');continue}
 const c={...g};delete c._tr;try{mk(c,typeof b.ex==='string'?b.ex:'Binance',false);n++}catch(e){bad.push(g.pair)}}
-if(n){sbots();lst()}toast(n?`Імпортовано ботів: ${n} (усі на паузі)${bad.length?'; пропущено: '+bad.slice(0,5).join(', '):''}.`:'У файлі немає ботів Orbix.')}
+if(n){sbots();lst()}toast(n?`Імпортовано ботів: ${n} (усі на паузі)${bad.length?'; пропущено: '+bad.slice(0,5).join(', '):''}.`:'У файлі немає ботів Okavo.')}
 $('#imp').onclick=()=>$('#impf').click();
 $('#impf').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>5e6)return toast('Файл завеликий.');
 const r=new FileReader();r.onload=()=>{try{impBots(JSON.parse(r.result))}catch(er){toast('Не вдалося прочитати файл: '+er.message)}};r.readAsText(f)};
@@ -3168,7 +3178,7 @@ let PF=ld('zpf',{n:'',tf:0,wl:1});
 function pfr(){pfTab(CLOUD.pend||CLOUD.rec?'a':PFT,1);$('#pfn').value=PF.n;avR();const inv=bots.reduce((a,x)=>a+x.g.base*ladder(x.g),0);$('#pfs').innerHTML=`<div class="k">${K('Ботів',bots.length)}${K('У ботах, USDT',n2(inv,0))}${K('Бірж',cx.length)}${K('Угод',bots.reduce((a,x)=>a+x.b.tr.length,0))}</div>`;
 $('#exl').innerHTML=Object.keys(EXS).map(e=>{const c=cx.includes(e);return`<div class="sw"><div>${e}<div class="mu">${c?'У списку для симуляції':'Не вибрано'} · пар: ${EXS[e][1]}, плече до ${EXS[e][0]}×</div></div><button class="b sm ${c?'':'p'}" data-e="${e}">${c?'Прибрати':'Додати'}</button></div>`}).join('');
 const o=cx.map(e=>`<option>${e}</option>`).join('');['#fe','#awe'].forEach(q=>{const s=$(q),v=s.value;s.innerHTML=o;if(cx.includes(v))s.value=v});
-const tgF=()=>!CLOUD.u?'<p class="mu" style="grid-column:1/-1;margin:0">Увійдіть в акаунт Orbix, щоб підключити Telegram: токен бота зберігається на сервері в зашифрованому сховищі, а не в браузері.</p>'
+const tgF=()=>!CLOUD.u?'<p class="mu" style="grid-column:1/-1;margin:0">Увійдіть в акаунт Okavo, щоб підключити Telegram: токен бота зберігається на сервері в зашифрованому сховищі, а не в браузері.</p>'
 :`<label>Токен бота (від @BotFather)<input id="tg-tok" type="password" autocomplete="off" placeholder="${TG.st?'збережено …'+esc(TG.st.hint)+'; вставте новий, щоб замінити':'123456789:AA…'}" value="${esc(MS.tg.token||'')}"></label><label>Chat ID<input id="tg-chat" type="text" autocomplete="off" placeholder="123456789, -100… або @канал" value="${esc(TG.st?TG.st.chat_id:(MS.tg.chat||''))}"></label>
 <div class="row" style="grid-column:1/-1"><button class="b sm p" data-tg="save">Зберегти на сервері</button>${TG.st?'<button class="b sm" data-tg="detect">Знайти мій чат</button><button class="b sm d" data-tg="clear">Видалити з сервера</button>':''}</div>
 <p class="mu" style="grid-column:1/-1;margin:0">${TG.st?'Підключено: токен …'+esc(TG.st.hint)+', chat '+esc(TG.st.chat_id)+'. Токен зберігається на сервері й у браузер не повертається.':TG.err?esc(tgMsg(TG.err)):'Токен не підключено.'}</p>${MS.tg.token?'<p class="dn" style="grid-column:1/-1;margin:0">Старий токен ще лежить у цьому браузері. Натисніть «Зберегти на сервері», і звідси його буде видалено.</p>':''}`;
@@ -3221,15 +3231,15 @@ $('#avl').onclick=e=>{const b=e.target.closest('[data-av]');if(!b)return;AV={k:b
 $('#avu').onclick=()=>$('#avf').click();$('#avx').onclick=()=>{AV={...AV,img:''};avSave();avR()};
 $('#avf').onchange=e=>{const fl=e.target.files&&e.target.files[0];e.target.value='';if(!fl)return;if(!/^image\//.test(fl.type))return $('#avm').textContent='Оберіть файл зображення (JPG, PNG, WebP, SVG).';
 const u=URL.createObjectURL(fl),im=new Image();im.onload=()=>{const z=256,c=document.createElement('canvas');c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight)||1;x.fillStyle='#fff';x.fillRect(0,0,z,z);x.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(u);
-const prev=AV;AV={k:AV.k,img:c.toDataURL('image/jpeg',.86)};if(!avSave()){AV=prev;$('#avm').textContent='Не вдалося зберегти фото: сховище браузера заповнене.';return}$('#avm').textContent='Фото профілю оновлено'+(CLOUD.u?' і синхронізується з акаунтом Orbix.':'. Увійдіть в акаунт, щоб воно було на всіх пристроях.')+'';avR()};
+const prev=AV;AV={k:AV.k,img:c.toDataURL('image/jpeg',.86)};if(!avSave()){AV=prev;$('#avm').textContent='Не вдалося зберегти фото: сховище браузера заповнене.';return}$('#avm').textContent='Фото профілю оновлено'+(CLOUD.u?' і синхронізується з акаунтом Okavo.':'. Увійдіть в акаунт, щоб воно було на всіх пристроях.')+'';avR()};
 im.onerror=()=>{URL.revokeObjectURL(u);$('#avm').textContent='Не вдалося прочитати зображення.'};im.src=u};
 
 /* ---------- довідка ---------- */
-$('#help').innerHTML=[['Бета-тест: як почати','Меню → Профіль → вкажіть пошту й пароль (від 8 символів) → «Зареєструватися». Вхід одразу, листа чекати не треба. Запам’ятайте пароль: під час бета-тесту листи з кодом і «Забули пароль?» не надсилаються. Двофакторний вхід — у Профілі → «Акаунт» → «Безпека». Боти працюють на демо-даних і паперових рахунках; для ордерів на демо-рахунку біржі додайте власні демо-ключі Bybit у Профілі → «Біржі й ризик» (ключі без права виведення). Відгуки й помилки надсилайте через Меню → «Відгук»: ваш ID і розділ додаються самі, пошта — ні.'],['Що бачить адміністратор','Лише загальну статистику: ваш ID, нік, кількість і налаштування ботів (пара, таймфрейм, сигнали, плече) і результати у відсотках. Пошту, паролі, ключі API й суми адміністратор не бачить.'],['Як запустити бота','Оберіть топового бота й натисніть «Запустити», або відкрийте Orbix Pilot, вкажіть біржу, пару й суму. Бот працює в режимі paper: ордери не відправляються. Paper-бот торгує лише з моменту запуску, а сигнал перевіряє після закриття кожної свічки свого таймфрейму. Як стратегія торгувала б у минулому — дивіться в бектесті.'],['DCA-сітка','Перший ордер, крок між докупівлями, множник кроку та множник ордера (мартингейл). Середня ціна зміщується з кожною докупівлею, TP рахується від середньої.'],['Захист','Stop-Loss від середньої, Multi-TP, перенесення стопа в беззбиток, trailing. На Futures також видно ціну ліквідації.'],['Ринкові дані','Ціни й свічки беруться з публічного API Binance (резерв — Binance Vision і Bybit), без ключів. Історія кешується в браузері, нові свічки підтягуються кожні 15 секунд. Якщо біржі недоступні, вмикаються демо-дані (позначка «Демо-дані» вгорі).'],['Графіки','Ринок — повний графік TradingView. У налаштуванні бота — великий графік з індикаторами й сіткою ордерів. У ботах і бектестах — компактний графік: штрихові лінії ордерів, TP, SL, ліквідації та значки купівлі (B) і продажу (S).'],['Walk-forward','Orbix Pilot перевіряє сам спосіб підбору: параметри підбираються на одному вікні історії, а торгують наступне, якого підбір не бачив, і так кілька кроків поспіль. У топ потрапляють лише пари, де підбір пройшов цю перевірку.'],['Бектести','Бектест іде на реальній годинній історії пари (типово рік, для «3 роки» докачується більше). Минулі результати не гарантують майбутніх: дивіться перевірку поза підбором і стрес-тест.'],['Сповіщення','Звук, вібрація, спливаючі й системні сповіщення в Налаштуваннях. Месенджери в Профілі: Telegram працює прямо з браузера.'],['Акаунт і хмара','Увійдіть у Профілі: боти, бектести, обрані й ім’я збережуться в хмарі Orbix і будуть доступні з телефона та комп’ютера. Без входу все лишається в цьому браузері.'],['Топ Боти й Обрані','На головній «Топ Боти»: до 10 найкращих стратегій Orbix і Orbix Pilot, гортайте вбік. Іконка-воронка біля заголовка відкриває фільтри. Зірочка додає бота в «Обрані Боти». Цифри на картках — бектест, а не обіцянка прибутку.'],['Профіль','Відкрийте меню й натисніть на свій нік угорі: там нік, картинка профілю (10 логотипів або власне фото), акаунт, біржі та месенджери.']].map(([q,a])=>`<div class="tr" style="flex-direction:column;gap:4px"><b>${q}</b><span class="mu">${a}</span></div>`).join('');
+$('#help').innerHTML=[['Бета-тест: як почати','Меню → Профіль → вкажіть пошту й пароль (від 8 символів) → «Зареєструватися». Вхід одразу, листа чекати не треба. Запам’ятайте пароль: під час бета-тесту листи з кодом і «Забули пароль?» не надсилаються. Двофакторний вхід — у Профілі → «Акаунт» → «Безпека». Боти працюють на демо-даних і паперових рахунках; для ордерів на демо-рахунку біржі додайте власні демо-ключі Bybit у Профілі → «Біржі й ризик» (ключі без права виведення). Відгуки й помилки надсилайте через Меню → «Відгук»: ваш ID і розділ додаються самі, пошта — ні.'],['Що бачить адміністратор','Лише загальну статистику: ваш ID, нік, кількість і налаштування ботів (пара, таймфрейм, сигнали, плече) і результати у відсотках. Пошту, паролі, ключі API й суми адміністратор не бачить.'],['Як запустити бота','Оберіть топового бота й натисніть «Запустити», або відкрийте Okavo Pilot, вкажіть біржу, пару й суму. Бот працює в режимі paper: ордери не відправляються. Paper-бот торгує лише з моменту запуску, а сигнал перевіряє після закриття кожної свічки свого таймфрейму. Як стратегія торгувала б у минулому — дивіться в бектесті.'],['DCA-сітка','Перший ордер, крок між докупівлями, множник кроку та множник ордера (мартингейл). Середня ціна зміщується з кожною докупівлею, TP рахується від середньої.'],['Захист','Stop-Loss від середньої, Multi-TP, перенесення стопа в беззбиток, trailing. На Futures також видно ціну ліквідації.'],['Ринкові дані','Ціни й свічки беруться з публічного API Binance (резерв — Binance Vision і Bybit), без ключів. Історія кешується в браузері, нові свічки підтягуються кожні 15 секунд. Якщо біржі недоступні, вмикаються демо-дані (позначка «Демо-дані» вгорі).'],['Графіки','Ринок — повний графік TradingView. У налаштуванні бота — великий графік з індикаторами й сіткою ордерів. У ботах і бектестах — компактний графік: штрихові лінії ордерів, TP, SL, ліквідації та значки купівлі (B) і продажу (S).'],['Walk-forward','Okavo Pilot перевіряє сам спосіб підбору: параметри підбираються на одному вікні історії, а торгують наступне, якого підбір не бачив, і так кілька кроків поспіль. У топ потрапляють лише пари, де підбір пройшов цю перевірку.'],['Бектести','Бектест іде на реальній годинній історії пари (типово рік, для «3 роки» докачується більше). Минулі результати не гарантують майбутніх: дивіться перевірку поза підбором і стрес-тест.'],['Сповіщення','Звук, вібрація, спливаючі й системні сповіщення в Налаштуваннях. Месенджери в Профілі: Telegram працює прямо з браузера.'],['Акаунт і хмара','Увійдіть у Профілі: боти, бектести, обрані й ім’я збережуться в хмарі Okavo і будуть доступні з телефона та комп’ютера. Без входу все лишається в цьому браузері.'],['Топ Боти й Обрані','На головній «Топ Боти»: до 10 найкращих стратегій Okavo і Okavo Pilot, гортайте вбік. Іконка-воронка біля заголовка відкриває фільтри. Зірочка додає бота в «Обрані Боти». Цифри на картках — бектест, а не обіцянка прибутку.'],['Профіль','Відкрийте меню й натисніть на свій нік угорі: там нік, картинка профілю (10 логотипів або власне фото), акаунт, біржі та месенджери.']].map(([q,a])=>`<div class="tr" style="flex-direction:column;gap:4px"><b>${q}</b><span class="mu">${a}</span></div>`).join('');
 
 /* ---------- меню й навігація ---------- */
 const IC={cap:'<path d="M3 20h18M5 20V10l7-5 7 5v10"/><path d="M9 20v-6h6v6"/>',ob:'<path d="M4 6h7M4 10h10M4 14h5M13 18h7M10 14h10M15 10h5M13 6h7"/>',ai:'<path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',fb:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',adm:'<path d="M12 3l8 3v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',ov:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',bots:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01"/>',aw:'<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M5 19l1-2.5M19 19l-1-2.5"/>',bd:'<path d="M12 5v14M5 12h14"/>',mk:'<path d="M3 17l5-6 4 3 5-7 4 4"/>',bs:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',jr:'<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>',st:'<path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/>',sx:'<path d="M4 14l4-8 4 10 4-6 4 4"/>',mon:'<path d="M3 12h4l2-5 4 10 2-5h6"/>',set:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',pf:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>'};
-const MENU=[['ov','Головна'],['bots','Мої боти'],['aw','Orbix Pilot'],['bd','Новий бот'],['mk','Ринок і графік'],['ob','Стакан'],['cap','Великий капітал'],['bs','Бектести'],['jr','Журнал угод'],['st','Статистика'],['mon','Моніторинг'],['ai','Orbix AI'],['sx','Стрес-тест'],['set','Налаштування'],['pf','Профіль'],['fb','Відгук'],['adm','Адмін'],['help','Довідка']];
+const MENU=[['ov','Головна'],['bots','Мої боти'],['aw','Okavo Pilot'],['bd','Новий бот'],['mk','Ринок і графік'],['ob','Стакан'],['cap','Великий капітал'],['bs','Бектести'],['jr','Журнал угод'],['st','Статистика'],['mon','Моніторинг'],['ai','Okavo AI'],['sx','Стрес-тест'],['set','Налаштування'],['pf','Профіль'],['fb','Відгук'],['adm','Адмін'],['help','Довідка']];
 function mnuR(){const m=$('#mn'),b=BRANDS[SET.brand];const head=VARIANT===2?`<button class="b mi" data-v="pf" style="min-height:64px;margin-bottom:6px" aria-label="Профіль: ${esc(PF.n||'Трейдер')}">${avH(40)}<span><b>${esc(PF.n||'Трейдер')}</b><div class="mu">${CLOUD.u?esc(emMask(CLOUD.u.email))+' · профіль ›':'Увійти в акаунт ›'}</div></span></button>`:`<div style="display:flex;align-items:center;gap:10px;padding:6px 8px 12px"><span style="width:28px;height:28px">${b.svg}</span><b style="font:700 14px 'Space Grotesk',sans-serif;letter-spacing:.14em">${b.n}</b></div>`;
 m.innerHTML=head+MENU.filter(([k])=>(VARIANT!==2||k!=='pf')&&(k!=='adm'||CLOUD.adm)).map(([k,l])=>`<button class="b mi" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${l}</button>`).join('')+`<p class="mu" style="margin-top:auto;padding:10px 8px 0">${b.n} · paper-режим. ${MD.mode==='live'?'Ціни '+MD.src+' у реальному часі':'Ціни демо'}, ордери не відправляються.</p>`;
 const t=$('#tab');if(VARIANT===2){t.hidden=false;$('#wrap').classList.add('tb');t.innerHTML=[['ov','Головна'],['bots','Боти'],['mk','Ринок'],['top','Топ'],['menu','Меню']].map(([k,l])=>`<button data-v="${k}" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k==='top'?'aw':k==='menu'?'set':k]}</svg>${l}</button>`).join('');t.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.v==='menu'?mnu(1):go(b.dataset.v)}}}
@@ -3246,7 +3256,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')mnu(0)});
 $('#mn').onclick=e=>{const t=e.target.closest('button');if(t&&t.dataset.v)go(t.dataset.v)};
 
 
-/* ---------- хмара Orbix: Supabase (вхід, боти, бектести, готові й обрані боти) ---------- */
+/* ---------- хмара Okavo: Supabase (вхід, боти, бектести, готові й обрані боти) ---------- */
 const SBURL='https://krmnaypaitruhqgaxkfw.supabase.co',SBKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtybW5heXBhaXRydWhxZ2F4a2Z3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3NzgwMjIsImV4cCI6MjExMDM1NDAyMn0.g91ptIoKGGXaTiz49Y1ukSFDX-709Vf8LbpuxYzapZU';
 let SB=null;try{if(window.supabase&&window.supabase.createClient)SB=window.supabase.createClient(SBURL,SBKEY)}catch(e){SB=null}
 const CLOUD={u:null,known:new Set(),ok:0,err:''};
@@ -3271,7 +3281,7 @@ let nmT=null;function nameQ(){if(!CLOUD.u||!SB)return;clearTimeout(nmT);nmT=setT
 let PRE=[],FAVP=new Set(ld('zfavp',[]));
 async function presLoad(){if(!SB)return;
 const r=await SB.from('bot_presets').select('id,name,description,exchange,risk_level,config,sort_order').order('sort_order');
-if(r.error){toast('Не вдалося завантажити стратегії Orbix: '+r.error.message);return}
+if(r.error){toast('Не вдалося завантажити стратегії Okavo: '+r.error.message);return}
 PRE=r.data.filter(p=>p.config&&PAIRS[p.config.pair]);for(const p of PRE){try{await need(dk({...DEF,...p.config}));preStats(p)}catch(e){}}presR()}
 function preStats(p){if(p._p)return p._p;const g={...DEF,...p.config},dep=Math.round(2*g.base*ladder(g));p._dep=dep;return p._p=pstats(g,dep)}
 function presR(){favs()}
@@ -3283,18 +3293,18 @@ const RURL=()=>location.origin+location.pathname;
 let AF={mode:'',email:''};
 const emMask=e=>{e=String(e||'');const[a,d]=e.split('@');return d?(a.length<=3?a:a.slice(0,3)+'…')+'@'+d:e};
 function accR(){if((CLOUD.pend||CLOUD.rec)&&CUR==='pf')pfTab('a',1);{const la=$('#lka');if(la)la.textContent=CLOUD.u?'Відкриється акаунт '+emMask(CLOUD.u.email)+'. Інший акаунт — після розблокування: Профіль → «Увійти в інший акаунт».':''}if(typeof mnuR==='function'&&mnuR._e!==(CLOUD.u&&CLOUD.u.email||'')){mnuR._e=CLOUD.u&&CLOUD.u.email||'';mnuR()}const el=$('#acc'),ch=$('#chip');if(ch){ch.textContent=(MD.mode==='live'?'Live · '+MD.src+(MD.fut?' · F':''):MD.mode==='init'?'Підключення…':'Демо-дані')+(CLOUD.u?' · ☁':'');ch.title=MD.mode==='demo'&&MD.err?'Біржі недоступні: '+MD.err:''}if(!el)return;
-if(!SB){el.innerHTML='<h2>Акаунт Orbix</h2><p class="mu">Хмара зараз недоступна (немає з’єднання). Дані зберігаються в цьому браузері.</p>';return}
+if(!SB){el.innerHTML='<h2>Акаунт Okavo</h2><p class="mu">Хмара зараз недоступна (немає з’єднання). Дані зберігаються в цьому браузері.</p>';return}
 const u=CLOUD.u;
 /* другий крок входу: код з Google Authenticator */
-if(CLOUD.pend){el.innerHTML=`<h2>Підтвердження входу</h2><p class="mu" style="margin-bottom:10px">Для ${esc(CLOUD.pend.email||'')} увімкнено двофакторний вхід. Відкрийте Google Authenticator і введіть 6-значний код Orbix.</p><div class="fg"><label>Код з Google Authenticator<input id="amc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label></div><div class="row"><button class="b p" id="amv">Підтвердити</button><button class="b" id="amx">Скасувати вхід</button></div><p class="mu" id="am" style="margin-top:10px"></p>`;
+if(CLOUD.pend){el.innerHTML=`<h2>Підтвердження входу</h2><p class="mu" style="margin-bottom:10px">Для ${esc(CLOUD.pend.email||'')} увімкнено двофакторний вхід. Відкрийте Google Authenticator і введіть 6-значний код Okavo.</p><div class="fg"><label>Код з Google Authenticator<input id="amc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label></div><div class="row"><button class="b p" id="amv">Підтвердити</button><button class="b" id="amx">Скасувати вхід</button></div><p class="mu" id="am" style="margin-top:10px"></p>`;
 const go2=async()=>{const c=$('#amc').value.replace(/\D/g,''),m=$('#am');if(c.length!==6){m.textContent='Введіть 6 цифр.';return}m.textContent='Перевіряю…';const r=await SB.auth.mfa.challengeAndVerify({factorId:CLOUD.fid,code:c});if(r.error){m.textContent=authMsg(r.error);return}m.textContent=''};
 $('#amv').onclick=go2;$('#amc').onkeydown=e=>{if(e.key==='Enter')go2()};$('#amx').onclick=()=>SB.auth.signOut();setTimeout(()=>{const i=$('#amc');i&&i.focus()},50);return}
 /* новий пароль після переходу за посиланням «Забули пароль?» */
 if(CLOUD.rec){el.innerHTML=`<h2>Новий пароль</h2><p class="mu" style="margin-bottom:10px">Задайте новий пароль для ${esc((CLOUD.pend||u||{}).email||'акаунта')}.</p><div class="fg"><label>Новий пароль, від 8 символів<input id="anp" type="password" autocomplete="new-password"></label><label>Повторіть пароль<input id="anp2" type="password" autocomplete="new-password"></label></div><div class="row"><button class="b p" id="ans">Зберегти пароль</button></div><p class="mu" id="am" style="margin-top:10px"></p>`;
 $('#ans').onclick=()=>setPw($('#anp').value,$('#anp2').value,$('#am'),()=>{CLOUD.rec=0;accR();toast('Пароль змінено')});return}
-if(u){el.innerHTML=`<h2>Акаунт Orbix</h2>${CLOUD.no?KV('Ваш ID','#'+String(CLOUD.no).padStart(4,'0')):''}${KV('Email',esc(u.email||''))}${KV('Синхронізація',CLOUD.err?'<span class="dn">помилка</span>':CLOUD.ok?'збережено о '+new Date(CLOUD.ok).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'триває…')}${CLOUD.err?`<p class="dn" style="margin-top:6px">${esc(CLOUD.err)}</p>`:''}<p class="mu" style="margin-top:8px">Боти, бектести, обрані, нік і фото зберігаються в хмарі Orbix (сервер у Франкфурті) і доступні з будь-якого пристрою. Двофакторний вхід і пароль — у розділі «Безпека» нижче.</p><p class="mu" style="margin-top:6px">Адміністратор бета-тесту бачить лише ваш ID, нік, кількість і налаштування ботів та результати у %. Пошту, паролі, ключі й суми — ні.</p><div class="row" style="margin-top:12px"><button class="b" id="ao">Вийти з акаунта</button><button class="b" id="ao2">Увійти в інший акаунт</button></div>`;$('#ao').onclick=()=>SB.auth.signOut();$('#ao2').onclick=()=>{AF.email='';AF.mode='';SB.auth.signOut().then(()=>setTimeout(()=>{const i=$('#ae');i&&i.focus()},100))};return}
+if(u){el.innerHTML=`<h2>Акаунт Okavo</h2>${CLOUD.no?KV('Ваш ID','#'+String(CLOUD.no).padStart(4,'0')):''}${KV('Email',esc(u.email||''))}${KV('Синхронізація',CLOUD.err?'<span class="dn">помилка</span>':CLOUD.ok?'збережено о '+new Date(CLOUD.ok).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'триває…')}${CLOUD.err?`<p class="dn" style="margin-top:6px">${esc(CLOUD.err)}</p>`:''}<p class="mu" style="margin-top:8px">Боти, бектести, обрані, нік і фото зберігаються в хмарі Okavo (сервер у Франкфурті) і доступні з будь-якого пристрою. Двофакторний вхід і пароль — у розділі «Безпека» нижче.</p><p class="mu" style="margin-top:6px">Адміністратор бета-тесту бачить лише ваш ID, нік, кількість і налаштування ботів та результати у %. Пошту, паролі, ключі й суми — ні.</p><div class="row" style="margin-top:12px"><button class="b" id="ao">Вийти з акаунта</button><button class="b" id="ao2">Увійти в інший акаунт</button></div>`;$('#ao').onclick=()=>SB.auth.signOut();$('#ao2').onclick=()=>{AF.email='';AF.mode='';SB.auth.signOut().then(()=>setTimeout(()=>{const i=$('#ae');i&&i.focus()},100))};return}
 const code=AF.mode==='code';
-el.innerHTML=`<h2>Акаунт Orbix</h2><p class="mu" style="margin-bottom:10px">Увійдіть, щоб боти й бектести зберігалися в хмарі та були доступні з телефона й комп’ютера. Ботів, створених без входу, буде перенесено в акаунт.</p>
+el.innerHTML=`<h2>Акаунт Okavo</h2><p class="mu" style="margin-bottom:10px">Увійдіть, щоб боти й бектести зберігалися в хмарі та були доступні з телефона й комп’ютера. Ботів, створених без входу, буде перенесено в акаунт.</p>
 <div class="fg"><label>Email<input id="ae" type="email" autocomplete="email" inputmode="email" value="${esc(AF.email)}"></label>${code?'<label>Код з листа<input id="aoc" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>':'<label>Пароль, від 8 символів<input id="ap" type="password" autocomplete="current-password"></label>'}</div>
 <div class="row">${code?'<button class="b p" id="aov">Увійти з кодом</button><button class="b" id="aos">Надіслати код ще раз</button><button class="b" id="aop">Увійти з паролем</button>':'<button class="b p" id="ai">Увійти</button><button class="b" id="au">Зареєструватися</button>'}</div>
 ${code?'':'<div class="row" style="margin-top:8px"><button class="b sm" id="aof">Забули пароль?</button><button class="b sm" id="aoc2">Увійти кодом з пошти</button></div><p class="mu" style="margin-top:10px;font-size:13px">Бета-тест: листи можуть не надходити — реєструйтесь і входьте з паролем (від 8 символів) і запам\'ятайте його.</p>'}<p class="mu" id="am" style="margin-top:10px"></p>`;
@@ -3324,16 +3334,16 @@ function secR(){const el=$('#sec');if(!el)return;const u=CLOUD.u,lk=LOCK.get();
 let h='<h3 style="margin-top:0">Двофакторний вхід (Google Authenticator)</h3>';
 if(!u)h+='<p class="mu">Увійдіть в акаунт, щоб увімкнути двофакторний вхід і змінювати пароль.</p>';
 else if(SEC.enr)h+=`<p class="mu" style="margin-bottom:10px">1. Встановіть Google Authenticator або Authy. 2. Відскануйте QR-код (або введіть ключ вручну). 3. Введіть 6-значний код, який покаже застосунок.</p><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><img src="${esc(SEC.enr.qr)}" alt="QR-код для Google Authenticator" style="width:180px;height:180px;background:#fff;border-radius:12px;padding:8px"><div style="flex:1;min-width:180px"><label>Ключ для ручного введення<input readonly value="${esc(SEC.enr.secret)}" style="font-size:13px"></label><label style="margin-top:10px">Код із застосунку<input id="sxc" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><div class="row" style="margin-top:10px"><button class="b p" data-sx="v">Увімкнути</button><button class="b" data-sx="c">Скасувати</button></div></div></div>`;
-else if(SEC.f)h+=`<div class="sw"><div>Увімкнено<div class="mu">Під час входу Orbix попросить код із застосунку, а база даних без нього не віддає ваші дані.</div></div><button class="b sm d" data-sx="off">Вимкнути</button></div>`;
+else if(SEC.f)h+=`<div class="sw"><div>Увімкнено<div class="mu">Під час входу Okavo попросить код із застосунку, а база даних без нього не віддає ваші дані.</div></div><button class="b sm d" data-sx="off">Вимкнути</button></div>`;
 else h+=`<div class="sw"><div>Вимкнено<div class="mu">Захищає акаунт, навіть якщо хтось дізнається пароль.</div></div><button class="b sm p" data-sx="on">Увімкнути</button></div>`;
 if(u)h+=`<h3>Змінити пароль</h3><div class="fg" style="margin-bottom:8px"><label>Новий пароль, від 8 символів<input id="snp" type="password" autocomplete="new-password"></label><label>Повторіть пароль<input id="snp2" type="password" autocomplete="new-password"></label></div><div class="row"><button class="b" data-sx="pw">Змінити пароль</button></div>`;
-h+=`<h3>Блокування відбитком пальця / Face ID</h3><div class="sw"><div>${lk?'Увімкнено на цьому пристрої':'Вимкнено'}<div class="mu">${LOCK.ok()?'Orbix відкривається лише після відбитка, Face ID або PIN пристрою. Захищає цей телефон чи комп’ютер; акаунт на сервері захищає двофакторний вхід.':'Доступно на сайті Orbix у браузері з відбитком або Face ID (не у файлі й не в перегляді застосунку Claude).'}</div></div><button class="b sm ${lk?'d':'p'}" data-sx="${lk?'unlock':'lock'}" ${LOCK.ok()||lk?'':'disabled'}>${lk?'Вимкнути':'Увімкнути'}</button></div>`;
+h+=`<h3>Блокування відбитком пальця / Face ID</h3><div class="sw"><div>${lk?'Увімкнено на цьому пристрої':'Вимкнено'}<div class="mu">${LOCK.ok()?'Okavo відкривається лише після відбитка, Face ID або PIN пристрою. Захищає цей телефон чи комп’ютер; акаунт на сервері захищає двофакторний вхід.':'Доступно на сайті Okavo у браузері з відбитком або Face ID (не у файлі й не в перегляді застосунку Claude).'}</div></div><button class="b sm ${lk?'d':'p'}" data-sx="${lk?'unlock':'lock'}" ${LOCK.ok()||lk?'':'disabled'}>${lk?'Вимкнути':'Увімкнути'}</button></div>`;
 h+=`<p class="mu" id="sxm" style="margin-top:10px">${esc(SEC.msg)}</p><h3>Ключі API бірж</h3><div class="tr"><span>Права ключів API</span><span class="mono">читання + торгівля, без виведення</span></div><div class="tr"><span>Білий список IP</span><span class="mono">вмикайте на біржі</span></div>`;
 el.innerHTML=h}
 const sxm=t=>{SEC.msg=t;const m=$('#sxm');if(m)m.textContent=t};
 $('#sec').onclick=async e=>{const b=e.target.closest('[data-sx]');if(!b||SEC.busy)return;const a=b.dataset.sx;SEC.busy=1;try{
 if(a==='on'){sxm('Готую QR-код…');const L=await SB.auth.mfa.listFactors();for(const x of((L.data&&L.data.all)||[]))if(x.factor_type==='totp'&&x.status!=='verified')await SB.auth.mfa.unenroll({factorId:x.id});
-const r=await SB.auth.mfa.enroll({factorType:'totp',friendlyName:'Orbix '+new Date().toISOString().slice(0,16)});if(r.error)throw r.error;SEC.enr={id:r.data.id,qr:r.data.totp.qr_code,secret:r.data.totp.secret};SEC.msg='';secR();setTimeout(()=>{const i=$('#sxc');i&&i.focus()},50)}
+const r=await SB.auth.mfa.enroll({factorType:'totp',friendlyName:'Okavo '+new Date().toISOString().slice(0,16)});if(r.error)throw r.error;SEC.enr={id:r.data.id,qr:r.data.totp.qr_code,secret:r.data.totp.secret};SEC.msg='';secR();setTimeout(()=>{const i=$('#sxc');i&&i.focus()},50)}
 else if(a==='v'){const c=($('#sxc').value||'').replace(/\D/g,'');if(c.length!==6){sxm('Введіть 6 цифр з Google Authenticator.');return}sxm('Перевіряю…');const r=await SB.auth.mfa.challengeAndVerify({factorId:SEC.enr.id,code:c});if(r.error)throw r.error;SEC.enr=null;SEC.msg='Двофакторний вхід увімкнено. Збережіть доступ до застосунку: без нього увійти не вийде.';await secLoad();toast('Двофакторний вхід увімкнено')}
 else if(a==='c'){if(SEC.enr)await SB.auth.mfa.unenroll({factorId:SEC.enr.id});SEC.enr=null;SEC.msg='';secR()}
 else if(a==='off'){if(!confirm('Вимкнути двофакторний вхід? Акаунт буде захищено лише паролем.'))return;const r=await SB.auth.mfa.unenroll({factorId:SEC.f.id});if(r.error)throw r.error;await SB.auth.refreshSession();SEC.msg='Двофакторний вхід вимкнено.';await secLoad()}
@@ -3345,11 +3355,11 @@ else if(a==='unlock'){LOCK.disable();SEC.msg='Блокування вимкне�
 /* ---------- блокування застосунку на пристрої (WebAuthn, біометрія пристрою) ---------- */
 const LOCK=(()=>{const K='zlock',b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 let hiddenAt=0;const L={get:()=>ld(K,null),ok:()=>!!(window.isSecureContext&&window.PublicKeyCredential&&navigator.credentials&&location.protocol==='https:'),
-async enable(){if(!L.ok())throw new Error('Біометричне блокування недоступне в цьому браузері.');const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Orbix'},user:{id:rnd(16),name:'orbix-lock',displayName:'Orbix'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});sv(K,{id:b64(c.rawId)})},
+async enable(){if(!L.ok())throw new Error('Біометричне блокування недоступне в цьому браузері.');const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Okavo'},user:{id:rnd(16),name:'orbix-lock',displayName:'Okavo'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});sv(K,{id:b64(c.rawId)})},
 disable(){try{localStorage.removeItem(K)}catch(e){}},
 show(){const c=L.get();if(!c)return;const o=$('#lk');o.hidden=false;document.body.style.overflow='hidden'},
 async unlock(){const c=L.get(),m=$('#lkm');if(!c){$('#lk').hidden=true;return}try{m.textContent='';await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub(c.id)}],userVerification:'required',timeout:60000}});$('#lk').hidden=true;document.body.style.overflow=''}catch(e){m.textContent=e&&e.name==='NotAllowedError'?'Не підтверджено. Спробуйте ще раз.':'Не вдалося: '+(e&&e.message||e)}},
-reset(){if(!confirm('Скинути блокування? Дані цього браузера (боти без акаунта, налаштування) буде видалено, а з акаунта буде виконано вихід. Дані в хмарі Orbix збережуться.'))return;try{['zlock','zorya3','zex','zbt','zpf','ztop','ztf','zset','zms','zfeed','zseed','zfavp','zuid','zav','zfavt'].forEach(k=>localStorage.removeItem(k))}catch(e){}(SB?SB.auth.signOut():Promise.resolve()).finally(()=>location.reload())}};
+reset(){if(!confirm('Скинути блокування? Дані цього браузера (боти без акаунта, налаштування) буде видалено, а з акаунта буде виконано вихід. Дані в хмарі Okavo збережуться.'))return;try{['zlock','zorya3','zex','zbt','zpf','ztop','ztf','zset','zms','zfeed','zseed','zfavp','zuid','zav','zfavt'].forEach(k=>localStorage.removeItem(k))}catch(e){}(SB?SB.auth.signOut():Promise.resolve()).finally(()=>location.reload())}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(L.get()&&hiddenAt&&Date.now()-hiddenAt>5*6e4)L.show()});return L})();
 $('#lkb').onclick=()=>LOCK.unlock();$('#lkr').onclick=()=>LOCK.reset();LOCK.show();
 
@@ -3406,43 +3416,43 @@ return`<div class="card"><div class="row" style="justify-content:space-between;a
 ${F.items.length?F.items.map(x=>`<div class="fbi"><div class="row" style="justify-content:space-between;gap:8px;align-items:center"><span><b class="mono">#${String(x.no??'—').padStart(4,'0')}</b> ${esc(x.nick||'')} · <span class="fbk fbk-${esc(x.kind)}">${K2[x.kind]||esc(x.kind)}</span></span><span class="mu" style="font-size:12px">${new Date(x.at).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${x.page?' · '+esc((typeof VNAME!=='undefined'&&VNAME[x.page])||x.page):''}</span></div><p class="fbb">${esc(x.body)}</p><button class="b sm" data-fbs="${x.id}" data-st="${x.status==='done'?'new':'done'}">${x.status==='done'?'Повернути в нові':'Готово'}</button></div>`).join(''):'<p class="mu" style="margin-top:8px">Немає відгуків.</p>'}</div>`}
 /* після входу: чи адмін (пункт меню «Адмін»); помилка — просто без пункту */
 async function admCheck(){CLOUD.adm=0;if(!SB||!CLOUD.u)return mnuR();try{const r=await SB.rpc('is_admin');CLOUD.adm=!r.error&&r.data===true?1:0}catch(e){CLOUD.adm=0}mnuR();if(CUR==='adm')admR(1)}
-/* ---------- Orbix AI: помічник, що читає дані акаунта й пояснює (етап 1) ----------
+/* ---------- Okavo AI: помічник, що читає дані акаунта й пояснює (етап 1) ----------
    Розмова йде через серверну функцію ai-assistant: ключ AI-сервісу лишається на сервері, модель бачить
    лише торгові дані (без пошти, імен і ключів). AI нічого не змінює: ні ботів, ні лімітів, ні ордерів.
    Відповіді виводяться як текст (textContent), без HTML. Якщо функцію ще не викладено чи AI вимкнено —
-   розділ показує це й решта Orbix працює як раніше. */
+   розділ показує це й решта Okavo працює як раніше. */
 const AI={conv:null,msgs:[],list:null,busy:0,ctx:null,err:'',off:'',pop:0};
 const AI_Q=[['Стан усіх ботів','Як зараз почуваються всі мої боти? Чи є проблеми?'],['Перевірка ризиків','Перевір мої ризики: ліміти, зайняту експозицію, денний збиток. Чи блокується щось?'],
 ['Найкращі й найгірші','Які мої боти мають найкращі й найгірші результати і чому?'],['Аналіз портфеля','Зроби короткий огляд мого акаунта: скільки ботів працює, загальний результат моделі й біржі.'],
 ['Останні бектести','Поясни результати моїх останніх бектестів: що добре, що слабко.'],['Пошук проблем','Чи є помилки біржі, розбіжності моделі з біржею або боти, які давно не оброблялись сервером?']];
 const aiT=t=>{try{return new Date(t).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 async function aiErr(r){let d=r.data;if(r.error){try{d=await r.error.context.json()}catch(e){d=null}const s=r.error.context&&r.error.context.status;
-if(s===404||(!d&&/Failed to send|FunctionsFetchError|404/.test(r.error.message||'')))return{off:'Orbix AI ще не підключено на сервері.'};
-if(d&&d.code==='disabled')return{off:'Orbix AI вимкнено адміністратором. Боти й решта Orbix працюють як завжди.'};
-return{err:(d&&d.error)||'Orbix AI тимчасово недоступний. Боти працюють як завжди.'}}return{d}}
+if(s===404||(!d&&/Failed to send|FunctionsFetchError|404/.test(r.error.message||'')))return{off:'Okavo AI ще не підключено на сервері.'};
+if(d&&d.code==='disabled')return{off:'Okavo AI вимкнено адміністратором. Боти й решта Okavo працюють як завжди.'};
+return{err:(d&&d.error)||'Okavo AI тимчасово недоступний. Боти працюють як завжди.'}}return{d}}
 async function aiList(){if(!SB||!CLOUD.u)return;const r=await SB.from('ai_conversations').select('id,title,updated_at,context_type').order('updated_at',{ascending:false}).limit(20);
-if(r.error){AI.list=[];if(/ai_conversations|does not exist|schema cache/.test(r.error.message||''))AI.off='Orbix AI ще не підключено на сервері.';}else AI.list=r.data||[];aiR()}
+if(r.error){AI.list=[];if(/ai_conversations|does not exist|schema cache/.test(r.error.message||''))AI.off='Okavo AI ще не підключено на сервері.';}else AI.list=r.data||[];aiR()}
 async function aiOpenConv(id){if(!SB)return;AI.conv=id;AI.msgs=[];AI.err='';aiR();
 const r=await SB.from('ai_messages').select('role,content,metadata,created_at').eq('conversation_id',id).order('id',{ascending:true}).limit(200);
 if(r.error){AI.err='Не вдалося завантажити діалог.';}else AI.msgs=r.data||[];aiR()}
 function aiNew(){AI.conv=null;AI.msgs=[];AI.err='';AI.ctx=null;aiR();const t=$('#aiin');t&&t.focus()}
 async function aiDel(id){if(!SB||!confirm('Видалити цей діалог?'))return;const r=await SB.from('ai_conversations').delete().eq('id',id);
 if(r.error)return toast('Не вдалося видалити діалог.');if(AI.conv===id)aiNew();aiList()}
-async function aiErase(){if(!SB||!CLOUD.u||!confirm('Видалити ВСІ ваші діалоги з Orbix AI? Це не можна скасувати.'))return;const r=await SB.rpc('ai_erase_my_data');
+async function aiErase(){if(!SB||!CLOUD.u||!confirm('Видалити ВСІ ваші діалоги з Okavo AI? Це не можна скасувати.'))return;const r=await SB.rpc('ai_erase_my_data');
 if(r.error)return toast('Не вдалося видалити діалоги.');toast('Усі діалоги видалено.');aiNew();aiList()}
-async function aiSend(text){text=String(text||'').trim();if(!text||AI.busy)return;if(!SB||!CLOUD.u){AI.err='Увійдіть в акаунт, щоб користуватися Orbix AI.';return aiR()}
+async function aiSend(text){text=String(text||'').trim();if(!text||AI.busy)return;if(!SB||!CLOUD.u){AI.err='Увійдіть в акаунт, щоб користуватися Okavo AI.';return aiR()}
 if(text.length>2000){AI.err='Питання задовге: до 2000 символів.';return aiR()}
 const me=CLOUD.u.id;{const ti=$('#aiin');if(ti)ti.value=''}AI.busy=1;AI.err='';AI.msgs=[...AI.msgs,{role:'user',content:text,created_at:new Date().toISOString()}];aiR();
 try{const r=await SB.functions.invoke('ai-assistant',{body:{message:text,conversationId:AI.conv,...(AI.ctx?{context:AI.ctx}:{})}});const e=await aiErr(r);
 if(!CLOUD.u||CLOUD.u.id!==me)return;/* акаунт змінився, поки чекали відповідь */
 if(e.off)AI.off=e.off;else if(e.err)AI.err=e.err;else{const d=e.d;AI.conv=d.conversationId;AI.ctx=null;AI.msgs=[...AI.msgs,{role:'assistant',content:d.text,metadata:{tools:d.tools,data_at:d.dataAt},created_at:new Date().toISOString()}];AI.left=d.dailyLimit-d.usedToday;aiList()}}
-catch(er){if(!CLOUD.u||CLOUD.u.id!==me)return;AI.err='Немає зв\'язку з Orbix AI. Спробуйте ще раз.'}
+catch(er){if(!CLOUD.u||CLOUD.u.id!==me)return;AI.err='Немає зв\'язку з Okavo AI. Спробуйте ще раз.'}
 AI.busy=0;aiR()}
 /* вхід або вихід з акаунта: діалоги попереднього акаунта не показуються (ідея з гілки колеги) */
 function aiInit(){Object.assign(AI,{conv:null,msgs:[],list:null,busy:0,ctx:null,err:'',off:'',left:null});if(CUR==='ai'||AI.pop){aiR();if(CLOUD.u)aiList()}}
 /* відкрити помічника з контекстом (наприклад, з картки бота) */
 function aiOpen(ctx,q){if(AI.pop)aiPop(0,1);AI.conv=null;AI.msgs=[];AI.err='';AI.ctx=ctx||null;go('ai');if(q)aiSend(q)}
-/* ---------- Плаваюча кнопка Orbix AI (на всіх розділах, крім самого «Orbix AI») ----------
+/* ---------- Плаваюча кнопка Okavo AI (на всіх розділах, крім самого «Okavo AI») ----------
    Натиск — відкрити або закрити вікно помічника. Утримати (або одразу потягнути) — перетягнути кнопку;
    після відпускання вона «прилипає» до найближчого краю. Місце запам'ятовується в цьому браузері (zaifab).
    Клавіатура: Enter/Пробіл — відкрити, Alt+↑/↓ — пересунути, Esc — закрити вікно. */
@@ -3480,10 +3490,10 @@ fabInit();
 function aiR(){const pop=!!AI.pop,el=$(pop?'#aipb':'#aix');if(!el)return;const oth=$(pop?'#aix':'#aipb');if(oth)oth.innerHTML='';
 /* перемальовування не губить набраний текст і фокус (історія діалогів довантажується у фоні) */
 const ti0=$('#aiin'),keep=ti0?ti0.value:'',hadF=!!(ti0&&document.activeElement===ti0);
-if(!CLOUD.u){el.innerHTML='<div class="card"><h2>Orbix AI</h2><p class="mu">Увійдіть в акаунт, щоб запитати Orbix AI про своїх ботів, ризики й бектести.</p></div>';return}
-if(AI.off){el.innerHTML=`<div class="card"><h2>Orbix AI <span class="chip">бета</span></h2><p class="mu" id="aioff"></p></div>`;$('#aioff').textContent=AI.off;return}
-el.innerHTML=`<div class="aig${pop?' pop':''}"><div class="card aim"><div class="aih"><h2>Orbix AI <span class="chip">бета</span></h2><button class="b sm" id="ainw">Новий діалог</button></div>
-<p class="mu aiint">Читає дані вашого акаунта й пояснює. Нічого не змінює: ордери, боти й ліміти — лише у вас. Відповіді AI можуть бути неточними — перевіряйте цифри в Orbix.</p>
+if(!CLOUD.u){el.innerHTML='<div class="card"><h2>Okavo AI</h2><p class="mu">Увійдіть в акаунт, щоб запитати Okavo AI про своїх ботів, ризики й бектести.</p></div>';return}
+if(AI.off){el.innerHTML=`<div class="card"><h2>Okavo AI <span class="chip">бета</span></h2><p class="mu" id="aioff"></p></div>`;$('#aioff').textContent=AI.off;return}
+el.innerHTML=`<div class="aig${pop?' pop':''}"><div class="card aim"><div class="aih"><h2>Okavo AI <span class="chip">бета</span></h2><button class="b sm" id="ainw">Новий діалог</button></div>
+<p class="mu aiint">Читає дані вашого акаунта й пояснює. Нічого не змінює: ордери, боти й ліміти — лише у вас. Відповіді AI можуть бути неточними — перевіряйте цифри в Okavo.</p>
 <div class="aiq" role="group" aria-label="Швидкі запити">${AI_Q.map(([l],i)=>`<button class="b sm" data-aq="${i}"${AI.busy?' disabled':''}>${l}</button>`).join('')}</div>
 <div class="ail" id="ail" role="log" aria-live="polite" aria-busy="${AI.busy?'true':'false'}"></div>
 <p class="dn" id="aier" ${AI.err?'':'hidden'}></p>
@@ -3493,8 +3503,8 @@ ${AI.left!=null?`<p class="mu" style="margin-top:6px">Сьогодні зали�
 const log=$('#ail');
 if(!AI.msgs.length){const p=document.createElement('p');p.className='mu';p.textContent=AI.ctx&&AI.ctx.type==='bot'?'Питання стосуватиметься вибраного бота.':'Поставте питання або виберіть швидкий запит.';log.append(p)}
 for(const m of AI.msgs){const d=document.createElement('div');d.className='aimg '+(m.role==='user'?'u':'a');const t=document.createElement('div');t.className='aitx';t.textContent=m.content;d.append(t);
-if(m.role==='assistant'){const md=m.metadata||{},s=document.createElement('p');s.className='mu aimt';s.textContent=(md.data_at?'Дані Orbix на '+aiT(md.data_at):'Без даних акаунта')+(md.tools&&md.tools.length?' · джерел: '+md.tools.length:'');d.append(s)}log.append(d)}
-if(AI.busy){const d=document.createElement('div');d.className='aimg a aiw';d.textContent='Orbix AI читає дані…';log.append(d)}
+if(m.role==='assistant'){const md=m.metadata||{},s=document.createElement('p');s.className='mu aimt';s.textContent=(md.data_at?'Дані Okavo на '+aiT(md.data_at):'Без даних акаунта')+(md.tools&&md.tools.length?' · джерел: '+md.tools.length:'');d.append(s)}log.append(d)}
+if(AI.busy){const d=document.createElement('div');d.className='aimg a aiw';d.textContent='Okavo AI читає дані…';log.append(d)}
 log.scrollTop=log.scrollHeight;
 if(AI.err)$('#aier').textContent=AI.err;
 const cl=$('#aicl');if(AI.list===null)cl.innerHTML='<p class="mu">Завантаження…</p>';else if(!AI.list.length)cl.innerHTML='<p class="mu">Ще немає діалогів.</p>';
@@ -3505,12 +3515,12 @@ $('#aiin').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiS
 $$('[data-aq]').forEach(b=>b.onclick=()=>aiSend(AI_Q[+b.dataset.aq][1]));
 $('#aier2').onclick=aiErase;cl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ac)aiOpenConv(b.dataset.ac);else if(b.dataset.ad)aiDel(b.dataset.ad)};
 const ti=$('#aiin');if(ti&&keep&&!ti.disabled)ti.value=keep;if(ti&&hadF&&!ti.disabled)ti.focus()}
-/* ---------- Відгук: учасник бета-тесту пише відгук прямо з Orbix ----------
+/* ---------- Відгук: учасник бета-тесту пише відгук прямо з Okavo ----------
    Запис у таблицю feedback (RLS: лише свої; тригер ставить автора й статус, не більше 20 на добу).
    Адмін бачить усі відгуки в розділі «Адмін» з ID автора, без пошти. */
 const FB={from:'ov',kind:'bug',busy:0,mine:null,msg:''};
 const FBK={bug:'Помилка',idea:'Ідея',other:'Інше'};
-const VNAME={ov:'Головна',bots:'Мої боти',mk:'Ринок',aw:'Orbix Pilot',bd:'Конструктор',bs:'Бектести',jr:'Журнал угод',st:'Статистика',mon:'Моніторинг',sx:'Стрес-тест',set:'Налаштування',pf:'Профіль',adm:'Адмін',help:'Довідка',wiki:'Вікі'};
+const VNAME={ov:'Головна',bots:'Мої боти',mk:'Ринок',aw:'Okavo Pilot',bd:'Конструктор',bs:'Бектести',jr:'Журнал угод',st:'Статистика',mon:'Моніторинг',sx:'Стрес-тест',set:'Налаштування',pf:'Профіль',adm:'Адмін',help:'Довідка',wiki:'Вікі'};
 async function fbMine(){if(!SB||!CLOUD.u)return;try{const r=await SB.from('feedback').select('id,kind,body,status,created_at').order('created_at',{ascending:false}).limit(5);if(!r.error)FB.mine=r.data||[]}catch(e){}if(CUR==='fb')fbR()}
 function fbR(){const el=$('#fbx');if(!el)return;
 if(!CLOUD.u){el.innerHTML='<div class="card"><h2>Відгук</h2><p class="mu" style="margin-bottom:12px">Увійдіть в акаунт, щоб надіслати відгук: так ми знатимемо ваш ID і зможемо відповісти.</p><button class="b p" id="fbin">Увійти</button></div>';$('#fbin').onclick=()=>{go('pf');pfTab('a',1)};return}
@@ -3542,7 +3552,7 @@ const HG=[
 ['fmk','Ринок','Futures — з плечем і Short; Spot — лише купівля без плеча.','Spot — бот купує монету за свої USDT і продає дорожче, лише Long, без плеча. Futures — угоди на зміну ціни: можна заробляти на падінні (Short) і брати плече. Боти з «Тестнет» торгують лише на Futures.'],
 ['fdr','Напрямок','Long — заробіток на зростанні, Short — на падінні, Нейтральний — бот сам обирає бік на кожному вході.','Long: бот купує, докуповує нижче й продає, коли ціна відскочить угору. Short: бот продає, «докуповує» вище й закриває, коли ціна піде вниз. Short доступний лише на Futures. Сигнали входу автоматично дзеркаляться під напрямок. Нейтральний: на кожному вході бот рахує сигнали в обидва боки й відкриває угоду туди, куди вони сходяться (суперечливі сигнали — без входу). Далі угода йде як звичайна Long чи Short. Лише ф\'ючерси. Фільтр тренду старшого таймфрейму допомагає не йти проти ринку.'],
 ['ftf','Таймфрейм свічок','Тривалість однієї свічки, за якою бот шукає сигнали.','Бот аналізує ринок після закриття кожної свічки. Малий таймфрейм (5–15 хв, 1 год) — більше угод і більше шуму; великий (4 год, 1 день) — менше угод, але сигнали надійніші. 5 і 15 хв: бектест — на останніх ~3 місяцях (хвилинна історія), сервер перевіряє бота раз на 5 хв. Новачкам зручно починати з 1–4 год.'],
-['fb','Сума на бота (маржа), USDT','Скільки власних USDT бот може вкласти в одну угоду — на всю сітку ордерів.','Це маржа всієї сітки: першого ордера й усіх докупівель разом. Бот сам ділить суму на «Ордерів DCA»: з «Множником ордера» 1 ордери однакові, з більшим — кожна наступна докупівля більша за попередню. Розбивку по ордерах видно одразу під полем. Обсяг позиції на біржі = маржа × плече; саме його порівнюють з вашим лімітом угоди в профілі. Біржа купує кількість монети лише кратну своєму кроку, тож для кожної монети є мінімальна сума — Orbix попередить, якщо її не вистачає.'],
+['fb','Сума на бота (маржа), USDT','Скільки власних USDT бот може вкласти в одну угоду — на всю сітку ордерів.','Це маржа всієї сітки: першого ордера й усіх докупівель разом. Бот сам ділить суму на «Ордерів DCA»: з «Множником ордера» 1 ордери однакові, з більшим — кожна наступна докупівля більша за попередню. Розбивку по ордерах видно одразу під полем. Обсяг позиції на біржі = маржа × плече; саме його порівнюють з вашим лімітом угоди в профілі. Біржа купує кількість монети лише кратну своєму кроку, тож для кожної монети є мінімальна сума — Okavo попередить, якщо її не вистачає.'],
 ['flv','Плече','У скільки разів обсяг угоди більший за вашу маржу.','Плече 5× означає: на 20 USDT маржі бот відкриває угоду на 100 USDT. Прибуток і збиток теж множаться на 5. Чим більше плече, тим ближче ліквідація — біржа закриє позицію, якщо ціна піде проти вас приблизно на 1 / плече. Для DCA-ботів зазвичай беруть 1–5×, і стоп-лос має бути ближче за ліквідацію.']]],
 ['Сигнали входу',[
 ['fst','Готова стратегія','Готовий набір сигналів — обирає індикатори й мінімум збігів.','Готова стратегія вмикає перевірений набір сигналів і задає, скільки з них мають збігтися. Після вибору можна змінити будь-яке поле. Опис кожної стратегії — нижче у Вікі, розділ «Готові стратегії».'],
@@ -3600,7 +3610,7 @@ const HG=[
 ['fsls','Зупинити бота після стопу','Після угоди, закритої стопом (SL, ліквідацією або стоп-сигналом), бот не відкриває нових угод.','Корисно, щоб після невдалої угоди спершу подивитись, що сталося, і лише потім запускати бота знову (на сервері — «Запустити» на картці).'],
 ['fslb','Стоп рахувати від','Середньої ціни або останнього ордера сітки.','Від середньої — стоп підтягується за кожною докупівлею. Від останнього ордера — рівень фіксується на вході: на заданий % нижче (для Short — вище) найглибшого ордера сітки і не рухається, тож усі докупівлі встигають виконатись до стопу.'],
 ['awr2','Період бектесту','На якій історії підбирати бота.','Що довша історія, то більше угод і менше випадковості в оцінці: 1–2 роки — розумний вибір. Останні 30 % періоду підбір не бачить — на них показано чесну перевірку й «Довіру до результату».'],
-['awnf','Фільтри входу','Як Orbix Pilot складає умови входу.','«Підібрати самостійно» — спершу знаходить основу (таймфрейм, напрям, стратегію, сітку), потім перебирає всі фільтри бібліотеки (понад 80 варіантів) і додає до бота лише ті, що помітно покращують результат на навчанні й відборі. Окремо пробує найкращий фільтр як самостійний сигнал входу. Боти, що зробили на відборі менше 8 угод, не пропонуються: результат за 1–2 угоди — випадковість. Далі порівнює вихід: TP, трейлінг, кілька тейків, вихід за сигналом. Останні 30 % періоду підбір не бачить — на них показано чесну перевірку. Більше фільтрів — менше угод і вищий ризик підгонки під минуле.'],
+['awnf','Фільтри входу','Як Okavo Pilot складає умови входу.','«Підібрати самостійно» — спершу знаходить основу (таймфрейм, напрям, стратегію, сітку), потім перебирає всі фільтри бібліотеки (понад 80 варіантів) і додає до бота лише ті, що помітно покращують результат на навчанні й відборі. Окремо пробує найкращий фільтр як самостійний сигнал входу. Боти, що зробили на відборі менше 8 угод, не пропонуються: результат за 1–2 угоди — випадковість. Далі порівнює вихід: TP, трейлінг, кілька тейків, вихід за сигналом. Останні 30 % періоду підбір не бачить — на них показано чесну перевірку. Більше фільтрів — менше угод і вищий ризик підгонки під минуле.'],
 ['awgt','Тип бота','DCA чи грід.','DCA — докупівлі проти руху й вихід на відскоку. Грід — сітка купівель і продажів у діапазоні: заробляє на коливаннях, програє на сильному тренді. Для гріда Pilot підбирає напрям, межі діапазону, кількість рівнів, стоп і плече.'],
 ['fbty','Тип бота','DCA або грід.','DCA: вхід за сигналом, докупівлі проти руху, вихід на TP/SL. Грід: від ціни запуску будується сітка рівнів; нижче ціни — купівлі, вище — продажі. Кожен оберт комірки (купив на рівні, продав на сусідньому вище) дає прибуток ≈ крок мінус комісії. На сильному русі за межу діапазону грід набирає збиткову позицію — для цього стоп за діапазоном.'],
 ['fql','Нижня межа','Наскільки нижче ціни запуску закінчується сітка.','10 % при ціні 100 — нижній рівень 90. Ширший діапазон — довше працює без виходу за межу, але крок більший і обертів менше.'],
@@ -3622,9 +3632,9 @@ const HG=[
 ['awp2','Перевірити ще на парі','Захист від випадкового збігу.','Підібрані налаштування проганяються на іншій монеті за весь період — там нічого не підбиралось. Варіанти, що в плюсі й на ній, показуються першими.'],
 ['awsm','Стоп-лос','Чи ставити боту стоп.','«Авто» — підбір порівнює варіант зі стопом і без і бере стійкіший. «Без стопу» — бот пересиджує просадку: перехресна маржа з балансом депозиту (сітка — половина депозиту, решта — запас від ліквідації). Таких ботів у плюсі більше, але просадки глибші, і без запасу депозиту можлива ліквідація.'],
 ['awrv','Реінвестування прибутку','Яку частку прибутку додавати до обсягу наступних угод.','Наприклад, 50 %: після +100 USDT прибутку наступна угода буде більшою на 50 USDT (пропорційно всім ордерам). Збитки обсяг не зменшують нижче початкового.'],
-['fmg','Тип маржі','Як рахується ліквідація угоди в бектесті й моделі.','Ізольована — угоду тримає лише її маржа (вартість ÷ плече): з плечем 10× ліквідація ≈ на 9,5 % гірше за середню ціну. Перехресна — угоду тримає весь баланс рахунку (поле «Баланс рахунку для перехресної маржі»), тож бот без стопу витримує набагато глибше падіння; але ліквідація з’їдає весь рахунок — тоді бот зупиняється. На біржі діє режим вашого рахунку (Bybit Demo і Binance за замовчуванням — перехресна); Orbix його не перемикає, бо на Bybit режим спільний для всіх ботів рахунку.'],
+['fmg','Тип маржі','Як рахується ліквідація угоди в бектесті й моделі.','Ізольована — угоду тримає лише її маржа (вартість ÷ плече): з плечем 10× ліквідація ≈ на 9,5 % гірше за середню ціну. Перехресна — угоду тримає весь баланс рахунку (поле «Баланс рахунку для перехресної маржі»), тож бот без стопу витримує набагато глибше падіння; але ліквідація з’їдає весь рахунок — тоді бот зупиняється. На біржі діє режим вашого рахунку (Bybit Demo і Binance за замовчуванням — перехресна); Okavo його не перемикає, бо на Bybit режим спільний для всіх ботів рахунку.'],
 ['fcb','Баланс рахунку для перехресної маржі','Скільки USDT на рахунку тримає угоди цього бота (для розрахунку ліквідації).','0 — лише сума бота. Вкажіть баланс біржового рахунку (або частину, яку готові ризикувати), щоб бектест показав реальну ліквідацію з перехресною маржею.'],
-['fgm','Режим сітки','Як задаються рівні й обсяги докупівель.','«Крок і множник» — класична сітка Orbix. «Простий» — перекриття (на скільки % від ціни входу сягає остання докупівля), мартингейл (на скільки % кожен ордер більший за попередній) і кількість ордерів; є готові пресети. «Свій» — таблиця до 40 ордерів: відступ і обсяг кожного, обсяги разом 100 % суми бота.'],
+['fgm','Режим сітки','Як задаються рівні й обсяги докупівель.','«Крок і множник» — класична сітка Okavo. «Простий» — перекриття (на скільки % від ціни входу сягає остання докупівля), мартингейл (на скільки % кожен ордер більший за попередній) і кількість ордерів; є готові пресети. «Свій» — таблиця до 40 ордерів: відступ і обсяг кожного, обсяги разом 100 % суми бота.'],
 ['fov','Перекриття','Глибина сітки: на скільки відсотків нижче ціни входу (для Long) стоїть остання докупівля.','Рівні розподіляються рівномірно від входу до цієї глибини. Більше перекриття — бот витримує глибше падіння, але докупівлі рідші.'],
 ['fmm','Мартингейл','На скільки відсотків кожен наступний ордер більший за попередній.','0 % — усі ордери однакові. 5 % — кожен на 5 % більший. Сума на бота ділиться між ордерами в цій пропорції.'],
 ['fgr','Відступ рахується','Від чого рахувати відступ кожного ордера в таблиці.','«Від попереднього ордера» — за замовчуванням: 2 %, 3 %, 5 % — це крок від попереднього рівня. «Від ціни входу» — кожне число означає, на скільки % нижче входу стоїть ордер. Праворуч у рядку видно відступ від входу.'],
@@ -3829,7 +3839,7 @@ return(p?'':B('go','p')+(x.srvEx!=='binance'?B('adopt'):''))+`<button class="b s
 const TVURL=t=>`https://krmnaypaitruhqgaxkfw.supabase.co/functions/v1/tv-hook?t=${t}`;
 async function tvOpen(x){if(!SB||!CLOUD.u||!x.rid)return;let info=null;try{const r=await SB.rpc('tv_token_info',{p_bot:x.rid});info=r.data&&r.data[0]||null}catch(e){}
 const d=x.g.d,ex=d>0?'buy — відкрити Long, sell або close — закрити':d<0?'sell — відкрити Short, buy або close — закрити':'buy — Long, sell — Short, close — закрити';
-const m=info?`Сигнали TradingView для ${x.g.pair} увімкнено${info.last_at?` · останній: ${info.last_act} о ${new Date(info.last_at).toLocaleString('uk-UA')}`:''}.\n\nСтворити нову адресу (стара перестане працювати)? «Скасувати» — залишити як є.`:`Увімкнути сигнали TradingView для ${x.g.pair}?\n\nOrbix дасть адресу вебхука для сповіщення TradingView. Текст сповіщення: ${ex}. Бот виконує сигнал як кнопку на картці: ліміти ризику діють, не частіше раз на 10 с. Вебхуки є лише в платних тарифах TradingView.`;
+const m=info?`Сигнали TradingView для ${x.g.pair} увімкнено${info.last_at?` · останній: ${info.last_act} о ${new Date(info.last_at).toLocaleString('uk-UA')}`:''}.\n\nСтворити нову адресу (стара перестане працювати)? «Скасувати» — залишити як є.`:`Увімкнути сигнали TradingView для ${x.g.pair}?\n\nOkavo дасть адресу вебхука для сповіщення TradingView. Текст сповіщення: ${ex}. Бот виконує сигнал як кнопку на картці: ліміти ризику діють, не частіше раз на 10 с. Вебхуки є лише в платних тарифах TradingView.`;
 if(!confirm(m))return;try{const r=await SB.rpc('tv_token_new',{p_bot:x.rid});if(r.error)throw r.error;const u=TVURL(r.data);try{await navigator.clipboard.writeText(u)}catch(e){}
 prompt(`Адреса вебхука (скопійовано; показується лише зараз — збережіть її в сповіщенні TradingView → Сповіщення → Webhook URL).\nТекст сповіщення: ${ex}.`,u)}catch(e){toast('Не вдалося: '+(e.message||e))}}
 /* «Почати угоду зараз»: Long/Short — підтвердження; нейтральний — вибір напряму (1 / −1) */
@@ -3854,7 +3864,7 @@ if(n<12)srvCmdWait(x,id,n+1);else toast(x.g.pair+': сервер ще не ви�
 let TN={c:null,cs:{},ex:ld('ztnex','bybit'),loaded:0,bal:null,pos:null,msg:'',busy:0,q:Promise.resolve()};
 const TNX={bybit:{n:'Bybit Demo Trading',s:'Bybit Demo',hint:'віртуальні кошти, реальні ринкові ціни (рекомендовано)'},binance:{n:'Binance Futures Testnet',s:'тестнет Binance',hint:'тестові кошти, окремий тестовий ринок'}};
 const TNM={'invalid key format':'Ключі мають вигляд довгого рядка з латинських літер і цифр: API Key і Secret Key з тестнету.','mfa required':'Спершу підтвердьте вхід кодом з Google Authenticator.','not authenticated':'Увійдіть в акаунт.','keys not configured':'Спершу збережіть ключі тестнету.','symbol not on testnet':'Цієї пари немає на тестнеті Binance Futures.','invalid symbol':'Неправильна пара.','leverage 1..20':'Плече на тестнеті: від 1 до 20×.'};
-const tnMsg=(m,c)=>TNM[m]||(c==='withdraw'?'У ключа ввімкнено право на виведення коштів — Orbix такий ключ не використовує, ключ відхилено. Створіть на біржі новий ключ без цього дозволу й збережіть його тут.':c===-2015||c===-2014||c===-1022||c===10003||c===10004||/API-key|Invalid API|Signature|API key is invalid|error sign/i.test(m)?(TN.ex==='bybit'?'Bybit не приймає ключі. Перевірте, що ключ створено саме в режимі Demo Trading, тип — «згенеровані системою» (не RSA), і що ви скопіювали API Key і Secret без пробілів.':'Тестнет не приймає ключі. Перевірте, що API Key і Secret Key саме з testnet.binancefuture.com і що ключ має дозвіл на торгівлю.')
+const tnMsg=(m,c)=>TNM[m]||(c==='withdraw'?'У ключа ввімкнено право на виведення коштів — Okavo такий ключ не використовує, ключ відхилено. Створіть на біржі новий ключ без цього дозволу й збережіть його тут.':c===-2015||c===-2014||c===-1022||c===10003||c===10004||/API-key|Invalid API|Signature|API key is invalid|error sign/i.test(m)?(TN.ex==='bybit'?'Bybit не приймає ключі. Перевірте, що ключ створено саме в режимі Demo Trading, тип — «згенеровані системою» (не RSA), і що ви скопіювали API Key і Secret без пробілів.':'Тестнет не приймає ключі. Перевірте, що API Key і Secret Key саме з testnet.binancefuture.com і що ключ має дозвіл на торгівлю.')
 :c===10005||/Permission denied/i.test(m)?'Ключ не має дозволу на торгівлю контрактами. Увімкніть для ключа «Читання і запис» і дозволи Контракти → Ордери й Позиції.'
 :/ab not enough|not enough|insufficient/i.test(m)||c===110007?'Недостатньо коштів на демо-рахунку.'
 :/order too small/.test(m)?'Сума менша за мінімальний ордер біржі: '+m.replace('order too small: min','мінімум')+'.':/Margin is insufficient|-2019/.test(m)||c===-2019?'Недостатньо маржі на тестовому рахунку.':/ReduceOnly/i.test(m)?'Немає позиції, яку можна закрити.':/Not Found|404/.test(m)?'Серверна функція біржі ще не встановлена.':'Біржа: '+m);
@@ -3864,7 +3874,7 @@ async function tnLoad(){if(!SB||!CLOUD.u){TN.c=null;TN.cs={};TN.loaded=1;return}
 const tnSt={active:'працює',invalid:'біржа не приймає ключі',pending:'ще не перевірено',revoked:'відхилено (ключ із правом виведення або відкликаний)'};
 function tnR(){const el=$('#tnc');if(!el)return;const c=TN.c;
 let h=`<h2>Демо-торгівля на біржі</h2><p class="mu" style="margin-bottom:10px">Справжні ордери на біржі, але на віртуальних коштах: так перевіряють, як бот торгуватиме, без ризику. Ключі зберігаються на сервері в зашифрованому сховищі, а сервер надсилає ордери лише на демо- і тестові адреси бірж — реальний рахунок звідси недоступний.</p><div class="row" style="margin-bottom:10px">${Object.entries(TNX).map(([k,v])=>`<button class="b sm tg" data-tnx="${k}" aria-pressed="${TN.ex===k}">${v.n}${TN.cs[k]?' ✓':''}</button>`).join('')}</div><p class="mu" style="margin:0 0 10px">${TNX[TN.ex].n}: ${TNX[TN.ex].hint}.</p>`;
-if(!CLOUD.u){el.innerHTML=h+'<p class="mu">Увійдіть в акаунт Orbix, щоб підключити тестнет.</p>';return}
+if(!CLOUD.u){el.innerHTML=h+'<p class="mu">Увійдіть в акаунт Okavo, щоб підключити тестнет.</p>';return}
 if(CLOUD.u&&!TN.loaded){tnLoad().then(tnR).catch(()=>{});el.innerHTML=h+'<p class="mu">Завантажую…</p>';return}
 h+=`<div class="fg" style="margin-bottom:8px"><label>API Key (${TNX[TN.ex].s})<input id="tn-k" type="password" autocomplete="off" placeholder="${c?'збережено …'+esc(c.key_hint||'')+'; вставте новий, щоб замінити':TN.ex==='bybit'?'з режиму Demo Trading на Bybit':'з testnet.binancefuture.com'}"></label><label>Secret Key (${TNX[TN.ex].s})<input id="tn-s" type="password" autocomplete="off" placeholder="${c?'збережено на сервері':''}"></label></div>
 <div class="row"><button class="b sm p" data-tn="save">Зберегти на сервері</button>${c?'<button class="b sm" data-tn="check">Перевірити й показати баланс</button><button class="b sm d" data-tn="del">Видалити ключі</button>':''}</div>`;
@@ -3875,7 +3885,7 @@ const opts=PK.filter(p=>!MD.fset||MD.fset.has(p)).slice(0,40).map(p=>`<option va
 h+=`<h3>Пробний ордер</h3><div class="fg" style="margin-bottom:8px"><label>Пара<select id="tn-p">${opts}</select></label><label>Сума, USDT (з плечем)<input id="tn-n" type="number" inputmode="decimal" value="150"></label><label>Плече<select id="tn-l">${[1,2,3,5,10,20].map(v=>`<option value="${v}">${v}×</option>`).join('')}</select></label></div>
 <div class="row"><button class="b sm p" data-tn="buy">Купити (Long)</button><button class="b sm d" data-tn="sell">Продати (Short)</button><button class="b sm" data-tn="close">Закрити позицію</button><button class="b sm" data-tn="pos">Позиції</button></div>`;
 if(TN.pos)h+=TN.pos.length?'<div class="sc" tabindex="0" role="region" aria-label="Таблиця, гортайте вбік" style="margin-top:10px"><table><tr><th>Пара</th><th>Кількість</th><th>Вхід</th><th>Mark</th><th>PnL</th><th>Ліквідація</th></tr>'+TN.pos.map(x=>`<tr><td>${esc(x.symbol)}</td><td class="mono ${cls(x.amt)}">${x.amt}</td><td class="mono">${px(x.entry)}</td><td class="mono">${px(x.mark)}</td><td class="mono ${cls(x.pnl)}">${f(x.pnl)}</td><td class="mono">${x.liq?px(x.liq):'—'}</td></tr>`).join('')+'</table></div>':'<p class="mu" style="margin-top:10px">Відкритих позицій немає.</p>';
-h+=`<p class="mu" style="margin-top:10px">Щоб бот торгував на ${TNX[TN.ex].s}, натисніть «Тестнет» на картці ф'ючерсного бота: кожен його вхід, докупівля й закриття дублюватимуться на вибраній біржі. Разом із «Сервер 24/7» бот торгує й тоді, коли Orbix закритий. Обмеження розміру угод — у картці «Ліміти ризику» нижче.</p>`}
+h+=`<p class="mu" style="margin-top:10px">Щоб бот торгував на ${TNX[TN.ex].s}, натисніть «Тестнет» на картці ф'ючерсного бота: кожен його вхід, докупівля й закриття дублюватимуться на вибраній біржі. Разом із «Сервер 24/7» бот торгує й тоді, коли Okavo закритий. Обмеження розміру угод — у картці «Ліміти ризику» нижче.</p>`}
 el.innerHTML=h+`<p class="mu" id="tnm" style="margin-top:10px">${esc(TN.msg)}</p>`}
 const tnm=t=>{TN.msg=t;const m=$('#tnm');if(m)m.textContent=t};
 $('#tnc').onclick=async e=>{const xb=e.target.closest('[data-tnx]');if(xb&&!TN.busy){TN.ex=xb.dataset.tnx;sv('ztnex',TN.ex);TN.c=TN.cs[TN.ex]||null;TN.bal=null;TN.pos=null;TN.msg='';tnR();lst();return}const b=e.target.closest('[data-tn]');if(!b||TN.busy)return;const a=b.dataset.tn;TN.busy=1;$$('#tnc [data-tn]').forEach(x=>x.disabled=true);try{
@@ -3909,7 +3919,7 @@ else{const W=tfMs(x.g.tf||1);day+=(x.b&&x.b.tr||[]).reduce((a,t)=>a+((+t.ts||0)+
 function rkWarn(x){const l=RK.l;if(!l||!l.pos||!x.g.fut)return'';const v=rkLad(x.g);return v>l.pos+1e-9?` Увага: повна драбина бота ${n2(v,0)} USDT більша за ваш ліміт угоди ${n2(l.pos,0)} USDT — на сервері він не відкриватиме нових угод (Профіль → «Ліміти ризику»).`:''}
 function rkR(){const el=$('#rkc');if(!el)return;
 let h=`<h2>Ліміти ризику</h2><p class="mu" style="margin-bottom:10px">Діють на сервері для ботів «Сервер 24/7» з «Тестнет». Коли ліміт перевищено, бот не відкриває <b>нових</b> угод, а вже відкриті веде як завжди (SL, TP, докупівлі); ви отримаєте сповіщення. Порожнє поле — без ліміту.</p>`;
-if(!CLOUD.u){el.innerHTML=h+'<p class="mu">Увійдіть в акаунт Orbix, щоб налаштувати ліміти.</p>';return}
+if(!CLOUD.u){el.innerHTML=h+'<p class="mu">Увійдіть в акаунт Okavo, щоб налаштувати ліміти.</p>';return}
 if(!RK.l){el.innerHTML=h+'<p class="mu">Завантажую…</p>';return}
 const l=RK.l,z=rkNow(),v=x=>x?String(x):'';
 h+=`<div class="fg" style="margin-bottom:8px"><label>Угода, USDT (вхід + усі докупівлі, з плечем)<input id="rk-p" type="number" inputmode="decimal" min="0" step="any" value="${v(l.pos)}" placeholder="без ліміту"></label>
@@ -4016,7 +4026,7 @@ function splashEnd(){const wait=Math.max(0,1600-(performance.now()-SPL.t0));setT
 (()=>{const s=document.getElementById('splash');if(!s)return;if(SET.splash===0||fxRM()){s.remove();SPL.done=1;return}s.addEventListener('click',splashHide);setTimeout(splashHide,6000)})();
 /* ---------- старт ---------- */
 applyTheme();mnuR();
-$('#home-aw').hidden=true;$('#home-eq').hidden=true;SET.brand='orbix';$('#brl').closest('.card').hidden=true;applyTheme();mnuR();
+$('#home-aw').hidden=true;$('#home-eq').hidden=true;SET.brand='okavo';$('#brl').closest('.card').hidden=true;applyTheme();mnuR();
 MD.ip=mdInit();pfr();tfilter();favs();feedR();lst();go('ov');accR();boot();
 async function boot(){try{await MD.ip}finally{splashEnd()}accR();mnuR();
 $('#fp').innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');{const a=$('#awp'),v=a.value;a.innerHTML=PK.map(k=>`<option value="${k}">${k}</option>`).join('');a.value=PAIRS[v]?v:PAIRS['BTC/USDT']?'BTC/USDT':PK[0]}$('#pl').innerHTML=PK.map(k=>`<option value="${k}">`).join('');if(!PAIRS[MKP])MKP=PK[0];

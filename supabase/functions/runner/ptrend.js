@@ -106,5 +106,5 @@ export async function ptStep({ bot, S, ex, reserved = new Set(), now, save, stc 
   const desc = top.length ? top.slice(0, 6).map(([k, v]) => `${k.replace("/USDT", "")} ${v > 0 ? "Long" : "Short"} ${(Math.abs(v) * 100).toFixed(0)} %`).join(", ") + (top.length > 6 ? ` і ще ${top.length - 6}` : "") : "тренду немає — у USDT";
   const m = `${trade ? `Перебудова: ордерів ${orders.length}` : "Розрахунок (без ордерів)"} · модель ${pc((st.eq || 1) - 1)} · ${desc}${tg.sg === 1 ? " · стейблкоїни прибувають — без Short" : ""}`;
   evAdd(st, now, m);
-  return { state: st, text: `Orbix — портфельний тренд. ${m}` };
+  return { state: st, text: `Okavo — портфельний тренд. ${m}` };
 }

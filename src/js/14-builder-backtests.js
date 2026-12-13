@@ -139,7 +139,7 @@ if(!s)return toast('Посилання на бота пошкоджене — н
 const sv2=(id,v)=>{const e=$(id);if(!(v>0))return;const o=e.value;e.value=String(v);if(e.value!==String(v))e.value=o};sv2('#fper',s.per);sv2('#fdp',s.dep);
 go('bd');toast('Налаштування бота з посилання завантажено — можна запускати бектест')}
 $('#bshare').onclick=async()=>{const c=cfg(),e=bad(c);if(e)return $('#res').innerHTML=`<p class="dn">${e}</p>`;const url=shareUrl(c);
-try{if(navigator.share){await navigator.share({title:'Orbix: налаштування бота',url});return}}catch(er){if(er&&er.name==='AbortError')return}
+try{if(navigator.share){await navigator.share({title:'Okavo: налаштування бота',url});return}}catch(er){if(er&&er.name==='AbortError')return}
 try{await navigator.clipboard.writeText(url);toast('Посилання на бота скопійовано')}catch(er){prompt('Скопіюйте посилання на бота:',url)}};
 $('#bt').onclick=()=>{const c=cfg(),e=bad(c);if(e)return $('#res').innerHTML=`<p class="dn">${e}</p>`;
 withData(dk(c.g),$('#res'),()=>{const R=bt(c.g,c.per,c.dep,1),s=summ(R,c.dep);bsave(c,s);

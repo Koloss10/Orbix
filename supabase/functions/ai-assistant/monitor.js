@@ -1,4 +1,4 @@
-// Orbix AI, етап 2 (AI Bot Monitor): детерміновані правила пошуку проблем ботів.
+// Okavo AI, етап 2 (AI Bot Monitor): детерміновані правила пошуку проблем ботів.
 // Критичні висновки формує цей код, а не модель: вона лише пояснює знайдене й радить.
 import { ladderNotional, riskBlock } from "./risk.js";
 import { ladder, stepAt } from "./engine.js";
@@ -51,5 +51,5 @@ export function findIssues({ list, limits, events = [], now }) {
   }
   out.sort((a, b) => SEV[b.severity] - SEV[a.severity]);
   return { checked_at: new Date(now).toISOString(), bots_checked: list.length, issues: out, ok: !out.length,
-    note: "Правила Orbix: обробка сервером, пауза з позицією, сітка й SL проти ліквідації, просадка, модель ↔ біржа, черга біржі, помилки, ліміти ризику." };
+    note: "Правила Okavo: обробка сервером, пауза з позицією, сітка й SL проти ліквідації, просадка, модель ↔ біржа, черга біржі, помилки, ліміти ризику." };
 }

@@ -1,5 +1,5 @@
 // ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-grid.js, 04-gzones.js, 04-msel.js, 05-walkforward.js, 06-lab.js, 06-orderbook.js, 06-portfolio.js, 06-pset.js, 06-ptrend.js, 06-quality.js — не редагуйте вручну.
-// Торговий рушій Orbix для сервера (той самий код, що й у браузері).
+// Торговий рушій Okavo для сервера (той самий код, що й у браузері).
 
 const VARIANT=2;
 
@@ -432,7 +432,7 @@ return{n:s.n,mn,dca,end:b.eqv(A[A.length-1]),liq:b.tr.some(t=>t.liq),sl:b.tr.fil
 const STR=[['Mean reversion: RSI + Bollinger',['rsi','bb'],2],['Осцилятори: RSI, CCI, Stochastic (2 з 3)',['rsi','cci','stoch'],2],['Тренд + відкат: EMA, RSI, MACD',['ema','rsi','macd'],3],['Патерн + рівень підтримки',['pat','lvl'],2],['Fibonacci + RSI',['fib','rsi'],2],['TA-консенсус + Bollinger',['ta','bb'],2],['MACD + Stochastic',['macd','stoch'],2],
 ['SuperTrend + RSI',['st','rsi'],2],['Keltner + RSI',['kc','rsi'],2],['Parabolic SAR + MACD',['psar','macd'],2],['Hull MA + Stochastic',['hma','stoch'],2],['% зміни ціни + Bollinger',['pc','bb'],2]];
 const pick=(R,a)=>a[R()*a.length|0];
-/* Orbix Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
+/* Okavo Pilot. Історія періоду ділиться на навчання (0–50 %), відбір (50–70 %) і перевірку (70–100 %, лише показ у evalC).
    1) широкий пошук: таймфрейм × стратегія × напрям × випадкові параметри — оцінка на навчанні;
    2) доведення: найкращі кандидати — сусідні значення по одному параметру;
    3) фільтри й вихід за сигналом: кожен варіант лишається, лише якщо покращує оцінку на навчанні;
@@ -489,7 +489,7 @@ const amDirs=c=>c.dr===9?(c.fut===0?[]:[0]):c.dr?[c.dr]:c.fut===0?[1]:[1,-1];
 function amPresets(c,LV){const D=k=>amDom(c,k,LV),mid=L=>L[(L.length-1)>>1],lv=mid(LV),P=[];
 if(c.rr>0){for(const n of D('orders').slice(0,3))for(const sl of [.008,.015,.03])P.push({orders:n,step:.003,smul:1,mult:1,sl,tp:c.rr*sl,trail:0,lev:lv});return P}
 const O=c.on>0?[c.on]:[3,5,8];for(const n of O)for(const st of [.008,.016,.03])for(const tp of [.008,.012])P.push({orders:n,step:st,smul:1.2,mult:n>=8?1.1:mid(D('mult')),tp,sl:.06,trail:0,lev:lv});return P}
-/* етапи Orbix Pilot: 1) кожна стратегія × таймфрейм × напрям на однакових стартових сітках (scr — таблиця «що перевірено»),
+/* етапи Okavo Pilot: 1) кожна стратегія × таймфрейм × напрям на однакових стартових сітках (scr — таблиця «що перевірено»),
    2) 12 найкращих — повний перебір параметрів (amSweep), 3) фільтри й вихід, 4) вибір за стійкістю */
 function amCands(c,salt){const H=hist(dk(c)),R=rng((c.amt|0)*7+c.pair.length*7919+salt),cand=[],scr=[],nev={n:0},mxL=c.fut===0?1:maxLev(c.pair,c.ex),LV=c.lev?[Math.min(c.lev,mxL)]:(c.ch===1?[1,2]:c.ch===3?[1,2,3,5]:[1,2,3]).filter(x=>x<=mxL),nf=c.nf>0||c.nf===-1?c.nf:0,PR=amPresets(c,LV);
 for(const tf of c.tf?[c.tf]:[1,4,12,24,168]){const A=aggC(H,tf),k=Math.floor(c.per/tf);if(k<60||k>A.length)continue;const t1=Math.floor(k*.5),tr=Math.floor(k*.7),cs=A.slice(-k),off=(A.length-k)*tf;
@@ -643,7 +643,7 @@ function csBad(g,cs,what){if(!Array.isArray(cs))return'';const tfb=g.tf||1;
 for(const gr of cs)for(const f of gr||[]){if(!f||!f.a)return`${what}: порожній фільтр.`;const chk=o=>{if(o.t==='f'&&!FI[o.i]||o.t==='s'&&!SIG[o.i])return`${what}: невідомий індикатор.`;if(o.tf&&o.tf<tfb)return`${what}: інтервал фільтра не може бути меншим за таймфрейм бота (${typeof tfl==='function'?tfl(tfb):tfb+' год'}).`;return''};
 let e=chk(f.a);if(e)return e;if(f.a.t==='s')continue;if(!['<','>','xu','xd'].includes(f.op))return`${what}: не вибрано порівняння.`;
 if(f.b&&f.b.t==='f'){e=chk(f.b);if(e)return e}else if(!f.b||!isFinite(+f.b.v))return`${what}: вкажіть число для порівняння.`}return''}
-/* ---------- Orbix Pilot: гнучкі набори з заданою кількістю фільтрів ----------
+/* ---------- Okavo Pilot: гнучкі набори з заданою кількістю фільтрів ----------
    Шаблони фільтрів для Long (R — генератор випадкових чисел, H — старший інтервал або 0). Для Short бот отримує
    віддзеркалений набір (csMirror), для нейтрального — Long-набір (Short дзеркалиться в рушії). */
 const FT=[['fr',R=>({a:{t:'f',i:'fr',tf:0,p:[]},op:'<',b:{t:'n',v:pick(R,[0,.003,.005,.008])}})],
@@ -689,7 +689,7 @@ if(A[2]==='l')return{...f,a:sw(f.a),op:fl[f.op],b:f.b&&f.b.t==='f'?sw(f.b):f.b};
 if(A[2]==='a'&&A[6])return{...f,a:sw(f.a),b:f.b&&f.b.t==='f'?sw(f.b):f.b};return f}))}
 const csName=cs=>(cs&&cs[0]||[]).map(f=>f.a.t==='s'?(SGN[f.a.i]||f.a.i):`${(FI[f.a.i]||[f.a.i])[0].split(' — ')[0].split(' (')[0]}${f.a.tf?'·'+(typeof tfl==='function'?tfl(f.a.tf):f.a.tf+'г'):''} ${({'<':'<','>':'>',xu:'↗',xd:'↘'})[f.op]} ${f.b&&f.b.t==='f'?(FI[f.b.i]||[f.b.i])[0].split(' — ')[0]:f.b?f.b.v:''}`).join(' · ');
 /* «Розрахувати» в конструкторі: підбір порогів і періодів наявних гнучких фільтрів входу (індикатори не змінюються).
-   Як в Orbix Pilot: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
+   Як в Okavo Pilot: навчання — перша половина періоду, відбір — до 70 %, останні 30 % не використовуються.
    Повертає {g, before, after} або null, якщо даних замало. */
 function flexTune(g,per,iters=60,seed=1){if(!csOn(g.fe))return null;const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf));if(k<200)return null;
 const R=rng(seed*7919+k),cs=A.slice(-k),o={c:{amt:0},A,cs,off:(A.length-k)*tf,t1:Math.floor(k*.5),tr:Math.floor(k*.7),k};
@@ -775,7 +775,7 @@ if(st<=2*fm*1.5)return`Крок сітки ${(st*100).toFixed(3)} % майже �
 if(typeof fltOf==='function'&&px>0){const b=new Bot(g),L=gridLv(g,px,x=>b.lp(x,false)),q=gridQ(g,L,(s,p)=>b.qty(s,p));if(!q)return`Сума ${g.base} USDT замала для ${g.qn} рівнів: ордер на рівень менший за мінімум біржі. Зменште кількість рівнів або збільште суму.`}return''}
 /* крок сітки (частка) — для підказки у формі */
 const gridStep=g=>g.qg?((1+g.qhi)/(1-g.qlo))**(1/g.qn)-1:(g.qlo+g.qhi)/g.qn;
-/* ---------- Orbix Pilot для гріда: напрям, діапазон, рівні, стоп, плече ----------
+/* ---------- Okavo Pilot для гріда: напрям, діапазон, рівні, стоп, плече ----------
    Ті самі частини історії, що й для DCA: навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
    1) однакові стартові варіанти для кожного напряму (таблиця scr); 2) для 6 найкращих — повний перебір параметрів (два проходи);
    3) вибір за стійкістю (amRob, amPick). Грід не має сигналу входу — сітка запускається одразу. */
@@ -792,7 +792,7 @@ for(const o of cand){for(let pass=0;pass<2;pass++){let mv=0;for(const [p,V] of [
 const out=amPick(C,cand).map(x=>({...x,off}));out.scr=scr;out.nev=nev.n;return out}
 /* стоп за діапазоном (ціни) для показу: Long — нижче нижньої межі, Short — вище верхньої, нейтральний — обидва */
 function gridStops(g,L){const sl=+g.qsl>0?+g.qsl:0,d=g.d;return{lo:sl&&d>=0?L[0]*(1-sl):0,hi:sl&&d<=0?L[L.length-1]*(1+sl):0}}
-/* ---------- Orbix Pilot для трендового бота ----------
+/* ---------- Okavo Pilot для трендового бота ----------
    Один вхід за ансамблем Дончіана (dne), вихід — Chandelier за ATR (xs = chx) або жорсткий стоп; тейку немає (тренд не обрізається).
    Перебір: період ансамблю, множник ATR виходу, стоп, плече; ті самі частини історії й вибір за стійкістю, що й для DCA. */
 const TAM={dnp:[10,15,20,30,40,55],chk:[2,2.5,3,4,5],sl:[.03,.05,.08,.12]};
@@ -896,7 +896,7 @@ ewc:['Елліотт: завершена корекція A-B-C вниз (1/0)',
 ewcs:['Елліотт: завершена корекція A-B-C вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).c,P=>60,'ewc'],
 ew5:['Елліотт: хвиля 5 вгору (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,1).w5,P=>60,'ew5s'],
 ew5s:['Елліотт: хвиля 5 вниз (1/0)','z','a',EP,(B,P)=>ewOf(B,P.m,-1).w5,P=>60,'ew5']});
-/* шаблони для Orbix Pilot (вхід Long; для Short — дзеркало) */
+/* шаблони для Okavo Pilot (вхід Long; для Short — дзеркало) */
 const zf=(i,p,op,v)=>({a:{t:'f',i,tf:0,p},op,b:{t:'n',v}});
 FT.push(['dz',R=>zf('dzin',[pick(R,[1,1.2,1.5]),300],'>',.5)],['dzd',R=>zf('dzd',[1.2,300],'<',pick(R,[.5,1,2]))],
 ['lx',R=>zf('lxl',[pick(R,[2,3,5])],'>',.5)],['ld',R=>zf('ldu',[pick(R,[2,3])],'<',pick(R,[1,2,3]))],
@@ -908,7 +908,7 @@ for(const s of [1,-1]){const L=lqOf(A,s,3).L.filter(l=>l.e<0),cl=[];L.sort((a,b)
 for(let a=0;a<L.length&&cl.length<3;a++){let w=0,b=a;for(;b<L.length&&Math.abs(L[b].p/L[a].p-1)<=ZBAND;b++)w+=L[b].w;if(w>=3){const sl=L.slice(a,b);cl.push({s,p:sl.reduce((x,l)=>x+l.p*l.w,0)/w,w,L:[...new Set(sl.map(l=>l.L))].sort((x,y)=>x-y)});a=b-1}}out.lq.push(...cl)}
 for(const s of [1,-1]){const E=ewOf(A,o.em||3,s).W.slice(-1)[0];if(E&&E.at>n-150)out.ew.push({s,at:E.at,t:E.t,mk:E.mk.map(([p,l])=>({j:p.j,p:s>0?p.p:-p.p,l}))})}
 out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
-/* ---------- Orbix Pilot: самостійний підбір фільтрів під пару (c.nf === −2) ----------
+/* ---------- Okavo Pilot: самостійний підбір фільтрів під пару (c.nf === −2) ----------
    Ті самі частини історії, що й в auto(): навчання 0–50 %, відбір 50–70 %, перевірка 70–100 % (підбір її не бачить).
    1) основа — звичайний пошук auto(): таймфрейм, напрям, готова стратегія, сітка (amCands, amRefine);
    2) до кожного з 12 кандидатів по одному додаються фільтри бібліотеки: спершу бектест кожного варіанта шаблонів FT,
@@ -922,7 +922,7 @@ out.ew.sort((a,b)=>b.at-a.at);out.ew=out.ew.slice(0,1);out.c=last.c;return out}
    Генератор віддає прогрес ({p: 0…1, t: текст}), результат — останнім ({done: [...]}). autoSel() — синхронна обгортка. */
 const NOSL=.95,SELMV=8; // SELMV — мінімум угод на відборі (50–70 %) для самостійного підбору
  // «без стопу»: стоп так далеко, що на практиці не спрацьовує; страхує перехресна маржа з балансом
-/* налаштування стопу Orbix Pilot: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
+/* налаштування стопу Okavo Pilot: c.sm 0 — авто (порівняти зі стопом і без), 1 — завжди зі стопом, 2 — без стопу */
 function amNoStop(c,g){const base=c.amt>0?amBase({...c,sm:2},g)||g.base:g.base,M=base*ladder(g);return{sl:NOSL,mg:'c',base,cb:c.amt>0?c.amt:Math.round(3*M)}}
 function amStopFix(c,g){return c.sm===2?{...g,...amNoStop(c,g)}:g}
 /* усі варіанти шаблонів FT для таймфрейму tf (детерміновано): кожен шаблон із різними порогами й інтервалами */

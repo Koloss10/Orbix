@@ -1,4 +1,4 @@
-// Orbix v18: картка сигналу в Telegram — PNG із графіком, ордерами, TP/SL і логікою відкриття.
+// Okavo v18: картка сигналу в Telegram — PNG із графіком, ордерами, TP/SL і логікою відкриття.
 // Виклики:
 //   * runner: POST { uid, spec, caption } з заголовком x-runner-secret (той самий секрет розкладу, перевірка — RPC runner_check);
 //   * користувач: POST { action: "test" } з його JWT — пробна картка в його чат (потрібна 2FA, якщо ввімкнена).
@@ -35,7 +35,7 @@ async function sendPhoto(token: string, chat: string, img: Uint8Array, caption: 
   const fd = new FormData();
   fd.append("chat_id", chat);
   fd.append("caption", caption.slice(0, 1024));
-  fd.append("photo", new Blob([img], { type: "image/png" }), "orbix-card.png");
+  fd.append("photo", new Blob([img], { type: "image/png" }), "okavo-card.png");
   const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: fd });
   const j = await r.json().catch(() => ({}));
   if (!j?.ok) { console.warn("tg-card: telegram rejected", r.status, j?.error_code, j?.description); throw new Error(j?.description || `Telegram HTTP ${r.status}`); }
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       const { data: pr } = await asUser.from("tg_card_prefs").select("theme,parts,candles").eq("user_id", u.user.id).maybeSingle();
       const th = body?.theme === "light" || body?.theme === "dark" ? body.theme : pr?.theme === "light" ? "light" : "dark";
       uid = u.user.id; spec = demoSpec({ theme: th, parts: body?.parts && typeof body.parts === "object" ? body.parts : pr?.parts ?? null, n: [40, 80, 150].includes(+pr?.candles) ? +pr.candles : 80 });
-      caption = "Orbix: пробна картка сигналу. Так виглядатимуть сповіщення про вхід, докупівлі й закриття угод.";
+      caption = "Okavo: пробна картка сигналу. Так виглядатимуть сповіщення про вхід, докупівлі й закриття угод.";
     }
     const { data, error } = await admin.rpc("tg_secret_for", { p_uid: uid });
     if (error) return json({ error: "Не вдалося прочитати налаштування Telegram" }, 500);

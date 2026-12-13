@@ -1,4 +1,4 @@
-// Orbix: надсилання сповіщення в Telegram від імені користувача.
+// Okavo: надсилання сповіщення в Telegram від імені користувача.
 // Токен бота зберігається у Supabase Vault і ніколи не повертається в браузер.
 // Виклик: POST /functions/v1/tg-notify { "text": "..." } з JWT користувача.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       if (!/^-?\d{3,20}$/.test(chat)) return json({ error: "invalid chat id" }, 400);
       const { error: se } = await asUser.rpc("tg_save", { p_token: row.token, p_chat: chat });
       if (se) return json({ error: se.message }, 400);
-      const { j } = await tg("sendMessage", { chat_id: chat, text: "Orbix: чат підключено, сюди надходитимуть сповіщення про угоди." });
+      const { j } = await tg("sendMessage", { chat_id: chat, text: "Okavo: чат підключено, сюди надходитимуть сповіщення про угоди." });
       return json({ ok: true, sent: !!j?.ok });
     }
 

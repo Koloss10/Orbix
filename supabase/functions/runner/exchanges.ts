@@ -169,7 +169,7 @@ export async function marketNotional(ex: ReturnType<typeof bybit> | ReturnType<t
   const o = await ex.market(symbol, side, qty, false, link);
   return o.price > 0 ? o : { ...o, price: px, approx: true };
 }
-// Зняти лише ордери Orbix: з префіксом ідентифікатора prefix ("ox<12 hex id бота>" — одного бота, "ox" — будь-якого бота Orbix).
+// Зняти лише ордери Okavo: з префіксом ідентифікатора prefix ("ox<12 hex id бота>" — одного бота, "ox" — будь-якого бота Okavo).
 // Ручні ордери користувача на тій самій парі не чіпаються (cancelAll біржі зняв би й їх).
 export async function cancelPrefix(ex: ReturnType<typeof bybit>, symbol: string, prefix: string) {
   if (!/^ox[0-9a-f]{0,12}$/.test(prefix)) throw new ExErr("invalid order prefix");

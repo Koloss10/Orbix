@@ -15,7 +15,7 @@ el.innerHTML=head+(ok.length?`<p>У плюсі <b>${pos} з ${ok.length}</b> п�
 `<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>PnL, %</th><th>Просідання</th><th>Вінрейт</th></tr></thead><tbody>${S.map(r=>r.ok?`<tr><td>${esc(r.p)}</td><td>${r.s.n}</td><td class="${cls(r.s.roi)}">${r.s.roi>0?'+':''}${n2(r.s.roi,2)}</td><td>${n2(r.s.ddp,1)} %</td><td>${n2(r.s.wr,0)} %</td></tr>`:`<tr><td>${esc(r.p)}</td><td colspan="4" class="mu">${esc(r.err||'чекає')}</td></tr>`).join('')}</tbody></table></div>`}
 async function mpRun(){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=mpList();if(!L.length){toast('Вкажіть хоча б одну пару.');return}try{localStorage.setItem('ox_mpp',$('#mpp').value)}catch(er){}
 MP.busy=1;MP.stop=0;MP.rows=L.map(p=>({p,ok:0}));mpR();
-for(const r of MP.rows){if(MP.stop)break;if(!PAIRS[r.p]){r.err='пари немає в списку Orbix';mpR();continue}
+for(const r of MP.rows){if(MP.stop)break;if(!PAIRS[r.p]){r.err='пари немає в списку Okavo';mpR();continue}
 const g={...c.g,pair:r.p};try{await mpNeed(dk(g));await new Promise(z=>setTimeout(z,30));const R=bt(g,c.per,c.dep,0);r.s=summ(R,c.dep);r.ok=1}catch(er){r.err='не вдалося: '+(er.message||er)}mpR()}
 MP.busy=0;mpR()}
 function mpMake(all){const c=cfg(),e=bad(c);if(e){toast(e);return}const L=(MP.rows||[]).filter(r=>r.ok&&(all||r.s.pnl>0)).map(r=>r.p);if(!L.length){toast('Немає пар для створення ботів.');return}

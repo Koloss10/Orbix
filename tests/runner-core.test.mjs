@@ -43,7 +43,7 @@ test('Події відповідають угодам рушія (вхід, д�
   const opens = r.events.filter(e => e.kind === 'open').length, exits = r.events.filter(e => ['close', 'sl', 'liq'].includes(e.kind)).length;
   assert.equal(exits, r.state.b.tr.length); assert.ok(opens === exits || opens === exits + 1);
   assert.ok(r.events.every(e => e.t > one.state.lt));
-  assert.match(eventText(r.events[0], g), /^Orbix \(сервер\): BTC\/USDT Long/);
+  assert.match(eventText(r.events[0], g), /^Okavo \(сервер\): BTC\/USDT Long/);
 });
 
 test('Незакрита свічка не обробляється', () => {

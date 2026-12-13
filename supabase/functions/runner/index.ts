@@ -1,4 +1,4 @@
-// Orbix runner: боти на сервері 24/7. Викликається розкладом бази (pg_cron) кожні 5 хвилин.
+// Okavo runner: боти на сервері 24/7. Викликається розкладом бази (pg_cron) кожні 5 хвилин.
 // Для кожного бота з позначкою «Сервер 24/7» бере свіжі закриті свічки з біржі, проганяє той самий
 // торговий рушій, що й у браузері (engine.js, згенерований з src/js), зберігає стан, пише події,
 // за потреби виконує угоди на Bybit Demo / Binance Testnet (mirror.js) і надсилає сповіщення в Telegram.
@@ -204,7 +204,7 @@ Deno.serve(async (req) => {
       bot.state = wt.state;
       for (const n of wt.notes) {
         await log(bot, n.level, n.text);
-        if (wantMsg(prefsOf(bot.user_id), n.cat)) await tgSend(bot.user_id, `Orbix (сервер): ${g.pair} — ${n.text}`);
+        if (wantMsg(prefsOf(bot.user_id), n.cat)) await tgSend(bot.user_id, `Okavo (сервер): ${g.pair} — ${n.text}`);
       }
       const mirror = want && !wt.trial && owner.get(`${bot.user_id}|${exName}|${g.pair}`) === bot.id;
       const ex = mirror ? await exFor(bot.user_id, exName) : null;
@@ -250,7 +250,7 @@ Deno.serve(async (req) => {
             await markCmds(res);
             for (const n of notes) {
               await log(bot, "info", `Ручна команда: ${n.text}`);
-              if (wantMsg(prefsOf(bot.user_id), n.kind === "close" || n.kind === "cancel" ? "close" : "other")) await tgSend(bot.user_id, `Orbix (сервер): ${g.pair} — ${n.text}`);
+              if (wantMsg(prefsOf(bot.user_id), n.kind === "close" || n.kind === "cancel" ? "close" : "other")) await tgSend(bot.user_id, `Okavo (сервер): ${g.pair} — ${n.text}`);
             }
           }
           return ok;
@@ -268,7 +268,7 @@ Deno.serve(async (req) => {
             const trade = ev.trade || (["close", "sl", "liq"].includes(ev.kind) ? st.tr?.[st.tr.length - 1] : null);
             const gx = g.d ? g : { ...g, d: ev.d || st.pos?.d || 1 }; // нейтральний бот — напрям угоди
             const reasons = ev.kind === "open" && pf.parts.logic ? entryReasons(A, gx) : [];
-            const spec = cardSpec({ g: gx, ev, pos, trade, candles: A, reasons, exchange: mirror ? (exName === "binance" ? "Binance Testnet" : "Bybit Demo") : "модель Orbix",
+            const spec = cardSpec({ g: gx, ev, pos, trade, candles: A, reasons, exchange: mirror ? (exName === "binance" ? "Binance Testnet" : "Bybit Demo") : "модель Okavo",
               theme: themeFor(pf), n: pf.candles, parts: pf.parts });
             const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/tg-card`, { method: "POST",
               headers: { "content-type": "application/json", "x-runner-secret": runnerSecret },
@@ -340,7 +340,7 @@ Deno.serve(async (req) => {
         await log(bot, "warn", msg);
         if (wantMsg(prefsOf(bot.user_id), "other")) try {
           const t = await tgFor(bot.user_id);
-          if (t?.token && t?.chat_id) await fetch(`https://api.telegram.org/bot${t.token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: t.chat_id, text: `Orbix (сервер): ${cfg.pair} — ${msg}`, disable_web_page_preview: true }) });
+          if (t?.token && t?.chat_id) await fetch(`https://api.telegram.org/bot${t.token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: t.chat_id, text: `Okavo (сервер): ${cfg.pair} — ${msg}`, disable_web_page_preview: true }) });
         } catch (_e) { /* сповіщення не критичні */ }
       }
     } catch (e) {
@@ -380,7 +380,7 @@ Deno.serve(async (req) => {
         if (pb.cmd === "close") {
           const c = await ptClose({ bot: pb, ex, reserved, now: Date.now() });
           await admin.from("pt_bots").update({ cmd: null, status: "paused" }).eq("id", pb.id).eq("cmd", "close");
-          if (await save(c.state)) await notify(`Orbix — портфельний тренд: ${c.state.ev[0].m}`);
+          if (await save(c.state)) await notify(`Okavo — портфельний тренд: ${c.state.ev[0].m}`);
           ptDone++; continue;
         }
         const S: Record<string, any> = {};

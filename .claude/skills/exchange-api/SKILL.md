@@ -1,9 +1,9 @@
 ---
 name: exchange-api
-description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M Futures (Testnet/Demo) для Orbix — ліміти, підпис, правила кількості й ціни, ідентифікатори ордерів, TP/SL і трейлінг, зберігання історії, коди помилок. Завантажуй перед будь-якою зміною в supabase/functions/_shared/exchanges.ts, sign.js, runner (core/mirror/risk), src/js/02-market-data.js, або коли розбираєш помилку біржі чи розбіжність моделі з біржею.
+description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M Futures (Testnet/Demo) для Okavo — ліміти, підпис, правила кількості й ціни, ідентифікатори ордерів, TP/SL і трейлінг, зберігання історії, коди помилок. Завантажуй перед будь-якою зміною в supabase/functions/_shared/exchanges.ts, sign.js, runner (core/mirror/risk), src/js/02-market-data.js, або коли розбираєш помилку біржі чи розбіжність моделі з біржею.
 ---
 
-# API бірж для Orbix
+# API бірж для Okavo
 
 Зібрано з офіційної документації 19.11.2026 (Bybit: bybit-exchange.github.io/docs/v5, Binance: developers.binance.com/docs/derivatives/usds-margined-futures). API змінюються: якщо щось тут суперечить відповіді біржі — правда за біржею, онови цей файл. Межі з CLAUDE.md діють завжди: лише Demo/Testnet, адреси бірж не змінювати без погодження з користувачем.
 
@@ -23,7 +23,7 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 
 **Створення ордера** `POST /v5/order/create` (docs/v5/order/create-order)
 - Обов'язкові: `category`, `symbol`, `side`, `orderType`, `qty` (рядок).
-- `orderLinkId`: ≤36 символів, лише `[A-Za-z0-9_-]`, унікальний. Формат Orbix `ox<12 hex>-<t36>-<вид>` вкладається.
+- `orderLinkId`: ≤36 символів, лише `[A-Za-z0-9_-]`, унікальний. Формат Okavo `ox<12 hex>-<t36>-<вид>` вкладається.
 - `positionIdx`: 0 — one-way, 1/2 — hedge Buy/Sell (у hedge обов'язковий).
 - `timeInForce`: GTC (типово), IOC, FOK, PostOnly, RPI; Market завжди IOC.
 - `reduceOnly: true` — обов'язково для закриття/зменшення; з ним TP/SL у самому ордері не ставиться. `closeOnTrigger` — закриваючий, може скасувати інші ордери, якщо бракує маржі.
@@ -34,7 +34,7 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 **Історія й активні ордери** (docs/v5/order/order-list)
 - `GET /v5/order/history`: без дат — останні 7 днів; `endTime - startTime ≤ 7 днів`; `limit` 1–50 (типово 20), сторінки через `cursor`/`nextPageCursor`.
 - Зберігання: `Cancelled`/`Rejected`/`Deactivated` — **лише 24 год**; інші закриті — 7 днів; старше 7 днів — тільки ордери з виконанням. Дані можуть запізнюватися (асинхронність).
-- ⚠️ Для Orbix: `byLink` повертає `null`, якщо ордера немає ні в `realtime`, ні в `history`. Для скасованого без виконання ордера старше 24 год (або будь-якого старше 7 днів на Demo) це **не означає, що ордера не було**. Не трактувати такий `null` як дозвіл повторно надіслати старий ордер.
+- ⚠️ Для Okavo: `byLink` повертає `null`, якщо ордера немає ні в `realtime`, ні в `history`. Для скасованого без виконання ордера старше 24 год (або будь-якого старше 7 днів на Demo) це **не означає, що ордера не було**. Не трактувати такий `null` як дозвіл повторно надіслати старий ордер.
 - `orderStatus`: відкриті `New`, `PartiallyFilled`, `Untriggered`; закриті `Rejected`, `PartiallyFilledCanceled`, `Filled`, `Cancelled`, `Triggered`, `Deactivated`.
 - `createType` показує, хто створив ордер — корисно для правила «біржа головна» (закриття біржею): `CreateByUser`, `CreateByTakeProfit`, `CreateByPartialTakeProfit`, `CreateByStopLoss`, `CreateByPartialStopLoss`, `CreateByTrailingStop`, `CreateByTrailingProfit`, `CreateByLiq`, `CreateByAdminClosing`, `CreateByClosing`, `CreateByStopOrder`, `CreateByAdl_PassThrough` та ін.
 - `stopOrderType`: `TakeProfit`, `StopLoss`, `TrailingStop`, `Stop`, `PartialTakeProfit`, `PartialStopLoss`, `tpslOrder`, `OcoOrder`, `MmRateClose`, `BidirectionalTpslOrder`.
@@ -52,7 +52,7 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 - linear `lotSizeFilter`: `qtyStep`, `minOrderQty`, `maxOrderQty` (ліміт/PostOnly), `maxMktOrderQty` (ринковий), `minNotionalValue`; `priceFilter`: `tickSize`, `minPrice`, `maxPrice`.
 - spot: `basePrecision`, `quotePrecision`, `minOrderAmt`; `minOrderQty`/`maxOrderQty`/`maxOrderAmt` застарілі (замість них `maxLimitOrderQty`, `maxMarketOrderQty`).
 - `limit` 1–1000 (типово 500), сторінки через `cursor`; linear-символів уже понад 500. Spot без пагінації. Типово повертаються статуси `Trading` і `PendingOpen`.
-- У Orbix `02-market-data.js` бере `limit=1000` без `cursor` — якщо символів стане більше 1000, решта не потрапить у список.
+- У Okavo `02-market-data.js` бере `limit=1000` без `cursor` — якщо символів стане більше 1000, решта не потрапить у список.
 
 **Коди помилок** (docs/v5/error)
 
@@ -82,7 +82,7 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 ## Binance USDⓈ-M Futures — Testnet / Demo
 
 **Середовище** (general-info)
-- ⚠️ Офіційна документація зараз називає тестовим REST `https://demo-fapi.binance.com` (Futures Demo Trading), а Orbix використовує `https://testnet.binancefuture.com`. За повідомленнями користувачів, ключі тепер створюються через Demo Trading. Змінювати адресу лише за погодженням з користувачем (межа з CLAUDE.md) і не під час 7-денного тесту.
+- ⚠️ Офіційна документація зараз називає тестовим REST `https://demo-fapi.binance.com` (Futures Demo Trading), а Okavo використовує `https://testnet.binancefuture.com`. За повідомленнями користувачів, ключі тепер створюються через Demo Trading. Змінювати адресу лише за погодженням з користувачем (межа з CLAUDE.md) і не під час 7-денного тесту.
 - Підписані запити: HMAC SHA256 над `totalParams` (рядок запиту + тіло), обов'язковий `timestamp`, `recvWindow` типово 5000, заголовок `X-MBX-APIKEY`. Запит приймається, якщо `timestamp < serverTime + 1000` і `serverTime - timestamp ≤ recvWindow` (інакше `-1021`).
 - Ліміти: `REQUEST_WEIGHT` (заголовок `X-MBX-USED-WEIGHT-1M`) і `ORDERS` (`X-MBX-ORDER-COUNT-10S`, `-1M`). HTTP 429 — ліміт; 418 — IP забанено за ігнорування 429.
 - ⚠️ HTTP 503 «Unknown error, please check your request or try again later» і `-1007` — **статус виконання невідомий** (ордер міг пройти). Не надсилати новий ордер, спершу перевірити через `GET /fapi/v1/order` за `origClientOrderId` (так і робить `once` у `mirror.js`).
@@ -91,9 +91,9 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 - Обов'язкові: `symbol`, `side`, `type`, `timestamp`; LIMIT — `quantity`, `price` (+`timeInForce`); MARKET — `quantity`; STOP/TAKE_PROFIT — `quantity`, `price`, `stopPrice`; STOP_MARKET/TAKE_PROFIT_MARKET — `stopPrice` і `quantity` або `closePosition=true`; TRAILING_STOP_MARKET — `quantity`, `callbackRate` (`activationPrice` типово — поточна ціна).
 - `newClientOrderId`: ≤36, регулярний вираз `^[\.A-Z\:/a-z0-9_-]{1,36}$`. ⚠️ Унікальний **лише серед відкритих ордерів** («A unique id among open orders»): виконаний ринковий ордер з тим самим id біржа прийме вдруге. На Bybit `orderLinkId` унікальний завжди (`110072`).
 - `reduceOnly` не можна в hedge-режимі й разом з `closePosition`. `positionSide`: `BOTH` (one-way), `LONG`/`SHORT` (hedge, обов'язково).
-- `newOrderRespType`: `ACK` (типово) або `RESULT` (Orbix просить `RESULT`, щоб отримати `executedQty`/`avgPrice`).
+- `newOrderRespType`: `ACK` (типово) або `RESULT` (Okavo просить `RESULT`, щоб отримати `executedQty`/`avgPrice`).
 - Вага: 1 в ордерних лімітах 10 с і 1 хв, 0 в IP-ліміті.
-- Умовні ордери (TP/SL, трейлінг) тепер ідуть через `POST /fapi/v1/algoOrder` (`algoType=CONDITIONAL`; типи `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRAILING_STOP_MARKET`). Зараз Orbix на Binance веде TP/SL на сервері (`native: false`), тож це важливо лише при переході на нативні TP/SL.
+- Умовні ордери (TP/SL, трейлінг) тепер ідуть через `POST /fapi/v1/algoOrder` (`algoType=CONDITIONAL`; типи `STOP_MARKET`, `TAKE_PROFIT_MARKET`, `STOP`, `TAKE_PROFIT`, `TRAILING_STOP_MARKET`). Зараз Okavo на Binance веде TP/SL на сервері (`native: false`), тож це важливо лише при переході на нативні TP/SL.
 
 **Пошук ордера** `GET /fapi/v1/order`
 - За `orderId` або `origClientOrderId`.
@@ -101,7 +101,7 @@ description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M
 - Відкриті ордери: вага 1 з `symbol`, 40 без нього.
 
 **Рахунок і позиції** (account/rest-api)
-- Orbix використовує `/fapi/v2/account` і `/fapi/v2/positionRisk`. Є `/fapi/v3/account` (вага 5), але в його `positions` немає `leverage` і `entryPrice`. Тож перехід на v3 не механічний.
+- Okavo використовує `/fapi/v2/account` і `/fapi/v2/positionRisk`. Є `/fapi/v3/account` (вага 5), але в його `positions` немає `leverage` і `entryPrice`. Тож перехід на v3 не механічний.
 - Плече: `POST /fapi/v1/leverage`.
 
 **Ринкові дані** (market-data/rest-api)

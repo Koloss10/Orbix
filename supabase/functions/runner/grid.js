@@ -151,7 +151,7 @@ export async function handleGrid({ bot, g, r, symbol, mirror, native, ex, save, 
       await log("info", m);
     } catch (e) {
       const b = { ...a, tries: (a.tries || 0) + 1 };
-      if (b.tries >= MAX_TRIES) { const m = `Біржа: дію «${a.kind === "gs" ? "старт гріда" : "кінець гріда"}» знято після ${MAX_TRIES} спроб — ${e.message}`; await log("error", m); await notify(`Orbix (сервер): ${g.pair} — ${m}`, "error"); }
+      if (b.tries >= MAX_TRIES) { const m = `Біржа: дію «${a.kind === "gs" ? "старт гріда" : "кінець гріда"}» знято після ${MAX_TRIES} спроб — ${e.message}`; await log("error", m); await notify(`Okavo (сервер): ${g.pair} — ${m}`, "error"); }
       else { await log("error", `Біржа: ${e.message} (спроба ${b.tries} з ${MAX_TRIES}, повторю)`); left.push(b); stop = true; }
     }
   }

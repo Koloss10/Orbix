@@ -21,7 +21,7 @@ export function weekReport({ bots, pt = null, now }) {
     if (dr?.st === "warn") lag.push(`${b.g.pair}: ${dr.why}`);
   }
   if (!bots.length && !pt) return null;
-  const L = [`Orbix — тиждень ${new Date(from).toLocaleDateString("uk-UA")}–${new Date(now).toLocaleDateString("uk-UA")}`];
+  const L = [`Okavo — тиждень ${new Date(from).toLocaleDateString("uk-UA")}–${new Date(now).toLocaleDateString("uk-UA")}`];
   if (bots.length) {
     L.push(`Серверні боти: ${bots.length}, угод за тиждень: ${n}, результат ${f2(pnl)} USDT${fee > 0 ? `, з них комісії ${fee.toFixed(2)} USDT` : ""}.`);
     for (const r of rows.sort((a, b) => b.p - a.p).slice(0, 8)) L.push(`• ${r.pair}: ${f2(r.p)} USDT, угод ${r.n}${r.open ? ", угода відкрита" : ""}`);

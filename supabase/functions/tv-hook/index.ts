@@ -1,6 +1,6 @@
-// Orbix: приймач сигналів TradingView (вебхук) для серверного бота — v55.
+// Okavo: приймач сигналів TradingView (вебхук) для серверного бота — v55.
 // POST /functions/v1/tv-hook?t=<токен бота> з текстом сповіщення (buy / sell / close або JSON {"action": ...}).
-// Токен (48 hex) видає власник бота в Orbix (RPC tv_token_new, 2FA); у базі — лише його SHA-256.
+// Токен (48 hex) видає власник бота в Okavo (RPC tv_token_new, 2FA); у базі — лише його SHA-256.
 // Функція нічого не торгує сама: записує ручну команду бота (go / close) у public.bot_commands через tv_hook_take —
 // далі як кнопки на картці (runner/commands.js, ліміти ризику, CAS перед біржею). verify_jwt вимкнено (TradingView не має JWT).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";

@@ -1,4 +1,4 @@
-// Orbix: картка сигналу для Telegram — графік свічок із лініями входу, докупівель, середньої, TP, SL і ліквідації,
+// Okavo: картка сигналу для Telegram — графік свічок із лініями входу, докупівель, середньої, TP, SL і ліквідації,
 // заголовок події та блок «Логіка відкриття». Чиста функція: опис картки → SVG (тестується в Node: tests/card.test.mjs).
 // У PNG картку перетворює index.ts (resvg), шрифт DejaVu Sans (кирилиця).
 //
@@ -87,7 +87,7 @@ export function cardSvg(spec) {
   const pw = String(spec.pair || "").length * 20.5 + 36, badge = side + (spec.lev > 1 ? " " + spec.lev + "×" : "");
   o.push(`<rect x="${pw}" y="17" width="${badge.length * 11 + 22}" height="30" rx="6" fill="${sc}"/>`);
   o.push(`<text x="${pw + 11}" y="38" font-size="16" font-weight="bold" fill="#ffffff">${esc(badge)}</text>`);
-  o.push(`<text x="24" y="66" font-size="15" fill="${C.mute}">${esc(tfLbl(spec.tf))} · ${esc(spec.exchange || "Orbix")} · ${esc(timeLbl(spec.time || Date.now()))}</text>`);
+  o.push(`<text x="24" y="66" font-size="15" fill="${C.mute}">${esc(tfLbl(spec.tf))} · ${esc(spec.exchange || "Okavo")} · ${esc(timeLbl(spec.time || Date.now()))}</text>`);
   const title = ev.title || kname;
   o.push(`<text x="${W - 24}" y="42" font-size="22" font-weight="bold" fill="${C[kcol]}" text-anchor="end">${esc(title)}</text>`);
   let y = head;
@@ -110,7 +110,7 @@ export function cardSvg(spec) {
     o.push(`<text x="${W - 34}" y="${y + 31}" font-size="22" font-weight="bold" fill="${col}" text-anchor="end">${sign(res.pnl)} USDT${Number.isFinite(res.pct) ? ` (${sign(res.pct)} %)` : ""}</text>`);
     y += resH;
   }
-  o.push(`<text x="24" y="${H - 16}" font-size="13" fill="${C.mute}">Orbix · демо-рахунок, віртуальні кошти · не є фінансовою порадою</text>`);
+  o.push(`<text x="24" y="${H - 16}" font-size="13" fill="${C.mute}">Okavo · демо-рахунок, віртуальні кошти · не є фінансовою порадою</text>`);
   o.push("</svg>");
   return o.join("");
 }
