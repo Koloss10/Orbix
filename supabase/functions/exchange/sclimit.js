@@ -22,3 +22,26 @@ export function scLimitCheck({ side, price, tp, sl, tick = 0, step = 0, minQty =
   if (!(qty > 0) || qty < minQty || qty * px < minN) return { error: `order too small: min ${Math.max(minN, minQty * px).toFixed(2)} USDT` };
   return { price: px, tp: t, sl: s, qty };
 }
+// Ручна торгівля зі стакану (v54): лімітка за ціною кліку; тейк і стоп — необов'язкові (0 — без них).
+// mark — поточна ціна біржі: лімітка не далі 10 % від неї (захист від помилкового кліку чи прокрутки).
+export function mnLimitCheck({ side, price, tp = 0, sl = 0, tick = 0, step = 0, minQty = 0, minN = 0, notional, mark }) {
+  if (side !== "BUY" && side !== "SELL") return { error: "invalid side" };
+  if (!(price > 0) || !(tp >= 0) || !(sl >= 0)) return { error: "invalid price" };
+  if (!(notional > 0 && notional <= 100000)) return { error: "invalid notional" };
+  if (!(mark > 0) || Math.abs(price - mark) / mark > 0.1) return { error: "price further than 10% from market" };
+  const px = roundTo(price, tick), t = tp ? roundTo(tp, tick) : 0, s = sl ? roundTo(sl, tick) : 0, k = side === "BUY" ? 1 : -1;
+  if ((t && !(k * (t - px) > 0)) || (s && !(k * (px - s) > 0))) return { error: "tp/sl on wrong side" };
+  if ((t && Math.abs(t - px) / px > 0.2) || (s && Math.abs(px - s) / px > 0.2)) return { error: "tp/sl further than 20%" };
+  const qty = floorTo(notional / px, step);
+  if (!(qty > 0) || qty < minQty || qty * px < minN) return { error: `order too small: min ${Math.max(minN, minQty * px).toFixed(2)} USDT` };
+  return { price: px, tp: t, sl: s, qty };
+}
+// TP/SL відкритої позиції (0 — прибрати); side позиції BUY (Long) або SELL (Short); не далі 50 % від ринку
+export function mnStopCheck({ side, tp = 0, sl = 0, tick = 0, mark }) {
+  if (side !== "BUY" && side !== "SELL") return { error: "no position" };
+  if (!(tp >= 0 && sl >= 0) || !(mark > 0)) return { error: "invalid tp/sl" };
+  const t = tp ? roundTo(tp, tick) : 0, s = sl ? roundTo(sl, tick) : 0, k = side === "BUY" ? 1 : -1;
+  if ((t && Math.abs(t - mark) / mark > 0.5) || (s && Math.abs(s - mark) / mark > 0.5)) return { error: "tp/sl further than 50%" };
+  if ((t && !(k * (t - mark) > 0)) || (s && !(k * (mark - s) > 0))) return { error: "tp/sl on wrong side of market" };
+  return { tp: t, sl: s };
+}
