@@ -3,10 +3,10 @@
 //   exchange = "binance" → Binance Futures Testnet: https://testnet.binancefuture.com
 // Ключі API зберігаються в Supabase Vault і не потрапляють у браузер.
 // Адреси бірж зашиті (exchanges.ts): ця функція фізично не може надіслати ордер на реальний рахунок.
-// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel", ... }
+// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop", ... }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, SC_PREFIX, SYM } from "./exchanges.ts";
-import { scLimitCheck } from "./sclimit.js";
+import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, MN_PREFIX, SC_PREFIX, SYM } from "./exchanges.ts";
+import { mnLimitCheck, mnStopCheck, scLimitCheck } from "./sclimit.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -105,6 +105,44 @@ Deno.serve(async (req) => {
         await cancelPrefix(by, symbol, SC_PREFIX); // попередня лімітка бота на цій парі
         if (lev) await by.leverage(symbol, lev);
         const o = await by.limitTpsl(symbol, side as "BUY" | "SELL", c.qty, c.price, SC_PREFIX + Date.now().toString(36), c.tp, c.sl);
+        return json({ ok: true, order: o, tp: c.tp, sl: c.sl });
+      }
+      // ручна торгівля зі стакану (v54), лише Bybit Demo: стан пари, лімітка за ціною кліку, зняття ордерів, TP/SL позиції
+      if (action === "mstate" || action === "mlimit" || action === "mcancel" || action === "mstop") {
+        if (!ex.native) return json({ error: "manual ladder: Bybit only" }, 400);
+        const by = ex as ReturnType<typeof bybit>;
+        if (action === "mstate") {
+          const [p, orders] = await Promise.all([by.positions(symbol), by.openOrders(symbol)]);
+          return json({ ok: true, position: p[0] || null, orders });
+        }
+        if (action === "mcancel") {
+          // id — один ордер; all — усі, крім ордерів ботів Okavo (їхні ідентифікатори починаються з "ox")
+          if (body?.all) {
+            const L = (await by.openOrders(symbol)).filter((o: { link?: string }) => !String(o.link || "").startsWith("ox"));
+            for (const o of L) await by.cancelId(symbol, o.id);
+            return json({ ok: true, cancelled: L.length });
+          }
+          const id = String(body?.id || "");
+          if (!/^[0-9a-zA-Z-]{6,64}$/.test(id)) return json({ error: "invalid order id" }, 400);
+          await by.cancelId(symbol, id);
+          return json({ ok: true, cancelled: 1 });
+        }
+        const [F, mark] = await Promise.all([by.filt(symbol), by.mark(symbol)]);
+        if (!F) return json({ error: "symbol not on testnet" }, 400);
+        if (action === "mstop") {
+          const p = (await by.positions(symbol))[0];
+          const c = mnStopCheck({ side: p ? (p.amt > 0 ? "BUY" : "SELL") : "", tp: +body?.tp || 0, sl: +body?.sl || 0, tick: F.tick, mark });
+          if (c.error) return json({ error: c.error }, 400);
+          await by.tradingStop(symbol, { tp: c.tp, sl: c.sl });
+          return json({ ok: true, tp: c.tp, sl: c.sl });
+        }
+        const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
+        const lev = Math.round(+body?.leverage || 0);
+        if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
+        const c = mnLimitCheck({ side, price: +body?.price, tp: +body?.tp || 0, sl: +body?.sl || 0, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, mark });
+        if (c.error) return json({ error: c.error }, 400);
+        if (lev) await by.leverage(symbol, lev);
+        const o = await by.limitTpsl(symbol, side as "BUY" | "SELL", c.qty, c.price, MN_PREFIX + Date.now().toString(36), c.tp, c.sl);
         return json({ ok: true, order: o, tp: c.tp, sl: c.sl });
       }
       if (action === "flat") { // зняти лімітні ордери бота й закрити позицію пари (зупинка або видалення серверного бота)

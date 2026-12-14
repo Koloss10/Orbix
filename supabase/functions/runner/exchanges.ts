@@ -120,10 +120,10 @@ export function bybit(key: string, secret: string) {
       const o = await call("POST", "/v5/order/create", { category: "linear", symbol, side: side === "BUY" ? "Buy" : "Sell", orderType: "Limit", qty: String(qty), price: String(price), timeInForce: "GTC", orderLinkId: link, ...(reduceOnly ? { reduceOnly: true } : {}) });
       return { id: o.orderId, symbol, side, qty, price, status: "New", link };
     },
-    // скальп-бот (v53): лімітний вхід з тейком і стопом на самому ордері (після виконання вони стають TP/SL позиції)
+    // скальп-бот (v53) і ручна торгівля (v54): лімітний вхід з тейком і/або стопом на самому ордері (після виконання вони стають TP/SL позиції); 0 — без нього
     async limitTpsl(symbol: string, side: "BUY" | "SELL", qty: number, price: number, link: string, tp: number, sl: number): Promise<Fill> {
       const o = await call("POST", "/v5/order/create", { category: "linear", symbol, side: side === "BUY" ? "Buy" : "Sell", orderType: "Limit", qty: String(qty), price: String(price), timeInForce: "GTC", orderLinkId: link,
-        takeProfit: String(tp), stopLoss: String(sl), tpslMode: "Full", tpTriggerBy: "LastPrice", slTriggerBy: "LastPrice" });
+        ...(tp || sl ? { tpslMode: "Full" } : {}), ...(tp ? { takeProfit: String(tp), tpTriggerBy: "LastPrice" } : {}), ...(sl ? { stopLoss: String(sl), slTriggerBy: "LastPrice" } : {}) });
       return { id: o.orderId, symbol, side, qty, price, status: "New", link };
     },
     // змінити ціну й/або кількість активного ордера, зберігши його ідентифікатор (orderLinkId); 34040/110025 — без змін
@@ -147,6 +147,11 @@ export function bybit(key: string, secret: string) {
     async cancel(symbol: string, link: string) {
       try { await call("POST", "/v5/order/cancel", { category: "linear", symbol, orderLinkId: link }); }
       catch (e) { if ((e as ExErr).code !== 110001) throw e; } // 110001: ордера не існує
+    },
+    // скасувати один ордер за номером біржі (ручна торгівля зі стакану); якщо його вже немає — не помилка
+    async cancelId(symbol: string, id: string) {
+      try { await call("POST", "/v5/order/cancel", { category: "linear", symbol, orderId: id }); }
+      catch (e) { if ((e as ExErr).code !== 110001) throw e; }
     },
     // скасовує лише звичайні (лімітні) ордери; TP/SL позиції лишаються, доки позиція відкрита
     async cancelAll(symbol: string) { await call("POST", "/v5/order/cancel-all", { category: "linear", symbol, orderFilter: "Order" }); },
@@ -178,13 +183,15 @@ export async function marketNotional(ex: ReturnType<typeof bybit> | ReturnType<t
 // Зняти лише ордери Okavo: з префіксом ідентифікатора prefix ("ox<12 hex id бота>" — одного бота, "ox" — будь-якого бота Okavo).
 // Ручні ордери користувача на тій самій парі не чіпаються (cancelAll біржі зняв би й їх).
 export async function cancelPrefix(ex: ReturnType<typeof bybit>, symbol: string, prefix: string) {
-  if (!/^ox[0-9a-f]{0,12}$/.test(prefix) && prefix !== SC_PREFIX) throw new ExErr("invalid order prefix");
+  if (!/^ox[0-9a-f]{0,12}$/.test(prefix) && prefix !== SC_PREFIX && prefix !== MN_PREFIX) throw new ExErr("invalid order prefix");
   const mine = (await ex.openOrders(symbol)).filter((o: { link?: string }) => String(o.link || "").startsWith(prefix));
   for (const o of mine) await ex.cancel(symbol, o.link);
   return mine.length;
 }
 // лімітні ордери скальп-бота (v53): окремий префікс, щоб знімати лише їх
 export const SC_PREFIX = "oxsl";
+// ручні лімітки зі стакану (v54): префікс не починається з "ox", тож зупинка ботів (flat, sccancel) їх не знімає
+export const MN_PREFIX = "okmn";
 export const botPrefix = (botId: string) => "ox" + String(botId).replace(/-/g, "").slice(0, 12);
 export async function closePosition(ex: ReturnType<typeof bybit> | ReturnType<typeof binance>, symbol: string, link = "") {
   const p = (await ex.positions(symbol))[0];
