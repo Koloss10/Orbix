@@ -496,6 +496,19 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .obshi{padding:12px;border:1px solid var(--ac);border-radius:14px;background:var(--pan);box-shadow:0 10px 30px rgba(0,0,0,.45)}.obshi p{margin:0 0 8px}
 .b.up{border-color:var(--up)}.b.dn{border-color:var(--dn)}
 #obdn{margin-top:12px}
+/* кілька стаканів із міні-графіками (v55) */
+.obgrid{display:grid;gap:10px;margin-top:6px}.obgrid.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.obgrid.n3,.obgrid.n4{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.obgt{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.obpn{container-type:inline-size;min-width:0;border:1px solid var(--ln);border-radius:14px;padding:8px;background:var(--pan2);transition:border-color .15s}
+.obpn.act{border-color:var(--ac);box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 35%,transparent)}
+.obph{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}.obph select{max-width:140px;padding:4px 6px}.obph>b{margin-right:auto}.obph [data-chtf]{margin-left:auto}
+.obbody{display:grid;gap:8px}.obbody.nch .mch{display:none}.obld{min-width:0}
+.mch{position:relative;min-width:0}.mctb{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}.mctb .b{min-width:34px}
+.mcv{display:block;width:100%;height:220px;border:1px solid var(--ln);border-radius:10px;background:var(--pan);touch-action:pan-y}.mcv.drw{touch-action:none;cursor:crosshair}
+@container (min-width:760px){.obbody{grid-template-columns:minmax(0,1.25fr) minmax(360px,1fr);align-items:start}.mcv{height:560px}}
+.chck{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 14px;margin:8px 0}.chck .scau{align-items:flex-start}
+.lr.lvu .lp{box-shadow:inset 0 -2px 0 var(--ac)}.lr.lva .lp{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--warn) 80%,transparent)}
+@media (max-width:700px){.obpn{padding:0;border:0;background:none}.mcv{height:200px}}
 @media (pointer:coarse){.lad{cursor:default}}
 @media (max-width:480px){.lad{--rh:22px;font-size:11px}.lr{grid-template-columns:30px repeat(var(--cn,2),minmax(26px,38px)) minmax(0,1fr) 66px}.lk{font-size:9px}.lp{padding-right:5px}.obru{margin-left:0;width:100%}}
 .dnl{display:flex;flex-direction:column;gap:6px;margin:6px 0}

@@ -1,25 +1,70 @@
-/* ---------- Екран «Стакан» (v51): живий стакан Bybit, стіни, стрічка угод, дельта ----------
-   Публічний WebSocket Bybit (без ключів, лише читання): orderbook.50 і publicTrade пари, ф'ючерси USDT (linear).
-   Підключення лише поки екран відкритий; перерисовка не частіше 4 разів на секунду. Логіка — 06-orderbook.js. */
-const OB={ws:null,pair:localStorage.getItem('ox_obp')||'BTC/USDT',B:obNew(),T:[],TL:[],D:dnNew(),tk:0,S:null,s:null,ci:0,free:0,cst:0,hv:0,pin:null,V:null,st:'',tm:null,ping:null,rt:0,at:0,wk:5};
+/* ---------- Екран «Стакан» (v55): до 10 стаканів із міні-графіками на ПК, один — на телефоні ----------
+   Публічний WebSocket Bybit (без ключів, лише читання), одне з'єднання на всі панелі: orderbook, publicTrade, kline й allLiquidation
+   кожної пари (ф'ючерси USDT, linear). Підключення лише поки екран відкритий. OB — головна панель (її пару бачить скальп-бот),
+   OBX — додаткові; PQ — активна. Логіка — 06-orderbook.js, 06-ladder.js, 06-chart.js. */
+const OB={ws:null,i:0,pair:localStorage.getItem('ox_obp')||'BTC/USDT',B:obNew(),T:[],TL:[],D:dnNew(),tk:0,S:null,s:null,ci:0,free:0,cst:0,hv:0,pin:null,V:null,K:[],LQ:[],DY:[],kf:0,fresh:1,st:'',tm:null,ping:null,rt:0,at:0,wk:5};
 {const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s}
+PQ=OB;
+const OB_MAX=10;
+function obNewP(i,pair){return{i,pair,B:obNew(),T:[],TL:[],D:dnNew(),tk:0,s:ldFor(OB.S,pair),ci:0,free:0,cst:0,hv:0,pin:null,V:null,K:[],LQ:[],DY:[],kf:0,fresh:1,at:0}}
+const OBX=(()=>{let L=[];try{L=JSON.parse(localStorage.getItem('ox_obx')||'[]')}catch(e){}const seen=new Set([OB.pair]);
+return(Array.isArray(L)?L:[]).filter(p=>typeof p==='string'&&/^[A-Z0-9]{1,20}\/USDT$/.test(p)&&!seen.has(p)&&seen.add(p)).slice(0,OB_MAX-1).map((p,j)=>obNewP(j+1,p))})();
+const obxSave=()=>{try{localStorage.setItem('ox_obx',JSON.stringify(OBX.map(q=>q.pair)))}catch(e){}};
+const obMob=()=>typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches;
+const obPs=()=>obMob()?[OB]:[OB,...OBX];
+const obPE=q=>q?document.querySelector(`.obpn[data-pi="${q.i}"]`):null;
+const obFind=i=>obPs().find(q=>q.i===+i);
 const obDg=p=>p>=1000?1:p>=10?2:p>=1?4:6;
 const obVol=v=>v>=1e6?n2(v/1e6,2)+' млн':v>=1e4?n2(v/1e3,1)+' тис':n2(v,v>=100?0:v>=1?2:4);
+const obDp=(q=OB)=>+q.s.dp===1000?1000:200;
 function obStop(leave){if(leave&&typeof MN!=='undefined'&&MN.on)mnSet(0);if(leave&&typeof SCB!=='undefined'&&SCB.on)scStop('Зупинено: вихід з екрана «Стакан» (відкриту позицію закриють TP або SL на біржі)');clearInterval(OB.tm);clearInterval(OB.ping);OB.tm=OB.ping=null;clearTimeout(OB.rc);if(OB.ws){OB.ws.onclose=null;try{OB.ws.close()}catch(e){}}OB.ws=null}
-function obStart(){obStop();OB.B=obNew();OB.T=[];OB.TL=[];OB.D=dnNew();OB.tk=0;OB.st='Підключаюсь до Bybit…';const s=sym(OB.pair);let ws;
-try{ws=new WebSocket('wss://stream.bybit.com/v5/public/linear')}catch(e){OB.st='Не вдалося підключитись: '+e.message;obR();return}OB.ws=ws;
-ws.onopen=()=>{OB.rt=0;OB.st='';ws.send(JSON.stringify({op:'subscribe',args:['orderbook.'+(+OB.s.dp===1000?1000:200)+'.'+s,'publicTrade.'+s]}));OB.ping=setInterval(()=>{try{ws.send('{"op":"ping"}')}catch(e){}},20000)};
-ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}if(!m.topic)return;if(m.topic.startsWith('orderbook.'))obApply(OB.B,m);else if(m.topic.startsWith('publicTrade.')){const n=Date.now();tpAdd(OB.T,m.data);tlAdd(OB.TL,m.data,n);dnTrades(OB.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}OB.at=Date.now()};
+/* одне з'єднання на всі панелі; дані панелей, що не змінились, лишаються (стакан приходить знімком заново) */
+function obStart(){obStop();OB.st='Підключаюсь до Bybit…';const P=obPs();
+for(const q of P){q.B=obNew();if(q.fresh){q.T=[];q.TL=[];q.D=dnNew();q.tk=0;q.LQ=[];q.K=[];q.DY=[];q.kf=0;q.fresh=0}if(typeof chLoad==='function'&&(q.kf!==chTf(q)||!q.K.length))chLoad(q)}
+let ws;try{ws=new WebSocket('wss://stream.bybit.com/v5/public/linear')}catch(e){OB.st='Не вдалося підключитись: '+e.message;obR();return}OB.ws=ws;
+const args=P.flatMap(q=>{const s=sym(q.pair);return['orderbook.'+obDp(q)+'.'+s,'publicTrade.'+s,'kline.'+chTf(q)+'.'+s,'allLiquidation.'+s]});
+ws.onopen=()=>{OB.rt=0;OB.st='';for(let i=0;i<args.length;i+=10)ws.send(JSON.stringify({op:'subscribe',args:args.slice(i,i+10)}));OB.ping=setInterval(()=>{try{ws.send('{"op":"ping"}')}catch(e){}},20000)};
+ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}if(!m.topic)return;const tp=m.topic.split('.'),sy=tp[tp.length-1],q=P.find(x=>sym(x.pair)===sy);if(!q)return;const n=Date.now();
+if(tp[0]==='orderbook')obApply(q.B,m);
+else if(tp[0]==='publicTrade'){tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
+else if(tp[0]==='kline'){if(+tp[1]===chTf(q)&&q.kf===chTf(q))for(const x of m.data||[])kAdd(q.K,kRow(x))}
+else if(tp[0]==='allLiquidation')chLiq(q.LQ,Array.isArray(m.data)?m.data:[m.data],n);
+q.at=n;if(q===OB)OB.at=n};
 ws.onclose=()=>{clearInterval(OB.ping);if(CUR!=='ob')return;OB.st='Зв\'язок перервано, перепідключаюсь…';OB.rt=Math.min(30,(OB.rt||1)*2);OB.rc=setTimeout(()=>{if(CUR==='ob')obStart()},OB.rt*1000)};
-ws.onerror=()=>{OB.st='Помилка зв\'язку з Bybit'};OB.tm=setInterval(()=>{if(!document.hidden)obR()},250);obR()}
-function obOpen(){scR();obSetR();obTbR();mnR();obBind();const sel=$('#obp');if(sel&&!sel.options.length){const L=Object.keys(PAIRS).filter(p=>p.endsWith('/USDT')).sort();sel.innerHTML=L.map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('')}obStart()}
-function obR(){const el=$('#obv'),la=$('#oblad'),dn=$('#obdn');if(!el)return;const VF=obView(OB.B,+OB.s.dp===1000?1000:200),now=Date.now(),d1=tpDelta(OB.T,now,6e4),d5=tpDelta(OB.T,now,3e5),im=obImb(obView(OB.B,50),.005);OB.V=VF;
-if(!VF.mid){el.innerHTML=`<p class="mu">${esc(OB.st||'Чекаю на дані стакану…')}</p>`;if(la)la.innerHTML='';if(dn)dn.innerHTML='';return}if(!OB.tk)OB.tk=obTick(VF);dnTrack(OB.D,VF,now,dnOpt());
-const dg=obDg(VF.mid),pc=x=>`<b class="${x>0?'up':x<0?'dn':''}">${x>0?'+':''}${Math.round(x*100)}%</b>`;
-el.innerHTML=`${OB.st?`<p class="mu">${esc(OB.st)}</p>`:''}<div class="obh"><div><span class="mu">Ціна</span><b>${n2(VF.mid,dg)}</b></div><div><span class="mu">Спред</span><b>${n2(VF.spr*100,3)}%</b></div><div><span class="mu">Перекіс ±0,5 %</span>${pc(im)}</div><div><span class="mu">Дельта 1 хв</span>${pc(d1.r)}</div><div><span class="mu">Дельта 5 хв</span>${pc(d5.r)}</div></div>`;
-if(la)la.innerHTML=obLadder(VF,now);
-if(dn)dn.innerHTML=`${dnListH(VF,now)}<p class="mu pfh">Стовпчики зліва направо: угоди (кружечки — купівлі зелені, продажі червоні, більший кружечок — більший обсяг), кластери за хвилини (скільки проторгували на ціні), обсяг заявок, ціна. Жовті рядки — великий обсяг. Плотність — заявка від ${obUsd(dnOpt().min)} $, щонайменше в ${OB.wk} разів більша за звичайну; відсоток — наскільки вона схожа на справжню, «?» — підставна. Дельта — агресивні покупки мінус продажі. Перекіс — покупці проти продавців у стакані в межах ±0,5 %. Стіни можуть зникнути будь-якої миті — це підказка, а не гарантія.</p>`}
-document.addEventListener('change',e=>{if(e.target.id==='obp'){if(SCB.on)scStop('Зупинено: змінено пару');if(MN.on)mnSet(0);OB.pair=e.target.value;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;mnSheet();scR();obSetR();obTbR();try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}if(e.target.id==='obk'){OB.wk=+e.target.value||5;obR()}});
+ws.onerror=()=>{OB.st='Помилка зв\'язку з Bybit'};OB.tm=setInterval(()=>{if(!document.hidden)obR()},P.length>2?500:250);obR()}
+const obPairs=()=>Object.keys(PAIRS).filter(p=>p.endsWith('/USDT')).sort();
+/* сітка панелей: стакан + міні-графік у кожній; перебудовується лише при зміні набору панелей */
+function obGrid(){const el=$('#obgrid');if(!el)return;const P=obPs(),L=obPairs(),mob=obMob();if(!P.includes(PQ))PQ=OB;
+const head=q=>q===OB?`<b>${esc(q.pair)}</b>${P.length>1?' <span class="mu">· головна</span>':''}`:`<select data-obpp="${q.i}" aria-label="Пара панелі">${L.map(p=>`<option${p===q.pair?' selected':''}>${esc(p)}</option>`).join('')}</select><button class="b sm" data-obxr="${q.i}" aria-label="Закрити стакан ${esc(q.pair)}">×</button>`;
+el.className='obgrid n'+Math.min(P.length,4);
+el.innerHTML=`${mob?'':`<div class="obgt"><span class="mu">Стаканів: ${P.length} з ${OB_MAX}</span>${P.length<OB_MAX?'<button class="b sm" data-obadd="1">+ Стакан</button>':''}<span class="mu">Клацніть по панелі, щоб торгувати в ній і бачити її налаштування.</span></div>`}
+${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${typeof chHeadH==='function'?chHeadH(q):''}</div>
+<div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}<canvas class="mcv" aria-label="Міні-графік ${esc(q.pair)}"></canvas></div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
+for(const q of P)obTbR(q);obBind()}
+function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();if(typeof mnR==='function'){mnR();mnSheet()}}
+function obOpen(){scR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
+/* одна панель: драбина й графік */
+function obR1(q,now){const pe=obPE(q),la=pe&&pe.querySelector('.olad');const VF=obView(q.B,obDp(q));q.V=VF;
+if(!VF.mid){if(la)la.innerHTML=`<p class="mu">${esc(OB.st||'Чекаю на дані стакану…')}</p>`;if(typeof chDraw==='function')chDraw(q,now);return}
+if(!q.tk)q.tk=obTick(VF);dnTrack(q.D,VF,now,dnOpt());if(typeof chSRc==='function')chSRc(q);if(la)la.innerHTML=obLadder(VF,now);if(typeof chDraw==='function')chDraw(q,now)}
+function obR(){const el=$('#obv'),dn=$('#obdn');if(!el)return;const P=obPs(),now=Date.now(),act=P.includes(PQ)?PQ:OB;
+for(const q of P){PQ=q;obR1(q,now)}PQ=act;const q=act,VF=q.V;
+if(!VF||!VF.mid){el.innerHTML=`<p class="mu">${esc(OB.st||'Чекаю на дані стакану…')}</p>`;if(dn)dn.innerHTML='';return}
+const d1=tpDelta(q.T,now,6e4),d5=tpDelta(q.T,now,3e5),im=obImb(obView(q.B,50),.005),dg=obDg(VF.mid),pc=x=>`<b class="${x>0?'up':x<0?'dn':''}">${x>0?'+':''}${Math.round(x*100)}%</b>`;
+el.innerHTML=`${OB.st?`<p class="mu">${esc(OB.st)}</p>`:''}<div class="obh"><div><span class="mu">${P.length>1?esc(q.pair):'Ціна'}</span><b>${n2(VF.mid,dg)}</b></div><div><span class="mu">Спред</span><b>${n2(VF.spr*100,3)}%</b></div><div><span class="mu">Перекіс ±0,5 %</span>${pc(im)}</div><div><span class="mu">Дельта 1 хв</span>${pc(d1.r)}</div><div><span class="mu">Дельта 5 хв</span>${pc(d5.r)}</div></div>`;
+if(dn)dn.innerHTML=`${dnListH(VF,now)}<p class="mu pfh">Стовпчики стакану зліва направо: угоди (кружечки — купівлі зелені, продажі червоні, більший кружечок — більший обсяг), кластери за хвилини (скільки проторгували на ціні), обсяг заявок, ціна. Жовті рядки — великий обсяг. Плотність — заявка від ${obUsd(dnOpt().min)} $, щонайменше в ${OB.wk} разів більша за звичайну; відсоток — наскільки вона схожа на справжню, «?» — підставна. Дельта — агресивні покупки мінус продажі. Перекіс — покупці проти продавців у стакані в межах ±0,5 %. Стіни можуть зникнути будь-якої миті — це підказка, а не гарантія.</p>`}
+document.addEventListener('change',e=>{if(e.target.id==='obp'){if(SCB.on)scStop('Зупинено: змінено пару');const v=e.target.value,j=OBX.findIndex(q=>q.pair===v);if(j>=0){OBX.splice(j,1);obxSave()}
+OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obGrid();obSetR();mnR();try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}
+if(e.target.id==='obk'){OB.wk=+e.target.value||5;obR()}
+const pp=e.target.dataset&&e.target.dataset.obpp;if(pp!=null){const q=OBX.find(x=>x.i===+pp),v=e.target.value;if(!q)return;
+if(obPs().some(x=>x!==q&&x.pair===v)){toast(`${v} уже відкрито в іншому стакані`);e.target.value=q.pair;return}
+q.pair=v;q.s=ldFor(OB.S,v);q.ci=0;q.free=0;q.pin=null;q.fresh=1;obxSave();PQ=q;obGrid();obSetR();mnR();obStart()}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-obadd],[data-obxr]');if(!a)return;
+if(a.dataset.obadd){if(OBX.length>=OB_MAX-1)return;const used=new Set(obPs().map(q=>q.pair)),pref=['ETH/USDT','SOL/USDT','XRP/USDT','DOGE/USDT','BNB/USDT','ADA/USDT','LINK/USDT','AVAX/USDT','SUI/USDT','TON/USDT','BTC/USDT'],L=obPairs();
+const p=[...pref,...L].find(x=>L.includes(x)&&!used.has(x));if(!p)return;const i=Math.max(0,...OBX.map(q=>q.i))+1,q=obNewP(i,p);OBX.push(q);obxSave();PQ=q;obGrid();obSetR();mnR();obStart();return}
+const j=OBX.findIndex(q=>q.i===+a.dataset.obxr);if(j<0)return;const q=OBX[j];OBX.splice(j,1);obxSave();if(PQ===q)PQ=OB;obGrid();obSetR();mnR();obStart()});
+/* клацання в будь-якому місці панелі робить її активною: торгівля, налаштування, гарячі клавіші — в ній */
+document.addEventListener('pointerdown',e=>{const pe=e.target.closest&&e.target.closest('.obpn');if(pe)obAct(obFind(pe.dataset.pi))},true);
 /* ---------- Скальп-бот (v52): лише Bybit Demo, лише поки відкритий екран «Стакан» ----------
    Кожен вхід — ринковий ордер із TP і SL позиції на самій біржі (exchange: tpPct / slPct); без захисту позиція закривається.
    Після виходу з екрана бот зупиняється, а відкриту позицію закриють TP або SL на біржі. */

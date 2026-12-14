@@ -2,10 +2,9 @@
    Лімітка на кілька тіків перед справжньою плотністю, тейк і стоп — на самому ордері на Bybit Demo (дія exchange: sclimit).
    Кожні 3 с бот звіряється з біржею (scstate): лімітку виконано → позиція з TP/SL; плотність зникла чи ослабла → лімітку знято (sccancel).
    Логіка рішень — 06-scwall.js, плотності — 06-density.js. */
-const obDp=()=>+OB.s.dp===1000?1000:200;
 const scwC=()=>{const c=SCB.c;return{...c,wq:(+c.wq||0)/100,dir:+c.dir||0}};
 /* виставити план як лімітку */
-async function scwPlace(pl,w,now){const c=SCB.c,st=SCB.st,sc=dnScore(w.r,now,dnOpt());
+async function scwPlace(pl,w,now){const c=SCB.c,st=SCB.st,sc=dnScore(w.r,now,dnOpt(OB));
 const r=await scCall({action:'sclimit',symbol:sym(OB.pair),side:pl.d>0?'BUY':'SELL',notional:+c.amt,leverage:+c.lev,price:pl.px,tp:pl.tp,sl:pl.sl}),o=r.order||{};
 st.ord={...pl,px:+o.price||pl.px,q:+o.qty||0,tp:+r.tp||pl.tp,sl:+r.sl||pl.sl,link:o.link||'',t:Date.now(),ck:Date.now()};const dg=obDg(pl.px);
 scLog(`Лімітка ${pl.d>0?'Buy':'Sell'} ${n2(st.ord.px,dg)} перед плотністю ${obUsd(w.r.u)} $ (${sc.tag}, ${Math.round(sc.q*100)}%); TP ${n2(st.ord.tp,dg)}, SL ${n2(st.ord.sl,dg)}`)}
@@ -19,7 +18,7 @@ if(why){await scCall({action:'sccancel',symbol:s});st.ord=null;scLog('Ліміт
 function scwDone(r,o){const st=SCB.st,pnl=(r.closed||[]).filter(x=>x.t>=o.t).reduce((a,x)=>a+x.pnl,0);st.n.push(Date.now());if(pnl<0){st.dl-=pnl;st.ls++}else st.ls=0;
 scLog(`Лімітку виконано й позицію вже закрито (TP або SL): результат ${f(pnl)} USDT`)}
 /* один крок бота в режимі «від плотності» (позицію веде scTick) */
-async function scwTick(now){const c=SCB.c,st=SCB.st,V=obView(OB.B,obDp()),o=dnOpt(),C=scwC();
+async function scwTick(now){const c=SCB.c,st=SCB.st,V=obView(OB.B,obDp()),o=dnOpt(OB),C=scwC();
 if(!OB.tk||now-OB.D.t>3000){SCB.why='немає свіжих даних стакану';if(st.ord){SCB.busy=1;try{await scwCheck('немає свіжих даних стакану')}catch(e){SCB.why=e.message}finally{SCB.busy=0}}return}
 if(+c.au&&!st.ord&&now-(SCB.aut||0)>6e5)scwAutoApply(V,now,1);
 if(st.ord){const why=scwKeep(C,st.ord,OB.D,V,now,o);if(!why&&now-(st.ord.ck||0)<3000){SCB.why='лімітка стоїть перед плотністю';return}
@@ -30,7 +29,7 @@ const pl=scwPlan(C,P.w,V,OB.tk);if(!pl){SCB.why='ціна вже біля пло
 SCB.busy=1;try{await scwPlace(pl,P.w,now)}catch(e){scStop('Зупинено: '+e.message)}finally{SCB.busy=0}}
 /* автопідбір: налаштування під пару з того, що бот бачить у стакані й стрічці */
 function scwAutoApply(V,now,quiet){const a=scwAuto(V,OB.D,OB.TL,OB.tk,now);if(!a){SCB.aw=['Ще немає даних стакану — зачекайте кілька секунд.'];return}
-Object.assign(SCB.c,{tp:a.tp,slp:a.slp,ofp:a.ofp,wd:a.wd,wq:Math.round(a.wq*100),wa:a.wa,eta:a.eta});OB.s.mn=a.mn;obsSave();SCB.aut=now;SCB.aw=a.why;
+Object.assign(SCB.c,{tp:a.tp,slp:a.slp,ofp:a.ofp,wd:a.wd,wq:Math.round(a.wq*100),wa:a.wa,eta:a.eta});OB.s.mn=a.mn;obsSave(OB);SCB.aut=now;SCB.aw=a.why;
 try{localStorage.setItem('ox_sc',JSON.stringify(SCB.c))}catch(e){}if(quiet)scLog('Автопідбір: тейк '+n2(a.tp,2)+' %, плотність від '+obUsd(a.mn)+' $');obSetR()}
 /* перевірка налаштувань режиму «від плотності» */
 function scwBad(c){if(!(c.tp>=.1&&c.tp<=5))return'Тейк: від 0,1 до 5 % (менший тейк з\'їдять комісії біржі).';
