@@ -67,3 +67,39 @@ test('Шкала ціни з полями й рівні для драбини', 
   const L = E.chLevels([{ k: 'h', p: 5 }, { k: 'z', t1: 0, p1: 7, t2: 1, p2: 6 }], [{ p: 9, k: 'r' }], [{ p: 4, t: 'Максимум дня' }]);
   assert.deepEqual(J(L), [{ p: 5, k: 'u', t: 'ваш рівень' }, { p: 7, k: 'u', t: 'ваша зона' }, { p: 6, k: 'u', t: 'ваша зона' }, { p: 9, k: 'a', t: 'опір' }, { p: 4, k: 'a', t: 'максимум дня' }]);
 });
+
+test('Масштаб: ширина свічки в межах, x ↔ індекс, видимі свічки', () => {
+  assert.equal(E.chZoom(10, 10), 48); assert.equal(E.chZoom(10, 0.01), 2); assert.equal(E.chZoom(10, 1.1), 11);
+  // 100 свічок, область 200 px, свічка 10 px, живий край, 2 порожні місця справа
+  assert.equal(E.chXi(99, 100, 200, 10, 0), 175);
+  assert.equal(E.chIx(175, 100, 200, 10, 0), 99);
+  assert.deepEqual(J(E.chVis(100, 200, 10, 0)), [81, 99]);
+  // відгорнули на 30 свічок у минуле
+  assert.deepEqual(J(E.chVis(100, 200, 10, 30)), [51, 72]);
+  assert.deepEqual(J(E.chVis(0, 200, 10, 0)), [0, -1]);
+});
+
+test('Масштаб навколо курсора: свічка під x лишається на місці; межі зсуву', () => {
+  const x = 120, i = E.chIx(x, 100, 200, 10, 7), off2 = E.chAnchor(7, 10, 20, x, 200);
+  assert.ok(Math.abs(E.chIx(x, 100, 200, 20, off2) - i) < 1e-9);
+  assert.equal(E.chClampOff(500, 100, 200, 10), 95);
+  assert.equal(E.chClampOff(-100, 100, 200, 10), -16);
+  assert.equal(E.chClampOff(3, 100, 200, 10), 3);
+});
+
+test('Шкала цін: розтягування навколо середини, зсув, межі множника', () => {
+  assert.deepEqual(J(E.chPScale(90, 110, 2)), { lo: 80, hi: 120 });
+  assert.deepEqual(J(E.chPScale(90, 110, 0.5)), { lo: 95, hi: 105 });
+  assert.deepEqual(J(E.chPShift(90, 110, 50, 100)), { lo: 100, hi: 120 });
+  const r = E.chPScale(90, 110, 1000); assert.equal(r.hi - r.lo, 1000);
+});
+
+test('Шкала часу: підписи на круглих свічках, не частіше ніж через 80 px; нові таймфрейми', () => {
+  const K = Array.from({ length: 40 }, (_, i) => ({ t: i * 6e4 }));
+  assert.deepEqual(J(E.chTicks(K, 0, 39, 10, 6e4)), [0, 10, 20, 30]);
+  // місцевий час +2 год: денні свічки, крок ≥ 2 дні
+  const D = Array.from({ length: 6 }, (_, i) => ({ t: i * 864e5 }));
+  assert.deepEqual(J(E.chTicks(D, 0, 5, 40, 864e5)), [0, 2, 4]);
+  assert.deepEqual(J(E.chTicks(K, 0, 39, 10, 6e4, 80, 3e5)), [5, 15, 25, 35]);
+  assert.equal(E.CH_TF[30], 18e5); assert.equal(E.CH_TF[240], 144e5); assert.equal(E.CH_TF.D, 864e5);
+});

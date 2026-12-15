@@ -27,7 +27,7 @@ ws.onopen=()=>{OB.rt=0;OB.st='';for(let i=0;i<args.length;i+=10)ws.send(JSON.str
 ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}if(!m.topic)return;const tp=m.topic.split('.'),sy=tp[tp.length-1],q=P.find(x=>sym(x.pair)===sy);if(!q)return;const n=Date.now();
 if(tp[0]==='orderbook')obApply(q.B,m);
 else if(tp[0]==='publicTrade'){tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
-else if(tp[0]==='kline'){if(+tp[1]===chTf(q)&&q.kf===chTf(q))for(const x of m.data||[])kAdd(q.K,kRow(x))}
+else if(tp[0]==='kline'){const tf=chTf(q);if(tp[1]===String(tf)&&q.kf===tf)for(const x of m.data||[]){const l=q.K[q.K.length-1];kAdd(q.K,kRow(x),CH_KMAX);const v=q.vw,e=q.K[q.K.length-1];if(v&&v.off>.5&&l&&e&&e.t>l.t)v.off+=1}}
 else if(tp[0]==='allLiquidation')chLiq(q.LQ,Array.isArray(m.data)?m.data:[m.data],n);
 q.at=n;if(q===OB)OB.at=n};
 ws.onclose=()=>{clearInterval(OB.ping);if(CUR!=='ob')return;OB.st='Зв\'язок перервано, перепідключаюсь…';OB.rt=Math.min(30,(OB.rt||1)*2);OB.rc=setTimeout(()=>{if(CUR==='ob')obStart()},OB.rt*1000)};
@@ -39,7 +39,7 @@ const head=q=>q===OB?`<b>${esc(q.pair)}</b>${P.length>1?' <span class="mu">· г
 el.className='obgrid n'+Math.min(P.length,4);
 el.innerHTML=`${mob?'':`<div class="obgt"><span class="mu">Стаканів: ${P.length} з ${OB_MAX}</span>${P.length<OB_MAX?'<button class="b sm" data-obadd="1">+ Стакан</button>':''}<span class="mu">Клацніть по панелі, щоб торгувати в ній і бачити її налаштування.</span></div>`}
 ${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${typeof chHeadH==='function'?chHeadH(q):''}</div>
-<div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}<canvas class="mcv" aria-label="Міні-графік ${esc(q.pair)}"></canvas></div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
+<div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}${typeof chCvH==='function'?chCvH(q):''}</div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
 for(const q of P)obTbR(q);obBind()}
 function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();if(typeof mnR==='function'){mnR();mnSheet()}}
 function obOpen(){scR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}

@@ -2,7 +2,7 @@
    Свічки K: [{t,o,h,l,c,v}] за зростанням часу. Зони підтримки й опору — з розворотів (локальних максимумів і мінімумів),
    рівні дня — з денних свічок, теплокарта — заявки стакану по рядках ціни, ліквідації — з потоку allLiquidation Bybit,
    малюнки користувача — горизонтальні рівні (h), похилі лінії (t) і зони (z). */
-const CH_TF={1:6e4,5:3e5,15:9e5,60:36e5};
+const CH_TF={1:6e4,5:3e5,15:9e5,30:18e5,60:36e5,240:144e5,D:864e5};
 /* свічка з потоку kline Bybit → {t,o,h,l,c,v}; оновлення останньої або нова в кінці; не більше max */
 function kRow(x){return{t:+x.start,o:+x.open,h:+x.high,l:+x.low,c:+x.close,v:+x.volume}}
 function kAdd(K,k,max=600){if(!(k&&k.t>0&&k.h>0))return K;const l=K[K.length-1];if(l&&l.t===k.t)K[K.length-1]=k;else if(!l||k.t>l.t){K.push(k);if(K.length>max)K.splice(0,K.length-max)}return K}
@@ -38,3 +38,24 @@ if(hi===lo){hi*=1.001;lo*=.999}const d=(hi-lo)*pad;return{lo:lo-d,hi:hi+d}}
 /* рівні для драбини: ціни ліній користувача, межі зон, автоматичні зони й рівні дня → [{p,k:'u'|'a',t}] */
 function chLevels(dr,sr,day){const L=[];for(const d of dr||[])if(d.k==='h')L.push({p:d.p,k:'u',t:'ваш рівень'});else if(d.k==='z')L.push({p:Math.max(d.p1,d.p2),k:'u',t:'ваша зона'},{p:Math.min(d.p1,d.p2),k:'u',t:'ваша зона'});
 for(const z of sr||[])L.push({p:z.p,k:'a',t:z.k==='r'?'опір':'підтримка'});for(const x of day||[])L.push({p:x.p,k:'a',t:x.t.toLowerCase()});return L}
+/* ---------- масштаб і рух (v56), як у TradingView ----------
+   cw — ширина свічки в пікселях, off — на скільки свічок відгорнули в минуле (0 — живий край, rp порожніх місць справа),
+   pw — ширина області свічок. Індекси свічок рахуються від останньої (n − 1). */
+const CH_CW=[2,48];
+const chZoom=(cw,k)=>Math.min(CH_CW[1],Math.max(CH_CW[0],cw*k));
+/* x-координата центру свічки i і зворотне: індекс (дробовий) під x */
+const chXi=(i,n,pw,cw,off,rp=2)=>pw-cw/2-(n-1+rp-off-i)*cw;
+const chIx=(x,n,pw,cw,off,rp=2)=>n-1+rp-off-(pw-cw/2-x)/cw;
+/* видимі індекси [i0, i1] */
+function chVis(n,pw,cw,off,rp=2){if(!n)return[0,-1];const a=Math.floor(chIx(0,n,pw,cw,off,rp)),b=Math.ceil(chIx(pw,n,pw,cw,off,rp));return[Math.max(0,a),Math.min(n-1,b)]}
+/* новий off після зміни ширини свічки, щоб свічка під x лишилась на місці */
+function chAnchor(off,cw0,cw1,x,pw,rp=2){const rel=rp-off-(pw-cw0/2-x)/cw0;return rp-rel-(pw-cw1/2-x)/cw1}
+/* межі off: у минуле — поки видно хоч 5 свічок, у майбутнє — не більше ніж на 80 % ширини */
+const chClampOff=(off,n,pw,cw)=>Math.min(Math.max(0,n-5),Math.max(-.8*pw/cw,off));
+/* шкала цін: розтягнути / стиснути навколо середини (k > 1 — більший діапазон, графік стискається) і зсунути на dy пікселів */
+function chPScale(lo,hi,k){const m=(lo+hi)/2,h=(hi-lo)/2*Math.min(50,Math.max(.02,k));return{lo:m-h,hi:m+h}}
+function chPShift(lo,hi,dy,H){const d=dy/H*(hi-lo);return{lo:lo+d,hi:hi+d}}
+/* позначки шкали часу: «круглий» крок (хвилини, кратний таймфрейму) не дрібніший за gap пікселів; tzo — зсув місцевого часу в мс */
+const CH_TST=[1,2,5,10,15,30,60,120,180,240,360,720,1440,2880,10080,20160,43200];
+function chTicks(K,i0,i1,cw,tfm,gap=80,tzo=0){const tm=tfm/6e4,need=gap/cw*tm,st=(CH_TST.find(m=>m>=need&&m%tm===0)||Math.ceil(need/tm)*tm)*6e4,L=[];
+for(let i=Math.max(0,i0);i<=i1&&i<K.length;i++)if((K[i].t+tzo)%st===0)L.push(i);return L}
