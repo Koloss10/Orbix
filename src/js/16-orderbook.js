@@ -20,7 +20,7 @@ const obDp=(q=OB)=>+q.s.dp===1000?1000:200;
 function obStop(leave){if(leave&&typeof MN!=='undefined'&&MN.on)mnSet(0);if(leave&&typeof SCB!=='undefined'&&SCB.on)scStop('Зупинено: вихід з екрана «Стакан» (відкриту позицію закриють TP або SL на біржі)');clearInterval(OB.tm);clearInterval(OB.ping);OB.tm=OB.ping=null;clearTimeout(OB.rc);if(OB.ws){OB.ws.onclose=null;try{OB.ws.close()}catch(e){}}OB.ws=null}
 /* одне з'єднання на всі панелі; дані панелей, що не змінились, лишаються (стакан приходить знімком заново) */
 function obStart(){obStop();OB.st='Підключаюсь до Bybit…';const P=obPs();
-for(const q of P){q.B=obNew();if(q.fresh){q.T=[];q.TL=[];q.D=dnNew();q.tk=0;q.LQ=[];q.K=[];q.DY=[];q.kf=0;q.fresh=0}if(typeof chLoad==='function'&&(q.kf!==chTf(q)||!q.K.length))chLoad(q)}
+for(const q of P){q.B=obNew();if(q.fresh){q.T=[];q.TL=[];q.D=dnNew();q.tk=0;q.LQ=[];q.K=[];q.DY=[];q.kf=0;q.fresh=0}if(typeof chLoad==='function'&&(q.kf!==chTf(q)||!q.K.length||Date.now()-q.K[q.K.length-1].t>2*CH_TF[q.kf]))chLoad(q)}
 let ws;try{ws=new WebSocket('wss://stream.bybit.com/v5/public/linear')}catch(e){OB.st='Не вдалося підключитись: '+e.message;obR();return}OB.ws=ws;
 const args=P.flatMap(q=>{const s=sym(q.pair);return['orderbook.'+obDp(q)+'.'+s,'publicTrade.'+s,'kline.'+chTf(q)+'.'+s,'allLiquidation.'+s]});
 ws.onopen=()=>{OB.rt=0;OB.st='';for(let i=0;i<args.length;i+=10)ws.send(JSON.stringify({op:'subscribe',args:args.slice(i,i+10)}));OB.ping=setInterval(()=>{try{ws.send('{"op":"ping"}')}catch(e){}},20000)};
