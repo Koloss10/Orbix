@@ -1,7 +1,7 @@
 /* ---------- Скальп від плотності (v53): робота бота на екрані «Стакан» ----------
    Лімітка на кілька тіків перед справжньою плотністю, тейк і стоп — на самому ордері на Bybit Demo (дія exchange: sclimit).
    Кожні 3 с бот звіряється з біржею (scstate): лімітку виконано → позиція з TP/SL; плотність зникла чи ослабла → лімітку знято (sccancel).
-   Логіка рішень — 06-scwall.js, плотності — 06-density.js. */
+   Логіка рішень — 07-ob-scwall.js, плотності — 07-ob-density.js. */
 const scwC=()=>{const c=SCB.c;return{...c,wq:(+c.wq||0)/100,dir:+c.dir||0}};
 /* виставити план як лімітку */
 async function scwPlace(pl,w,now){const c=SCB.c,st=SCB.st,sc=dnScore(w.r,now,dnOpt(OB));

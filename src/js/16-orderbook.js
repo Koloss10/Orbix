@@ -1,7 +1,7 @@
 /* ---------- Екран «Стакан» (v55): до 10 стаканів із міні-графіками на ПК, один — на телефоні ----------
    Публічний WebSocket Bybit (без ключів, лише читання), одне з'єднання на всі панелі: orderbook, publicTrade, kline й allLiquidation
    кожної пари (ф'ючерси USDT, linear). Підключення лише поки екран відкритий. OB — головна панель (її пару бачить скальп-бот),
-   OBX — додаткові; PQ — активна. Логіка — 06-orderbook.js, 06-ladder.js, 06-chart.js. */
+   OBX — додаткові; PQ — активна. Логіка — 07-ob-orderbook.js, 07-ob-ladder.js, 07-ob-chart.js. */
 const OB={ws:null,i:0,pair:localStorage.getItem('ox_obp')||'BTC/USDT',B:obNew(),T:[],TL:[],D:dnNew(),tk:0,S:null,s:null,ci:0,free:0,cst:0,hv:0,pin:null,V:null,K:[],LQ:[],DY:[],kf:0,fresh:1,st:'',tm:null,ping:null,rt:0,at:0,wk:5};
 {const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s}
 PQ=OB;
