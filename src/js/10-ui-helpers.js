@@ -1,4 +1,7 @@
 /* ===== інтерфейс ===== */
+/* Власна пошта Okavo: 1 — у Supabase налаштовано SMTP і ввімкнено «Confirm email» (docs/email-setup.md).
+   0 — бета без листів: вхід одразу після реєстрації, підказки «листи не надходять». */
+const MAIL=0;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const f=(x,d=2)=>(x>0?'+':x<0?'−':'')+Math.abs(x).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
 const n2=(x,d=0)=>(+x).toLocaleString('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d});
