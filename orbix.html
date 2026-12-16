@@ -1663,125 +1663,6 @@ return{F,n,pos,folds:F.length,oos,wfe,worst,liq,verdict,trH:plan.trH,teH:plan.te
 function wfo(c,o={}){const plan=wfPlan(c,o);if(!plan)return null;return wfSum(plan.P.map(p=>wfFold(c,p,o)),plan)}
 
 
-/* ---------- Міні-графік біля стакану (v55): чиста логіка без мережі й DOM ----------
-   Свічки K: [{t,o,h,l,c,v}] за зростанням часу. Зони підтримки й опору — з розворотів (локальних максимумів і мінімумів),
-   рівні дня — з денних свічок, теплокарта — заявки стакану по рядках ціни, ліквідації — з потоку allLiquidation Bybit,
-   малюнки користувача — горизонтальні рівні (h), похилі лінії (t) і зони (z). */
-const CH_TF={1:6e4,5:3e5,15:9e5,30:18e5,60:36e5,240:144e5,D:864e5};
-/* свічка з потоку kline Bybit → {t,o,h,l,c,v}; оновлення останньої або нова в кінці; не більше max */
-function kRow(x){return{t:+x.start,o:+x.open,h:+x.high,l:+x.low,c:+x.close,v:+x.volume}}
-function kAdd(K,k,max=600){if(!(k&&k.t>0&&k.h>0))return K;const l=K[K.length-1];if(l&&l.t===k.t)K[K.length-1]=k;else if(!l||k.t>l.t){K.push(k);if(K.length>max)K.splice(0,K.length-max)}return K}
-/* середній діапазон свічки (ATR без гепів) за n останніх */
-function chAtr(K,n=14){const L=K.slice(-n);return L.length?L.reduce((s,k)=>s+(k.h-k.l),0)/L.length:0}
-/* зони підтримки й опору: розвороти (вершина вища за w свічок з обох боків), злиті в межах tol;
-   лишаються зони з n ≥ minN дотиків, найсильніші першими; k — 'r' (опір, вище ціни) або 's' (підтримка) */
-function chSR(K,{w=3,tol=0,minN=2,max=6}={}){if(K.length<2*w+3)return[];const last=K[K.length-1].c,tl=tol||Math.max(last*.0015,chAtr(K)*.6),P=[];
-for(let i=w;i<K.length-w;i++){let hi=1,lo=1;for(let j=i-w;j<=i+w;j++){if(j===i)continue;if(K[j].h>K[i].h)hi=0;if(K[j].l<K[i].l)lo=0}if(hi)P.push(K[i].h);if(lo)P.push(K[i].l)}
-P.sort((a,b)=>a-b);const G=[];for(const p of P){const g=G[G.length-1];if(g&&p-g.hi<=tl){g.hi=p;g.s+=p;g.n++}else G.push({lo:p,hi:p,s:p,n:1})}
-return G.filter(g=>g.n>=minN).map(g=>{const p=g.s/g.n,pad=tl*.25;return{p,lo:g.lo-pad,hi:g.hi+pad,n:g.n,k:p>=last?'r':'s'}}).sort((a,b)=>b.n-a.n||Math.abs(a.p-last)-Math.abs(b.p-last)).slice(0,max)}
-/* рівні дня з денних свічок (D — за зростанням часу: …, вчора, сьогодні) */
-function chDay(D){const L=[],t=D[D.length-1],y=D[D.length-2];if(t){L.push({p:t.o,t:'Відкриття дня'},{p:t.h,t:'Максимум дня'},{p:t.l,t:'Мінімум дня'})}
-if(y){L.push({p:y.h,t:'Максимум учора'},{p:y.l,t:'Мінімум учора'})}return L.filter(x=>x.p>0)}
-/* теплокарта ліквідності: заявки стакану V в діапазоні [lo, hi], розкладені на rows рядків (згори вниз), у $ */
-function chHeat(V,lo,hi,rows){const H=new Array(rows).fill(0);if(!(hi>lo)||rows<1)return H;const k=rows/(hi-lo);
-for(const [p,q] of [...V.bids,...V.asks]){if(p<lo||p>hi)continue;const i=Math.min(rows-1,Math.floor((hi-p)*k));H[i]+=p*q}return H}
-/* ліквідації з потоку: S='Buy' — ліквідували лонг (примусовий продаж), 'Sell' — шорт; L — за зростанням часу */
-function chLiq(L,list,now,keep=864e5,max=2000){for(const x of list||[]){const v=+x.v,p=+x.p;if(v>0&&p>0)L.push({t:+x.T||now,s:x.S==='Buy'?1:-1,v,p,u:v*p})}
-let i=0;while(i<L.length&&(now-L[i].t>keep||L.length-i>max))i++;if(i)L.splice(0,i);return L}
-/* малюнки користувача: лише відомі види й скінченні числа; не більше max */
-function chDrSan(L,max=60){return(Array.isArray(L)?L:[]).filter(d=>d&&(d.k==='h'?d.p>0:(d.k==='t'||d.k==='z')&&[d.t1,d.t2,d.p1,d.p2].every(Number.isFinite)&&d.p1>0&&d.p2>0)).slice(-max)
-.map(d=>d.k==='h'?{k:'h',p:+d.p}:{k:d.k,t1:+d.t1,p1:+d.p1,t2:+d.t2,p2:+d.p2})}
-/* відстань від точки (x, y) до малюнка в пікселях; X(t), Y(p) — перетворення в координати полотна */
-function chHit(d,x,y,X,Y){if(d.k==='h')return Math.abs(Y(d.p)-y);const x1=X(d.t1),y1=Y(d.p1),x2=X(d.t2),y2=Y(d.p2);
-if(d.k==='z'){const l=Math.min(x1,x2),r=Math.max(x1,x2),t=Math.min(y1,y2),b=Math.max(y1,y2);return x>=l&&x<=r&&y>=t&&y<=b?0:Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b))}
-const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy,u=L2?Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/L2)):0;return Math.hypot(x-(x1+u*dx),y-(y1+u*dy))}
-/* найближчий малюнок у межах tol пікселів: індекс або -1 */
-function chPick(L,x,y,X,Y,tol=6){let b=-1,bd=tol;L.forEach((d,i)=>{const s=chHit(d,x,y,X,Y);if(s<=bd){bd=s;b=i}});return b}
-/* межі шкали ціни: свічки плюс поточна ціна, з полями pad */
-function chRange(K,extra=[],pad=.08){const P=[...K.flatMap(k=>[k.h,k.l]),...extra].filter(x=>x>0);if(!P.length)return null;let lo=Math.min(...P),hi=Math.max(...P);
-if(hi===lo){hi*=1.001;lo*=.999}const d=(hi-lo)*pad;return{lo:lo-d,hi:hi+d}}
-/* рівні для драбини: ціни ліній користувача, межі зон, автоматичні зони й рівні дня → [{p,k:'u'|'a',t}] */
-function chLevels(dr,sr,day){const L=[];for(const d of dr||[])if(d.k==='h')L.push({p:d.p,k:'u',t:'ваш рівень'});else if(d.k==='z')L.push({p:Math.max(d.p1,d.p2),k:'u',t:'ваша зона'},{p:Math.min(d.p1,d.p2),k:'u',t:'ваша зона'});
-for(const z of sr||[])L.push({p:z.p,k:'a',t:z.k==='r'?'опір':'підтримка'});for(const x of day||[])L.push({p:x.p,k:'a',t:x.t.toLowerCase()});return L}
-/* ---------- масштаб і рух (v56), як у TradingView ----------
-   cw — ширина свічки в пікселях, off — на скільки свічок відгорнули в минуле (0 — живий край, rp порожніх місць справа),
-   pw — ширина області свічок. Індекси свічок рахуються від останньої (n − 1). */
-const CH_CW=[2,48];
-const chZoom=(cw,k)=>Math.min(CH_CW[1],Math.max(CH_CW[0],cw*k));
-/* x-координата центру свічки i і зворотне: індекс (дробовий) під x */
-const chXi=(i,n,pw,cw,off,rp=2)=>pw-cw/2-(n-1+rp-off-i)*cw;
-const chIx=(x,n,pw,cw,off,rp=2)=>n-1+rp-off-(pw-cw/2-x)/cw;
-/* видимі індекси [i0, i1] */
-function chVis(n,pw,cw,off,rp=2){if(!n)return[0,-1];const a=Math.floor(chIx(0,n,pw,cw,off,rp)),b=Math.ceil(chIx(pw,n,pw,cw,off,rp));return[Math.max(0,a),Math.min(n-1,b)]}
-/* новий off після зміни ширини свічки, щоб свічка під x лишилась на місці */
-function chAnchor(off,cw0,cw1,x,pw,rp=2){const rel=rp-off-(pw-cw0/2-x)/cw0;return rp-rel-(pw-cw1/2-x)/cw1}
-/* межі off: у минуле — поки видно хоч 5 свічок, у майбутнє — не більше ніж на 80 % ширини */
-const chClampOff=(off,n,pw,cw)=>Math.min(Math.max(0,n-5),Math.max(-.8*pw/cw,off));
-/* шкала цін: розтягнути / стиснути навколо середини (k > 1 — більший діапазон, графік стискається) і зсунути на dy пікселів */
-function chPScale(lo,hi,k){const m=(lo+hi)/2,h=(hi-lo)/2*Math.min(50,Math.max(.02,k));return{lo:m-h,hi:m+h}}
-function chPShift(lo,hi,dy,H){const d=dy/H*(hi-lo);return{lo:lo+d,hi:hi+d}}
-/* позначки шкали часу: «круглий» крок (хвилини, кратний таймфрейму) не дрібніший за gap пікселів; tzo — зсув місцевого часу в мс */
-const CH_TST=[1,2,5,10,15,30,60,120,180,240,360,720,1440,2880,10080,20160,43200];
-function chTicks(K,i0,i1,cw,tfm,gap=80,tzo=0){const tm=tfm/6e4,need=gap/cw*tm,st=(CH_TST.find(m=>m>=need&&m%tm===0)||Math.ceil(need/tm)*tm)*6e4,L=[];
-for(let i=Math.max(0,i0);i<=i1&&i<K.length;i++)if((K[i].t+tzo)%st===0)L.push(i);return L}
-/* ---------- Плотності для скальп-бота (v53): чиста логіка без мережі й DOM ----------
-   Плотність — рівень стакану, обсяг якого в $ ≥ o.min і ≥ o.k × медіани видимих рівнів (обох боків).
-   Трекер пам'ятає кожну плотність: коли з'явилась (f), найбільший обсяг (pk), скільки з неї з'їли угодами (eat),
-   скільки зняли заявками (cx) і скільки зняли саме тоді, коли ціна була поруч (cxn) — так видно підставні.
-   Дотик ціни й результат (відскок bn / пробій br) рахуються для статистики пари — нею користуються стратегія й автопідбір.
-   V — вигляд стакану з obView (bids за спаданням, asks за зростанням), T — угоди {t, s: 1 купівля / −1 продаж, v, p}. */
-const DN_DEF={min:50000,k:6,near:.003,touch:.0005,bnc:.0015,young:10,old:30,spoof:.5,keep:300};
-const dnNew=()=>({w:new Map(),h:[],st:{bn:0,br:0},t:0});
-const dnKey=(s,p)=>(s>0?'b':'a')+p;
-/* медіана обсягу рівнів у $ (обидва боки) */
-function dnMed(V){return obMed([...V.bids,...V.asks].map(([p,q])=>p*q))}
-/* кандидати в плотності: [{s, p, q, u (у $), x (у скільки разів більша за медіану)}] */
-function dnFind(V,o=DN_DEF){const m=dnMed(V);if(!(m>0))return[];const out=[];
-for(const [s,L] of [[1,V.bids],[-1,V.asks]])for(const [p,q] of L){const u=p*q;if(u>=o.min&&u>=o.k*m)out.push({s,p,q,u,x:u/m})}return out}
-/* угоди по ціні плотності: агресивний продаж «їсть» плотність покупців, купівля — продавців */
-function dnTrades(D,list){for(const x of list||[])for(const r of D.w.values())if(r.p===x.p&&x.s===-r.s){r.eat+=x.v;r.pend+=x.v;r.le=x.t||r.le}return D}
-/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою. Зміна стакану буває раніше за угоду,
-   тож «знято» підтверджується на наступному кроці (pcx): угоди, що прийшли із запізненням, його зменшують */
-const dnFlush=r=>{if(r.pcx){r.cx+=r.pcx;if(r.pcn)r.cxn+=r.pcx}r.pcx=0;r.pcn=0};
-function dnDrop(r,q,mid,o){if(r.pcx){const late=Math.min(r.pcx,r.pend);r.pend-=late;r.pcx-=late;dnFlush(r)}
-const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend);r.pend=0;r.pcx=d-tr;r.pcn=Math.abs(mid-r.p)/mid<=o.near?1:0}
-/* дотик і результат: ціна підійшла на o.touch → чекаємо відскоку на o.bnc від плотності, поки вона стоїть */
-function dnTouch(D,r,mid,o){const dist=r.s*(mid-r.p)/mid;if(dist<=o.touch){if(!r.tc)r.tc=1;return}
-if(r.tc&&dist>=o.bnc){r.tc=0;r.bn++;D.st.bn++}}
-/* закрити запис: причина — пробили (ціна пройшла крізь рівень), з'їли, зняли, поза стаканом */
-function dnEnd(D,r,mid,inView,now,o){dnFlush(r);let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
-else if(!inView)why='поза стаканом';else why=r.cx>r.eat?'зняли':'з\'їли';
-D.w.delete(dnKey(r.s,r.p));D.h.unshift({...r,why,end:now});const cut=now-o.keep*1e3;D.h=D.h.filter((x,i)=>i<200&&x.end>=cut)}
-/* «переставили»: щойно знята плотність того ж боку схожого розміру з'явилась на іншій ціні */
-function dnMoved(D,c,now){const h=D.h.find(x=>x.s===c.s&&x.why==='зняли'&&now-x.end<3000&&Math.abs(x.pk-c.q)<=.3*x.pk);return h?(h.mv||0)+1:0}
-/* оновити трекер новим виглядом стакану */
-function dnTrack(D,V,now,o=DN_DEF){if(!(V.mid>0))return D;const mid=V.mid,cand=dnFind(V,o),bk=new Map(V.bids),ak=new Map(V.asks);
-const lo=V.bids.length?V.bids[V.bids.length-1][0]:mid,hi=V.asks.length?V.asks[V.asks.length-1][0]:mid;
-for(const r of [...D.w.values()]){const q=(r.s>0?bk:ak).get(r.p)||0,inView=r.p>=lo&&r.p<=hi;if(!inView){dnEnd(D,r,mid,0,now,o);continue}dnDrop(r,q,mid,o);r.q=q;
-if(q*r.p<o.min*.5){dnEnd(D,r,mid,inView,now,o);continue}r.u=q*r.p;r.pk=Math.max(r.pk,q);r.l=now;dnTouch(D,r,mid,o)}
-for(const c of cand){const k=dnKey(c.s,c.p),r=D.w.get(k);if(r){r.x=c.x;continue}
-const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,pcx:0,pcn:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};
-/* та сама ціна: щойно знята й поставлена знову плотність не починає з чистого аркуша */
-const h=D.h.find(x=>x.s===c.s&&x.p===c.p&&x.why==='зняли'&&now-x.end<6e4);if(h){n.cx=h.cx;n.cxn=h.cxn;n.mv=Math.max(n.mv,(h.mv||0)+1);n.pk=Math.max(h.pk,c.q)}D.w.set(k,n);dnTouch(D,n,mid,o)}
-D.t=now;return D}
-/* оцінка плотності: q — якість 0…1 (вища — більше схожа на справжню), tag — коротко для людини */
-function dnScore(r,now,o=DN_DEF){const age=(now-r.f)/1e3,cxn=r.pk>0?r.cxn/r.pk:0,ice=r.eat>=r.pk,eatNow=r.le&&now-r.le<5e3;
-let q=.4+Math.min(.3,age/(o.old*4))+(r.eat>0?.1:0)+(ice?.2:0)+Math.min(.2,r.bn*.07)-Math.min(.6,cxn*1.2)-Math.min(.3,r.mv*.15);q=Math.max(0,Math.min(1,q));
-const tag=cxn>=o.spoof||r.mv>=2?'підставна?':ice?'айсберг':eatNow?'їдять':age<o.young?'нова':age>=o.old?'стоїть':'нова';return{q,tag,age}}
-/* за скільки секунд з'їдять: обсяг плотності / швидкість агресивних угод у її бік за останні ms (Infinity — угод немає) */
-function dnEta(r,T,now,ms=6e4){let v=0;for(const x of T){if(now-x.t>ms)break;if(x.s===-r.s)v+=x.v}const rate=v/(ms/1e3);return rate>0?r.q/rate:Infinity}
-/* частка відскоків від плотностей пари після дотику (null — ще мало дотиків) */
-function dnBounce(D,min=3){const n=D.st.bn+D.st.br;return n>=min?D.st.bn/n:null}
-/* крок ціни стакану: найменша різниця сусідніх рівнів */
-function obTick(V){let t=Infinity;for(const L of [V.bids,V.asks])for(let i=1;i<L.length;i++){const d=Math.abs(L[i][0]-L[i-1][0]);if(d>0&&d<t)t=d}return Number.isFinite(t)?+t.toPrecision(6):0}
-/* групування рівнів у рядки кроку step: покупці — вниз (floor), продавці — вгору (ceil), щоб не перехрестились через середину */
-const obRow=(p,step,up)=>{const k=p/step,r=up?Math.ceil(k-1e-9):Math.floor(k+1e-9);return+(r*step).toPrecision(12)};
-function obGroup(L,step,up){const M=new Map();for(const [p,q] of L){const r=obRow(p,step,up);M.set(r,(M.get(r)||0)+q)}return[...M].sort((x,y)=>up?x[0]-y[0]:y[0]-x[0])}
-/* довга стрічка для кластерів: угоди по часу (старі спереду), лише за keep мс і не більше max */
-function tlAdd(L,list,now,keep=9e5,max=6e4){for(const x of list||[]){const v=+x.v,p=+x.p;if(v>0&&p>0)L.push({t:+x.T||now,s:x.S==='Sell'?-1:1,v,p})}
-let i=0;while(i<L.length&&(now-L[i].t>keep||L.length-i>max))i++;if(i)L.splice(0,i);return L}
-/* кластери: обсяг купівель (b) і продажів (s) по рядках кроку step за останні ms */
-function clBuild(L,now,ms,step){const M=new Map();for(let i=L.length-1;i>=0;i--){const x=L[i];if(now-x.t>ms)break;const r=+(Math.round(x.p/step)*step).toPrecision(12),c=M.get(r)||{b:0,s:0};if(x.s>0)c.b+=x.v;else c.s+=x.v;M.set(r,c)}return M}
 /* ---------- Лабораторія чесності (v58): чи дає вхід стратегії перевагу над випадковим входом ----------
    Той самий бот (сітка, тейк, стоп, виходи за сигналом, умови докупівель), але вхід — випадковий з тією самою частотою сигналів.
    Якщо результат стратегії не кращий за більшість випадкових прогонів, перевага — від сітки й ринку, а не від індикаторів входу.
@@ -1822,81 +1703,6 @@ function bxSig(g){const o={};for(const k of Object.keys(g||{}).sort())if(k[0]!==
 const bxFor=(E,per)=>{const b=bxOf(E.st,per*.3/24,Date.now());return b?{...b,k:bxSig(normG({...DEF,...E.g})),b:+E.g.base||0}:null};
 /* очікування дійсне, лише якщо налаштування бота не змінювались після підбору */
 const bxLive=g=>g&&g._bx&&g._bx.k===bxSig(g)?g._bx:null;
-/* ---------- Драбина стакану в стилі скальп-терміналів (v54): чиста логіка без мережі й DOM ----------
-   Суцільна драбина: кожен крок ціни, навіть порожній; стрічка угод кружечками й кластери кількома стовпчиками часу біля своїх цін.
-   Налаштування стакану (LD_DEF) зберігаються окремо для кожної пари, базові — для нових пар. */
-const LD_DEF={st:1,dp:200,n:20,auto:1,b1:0,b2:0,mn:50000,vu:1,kk:1,dg:2,tm:0,ta:0,cw:1,cn:3};
-/* межі налаштувань: st — крок у тіках, n — рядків з кожного боку від центру, vu — обсяг у $ (1) або в монетах (0),
-   kk — скорочувати тисячі (1K, 1M), dg — знаків після коми в обсязі, tm — стрічка: угоди від, $; ta — склеювати угоди за, мс;
-   cw — хвилин в одному стовпчику кластерів, cn — скільки стовпчиків */
-const LD_LIM={st:[1,1000],dp:[200,1000],n:[8,40],auto:[0,1],b1:[0,1e12],b2:[0,1e12],mn:[0,1e12],vu:[0,1],kk:[0,1],dg:[0,8],tm:[0,1e9],ta:[0,5000],cw:[1,60],cn:[1,8]};
-function ldSan(s){const o={...LD_DEF};for(const k in LD_DEF){const v=+(s||{})[k],[lo,hi]=LD_LIM[k];if(Number.isFinite(v))o[k]=Math.min(hi,Math.max(lo,v))}
-for(const k of ['st','n','dg','cn','cw','auto','vu','kk'])o[k]=Math.round(o[k]);o.dp=o.dp>=1000?1000:200;return o}
-/* сховище: {b: базові, p: {пара: свої}}; старий плоский формат (v53) стає базовим */
-function ldStore(raw){let j=raw;if(typeof raw==='string'){try{j=JSON.parse(raw||'{}')}catch(e){j={}}}j=j&&typeof j==='object'?j:{};
-return j.b||j.p?{b:ldSan(j.b),p:Object.fromEntries(Object.entries(j.p||{}).map(([k,v])=>[k,ldSan(v)]))}:{b:ldSan(j),p:{}}}
-const ldFor=(S,pair)=>({...(S.p[pair]||S.b)});
-/* центр драбини (індекс кроку): перший раз — на ціні; з автоцентром — повертається, коли ціна відійшла на третину висоти */
-function ldCenter(ci,mid,step,n,auto){const mi=Math.round(mid/step);if(!ci||!Number.isFinite(ci))return mi;return auto&&Math.abs(mi-ci)>n/3?mi:ci}
-/* рядки від ci+n до ci−n кроків (згори вниз): обсяг продавців a і покупців b, сторона sd: a — продавці, b — покупці, s — спред */
-function ldRows(V,step,ci,n){const A=new Map(obGroup(V.asks,step,true)),B=new Map(obGroup(V.bids,step,false)),ka=V.ba?obRow(V.ba,step,true):Infinity,kb=V.bb?obRow(V.bb,step,false):-Infinity,R=[];
-for(let i=n;i>=-n;i--){const p=+((ci+i)*step).toPrecision(12);R.push({p,a:A.get(p)||0,b:B.get(p)||0,sd:p>=ka?'a':p<=kb?'b':'s'})}return R}
-const ldKey=(p,step)=>+(Math.round(p/step)*step).toPrecision(12);
-/* кластери стовпчиками: [0] — поточний (від початку хвилини/періоду), далі старіші; у кожному Map ціна → {b, s} */
-function ldCols(L,now,colMs,cn,step){const t0=Math.floor(now/colMs)*colMs,C=Array.from({length:cn},()=>new Map());
-for(let i=L.length-1;i>=0;i--){const x=L[i],j=x.t>=t0?0:Math.floor((t0-1-x.t)/colMs)+1;if(j>=cn)break;const k=ldKey(x.p,step),c=C[j].get(k)||{b:0,s:0};if(x.s>0)c.b+=x.v;else c.s+=x.v;C[j].set(k,c)}
-return C.map((M,j)=>({t:t0-j*colMs,M}))}
-/* стрічка-кружечки: угоди за win мс (T — нові спереду); підряд угоди однієї сторони за тією ж ціною в межах ta мс склеюються;
-   лишаються ті, що від min $; результат — нові спереду */
-function ldTape(T,now,{min=0,ta=0,win=6e4}={}){const out=[];for(let i=T.length-1;i>=0;i--){const x=T[i];if(now-x.t>win)continue;const l=out[out.length-1];
-if(l&&ta>0&&l.s===x.s&&l.p===x.p&&x.t-l.t0<=ta){l.v+=x.v;l.t=x.t;l.n++}else out.push({p:x.p,s:x.s,v:x.v,t:x.t,t0:x.t,n:1})}
-return out.filter(x=>x.v*x.p>=min).reverse()}
-/* формат обсягу: kk — скорочення тисяч (1,5K, 2,3M), інакше dg знаків після коми */
-function ldFmt(x,kk,dg){if(!(x>0))return'';if(kk){const u=x>=1e9?[1e9,'B']:x>=1e6?[1e6,'M']:x>=1e3?[1e3,'K']:null;if(u){const v=x/u[0];return String(+v.toFixed(v>=100?0:v>=10?1:2))+u[1]}}
-const d=x>=100?Math.min(dg,0):x>=1?Math.min(dg,2):dg;return String(+x.toFixed(Math.max(0,d)))}
-/* лінійка: відстань ціни p від спреду у частках (вище — від кращого продавця, нижче — від кращого покупця) */
-function ldRuler(p,V){if(!(V.mid>0))return 0;const ref=V.ba&&p>=V.ba?V.ba:V.bb&&p<=V.bb?V.bb:V.mid;return(p-ref)/ref}
-/* ---------- Ручна торгівля зі стакану (лише Bybit Demo): сторона кліку й тейк / стоп за відсотками ---------- */
-/* клік по ціні: нижче спреду (або нижня половина спреду) — купити лімітом, вище — продати */
-function mnSide(p,V){if(!(V.mid>0))return'';return p<V.mid||(p===V.mid&&V.bb&&p<=V.bb)?'BUY':p>V.mid?'SELL':''}
-const mnRound=(x,t)=>{if(!(t>0))return x;const d=Math.max(0,-Math.floor(Math.log10(t)+1e-9));return+(Math.round(x/t)*t).toFixed(d)};
-/* tp/sl у відсотках (0 — без них) → ціни, округлені до тіку */
-function mnPlan(side,px,tpP,slP,tick){const k=side==='BUY'?1:-1;return{tp:tpP>0?mnRound(px*(1+k*tpP/100),tick):0,sl:slP>0?mnRound(px*(1-k*slP/100),tick):0}}
-/* лімітка, що одразу зіграє як ринкова: купівля вище кращого продавця чи продаж нижче кращого покупця */
-function mnCross(side,p,V){return side==='BUY'?!!V.ba&&p>V.ba:side==='SELL'?!!V.bb&&p<V.bb:false}
-/* ---------- Стакан і стрічка угод (v51): чиста логіка без мережі й DOM ----------
-   Повідомлення Bybit V5 (публічний WebSocket): orderbook.<глибина>.<символ> — snapshot / delta (обсяг "0" — рівень зник;
-   u = 1 — повний знімок після перезапуску сервісу біржі), publicTrade.<символ> — угоди {T, S: Buy | Sell, v, p}.
-   Ціни й обсяги — числа; рівні зберігаються в Map, відсортований вигляд будує obView. */
-function obNew(){return{b:new Map(),a:new Map(),u:0,seq:0,t:0}}
-function obApply(B,m){const d=m&&m.data;if(!d)return B;const snap=m.type==='snapshot'||d.u===1;if(snap){B.b.clear();B.a.clear()}
-for(const [s,L] of [['b',d.b],['a',d.a]])for(const [p,v] of L||[]){const px=+p,q=+v;if(!(px>0))continue;if(q>0)B[s].set(px,q);else B[s].delete(px)}
-B.u=d.u||0;B.seq=d.seq||0;B.t=m.cts||m.ts||0;return B}
-/* n кращих рівнів з кожного боку: bids — за спаданням ціни, asks — за зростанням; mid, спред (частка) */
-function obView(B,n=20){const bids=[...B.b].sort((x,y)=>y[0]-x[0]).slice(0,n),asks=[...B.a].sort((x,y)=>x[0]-y[0]).slice(0,n),bb=bids[0]?bids[0][0]:0,ba=asks[0]?asks[0][0]:0;
-return{bids,asks,bb,ba,mid:bb&&ba?(bb+ba)/2:bb||ba,spr:bb&&ba?(ba-bb)/((bb+ba)/2):0}}
-const obMed=a=>{const s=a.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
-/* стіни: рівні, обсяг яких ≥ k × медіани видимих рівнів (обох боків) */
-function obWalls(V,k=5){const m=obMed([...V.bids,...V.asks].map(x=>x[1]));if(!(m>0))return{m:0,b:[],a:[]};const w=L=>L.filter(x=>x[1]>=k*m).map(x=>({p:x[0],v:x[1],x:x[1]/m}));return{m,b:w(V.bids),a:w(V.asks)}}
-/* перекіс стакана в межах pct від середини: (покупці − продавці) / сума, −1…1 */
-function obImb(V,pct=.005){if(!(V.mid>0))return 0;const lo=V.mid*(1-pct),hi=V.mid*(1+pct);let b=0,a=0;for(const [p,v] of V.bids)if(p>=lo)b+=v;for(const [p,v] of V.asks)if(p<=hi)a+=v;return b+a>0?(b-a)/(b+a):0}
-/* стрічка: останні max угод (нові спереду); дельта за вікно ms — агресивні покупки мінус продажі (у базовій монеті й частка обсягу) */
-function tpAdd(T,list,max=300){for(const x of list||[]){const v=+x.v,p=+x.p;if(!(v>0&&p>0))continue;T.unshift({t:+x.T||0,s:x.S==='Sell'?-1:1,v,p})}if(T.length>max)T.length=max;return T}
-function tpDelta(T,now,ms){let b=0,s=0;for(const x of T){if(now-x.t>ms)break;if(x.s>0)b+=x.v;else s+=x.v}return{d:b-s,v:b+s,r:b+s>0?(b-s)/(b+s):0}}
-/* великі угоди: обсяг ≥ k × медіани угод у стрічці */
-function tpBig(T,k=5){const m=obMed(T.map(x=>x.v));return m>0?T.filter(x=>x.v>=k*m):[]}
-/* ---------- Скальп-бот (v52): рішення про вхід за стаканом і стрічкою ----------
-   S — знімок ринку {mid, d1 (дельта 1 хв, −1…1), v1 (обсяг угод за 1 хв), im (перекіс ±0,5 %), wb/wa (найближча стіна покупців / продавців,
-   відстань від ціни у частках, 0 — немає)}; c — налаштування; st — стан {pos, last, n:[часи входів], day, dl (збиток за добу), ls (поспіль збиткових)}.
-   Long: покупці агресивні (d1 ≥ c.dt), у стакані перевага покупців (im ≥ c.it), а якщо c.ww — стіна покупців не далі c.ww нижче ціни. Short — дзеркально.
-   Блоки: позиція вже є, пауза після угоди c.cd с, більше c.mh входів за годину, збиток за добу ≥ c.ml, c.mls збиткових поспіль. */
-function scBlock(c,st,now){if(st.pos)return'позиція відкрита';if(now-(st.last||0)<(c.cd||60)*1e3)return'пауза після угоди';
-const h=(st.n||[]).filter(t=>now-t<36e5).length;if(c.mh>0&&h>=c.mh)return'ліміт угод за годину';if(c.ml>0&&(st.dl||0)>=c.ml)return'ліміт збитку за добу';if(c.mls>0&&(st.ls||0)>=c.mls)return'збиткові угоди поспіль';return''}
-function scDecide(c,S,st,now){const b=scBlock(c,st,now);if(b)return{d:0,why:b};if(!(S.mid>0)||!(S.v1>0))return{d:0,why:'мало даних'};
-const L=c.dir!==-1&&S.d1>=c.dt&&S.im>=c.it&&(!c.ww||(S.wb>0&&S.wb<=c.ww)),Sh=c.dir!==1&&S.d1<=-c.dt&&S.im<=-c.it&&(!c.ww||(S.wa>0&&S.wa<=c.ww));
-return L&&!Sh?{d:1,why:'покупці сильніші'}:Sh&&!L?{d:-1,why:'продавці сильніші'}:{d:0,why:'немає сигналу'}}
-/* найближча стіна з кожного боку: відстань від середини у частках (0 — немає) */
-function scWalls(V,W){const nb=W.b.length?Math.max(...W.b.map(x=>x.p)):0,na=W.a.length?Math.min(...W.a.map(x=>x.p)):0;return{wb:nb&&V.mid?(V.mid-nb)/V.mid:0,wa:na&&V.mid?(na-V.mid)/V.mid:0}}
 /* ---------- Ризик портфеля (v50): кореляції пар і загальний ризик відкритих позицій ----------
    P — позиції [{pair, v}] (v — вартість у USDT зі знаком: Long > 0, Short < 0; одна пара може повторюватись),
    S — годинні свічки пар {pair: [{t, c}]}; рахується за останні n годин спільної історії (лише закриті свічки).
@@ -2018,6 +1824,200 @@ function quality(g,per,dep){normG(g);const A=aggC(hist(dk(g)),g.tf||1);return qu
 function qualityWF(g,ex,per,o={folds:6,ns:4}){normG(g);const c={pair:g.pair,ex,fut:g.fut,per,amt:g.base*ladder(g),tf:g.tf||1,dr:g.d,lev:g.lev||1},w=wfo(c,o);if(!w)return null;
 const tS=w.F[0].trE,A=aggC(hist(dk(g)),g.tf||1),e=entry(A,g),j0=lbT(A,tS),dep=g.base*ladder(g),s=summ(run(A.slice(j0),e.slice(j0),g,0,0,dep),dep);
 return{...w,mine:s.roi,dep}}
+/* ---------- Міні-графік біля стакану (v55): чиста логіка без мережі й DOM ----------
+   Свічки K: [{t,o,h,l,c,v}] за зростанням часу. Зони підтримки й опору — з розворотів (локальних максимумів і мінімумів),
+   рівні дня — з денних свічок, теплокарта — заявки стакану по рядках ціни, ліквідації — з потоку allLiquidation Bybit,
+   малюнки користувача — горизонтальні рівні (h), похилі лінії (t) і зони (z). */
+const CH_TF={1:6e4,5:3e5,15:9e5,30:18e5,60:36e5,240:144e5,D:864e5};
+/* свічка з потоку kline Bybit → {t,o,h,l,c,v}; оновлення останньої або нова в кінці; не більше max */
+function kRow(x){return{t:+x.start,o:+x.open,h:+x.high,l:+x.low,c:+x.close,v:+x.volume}}
+function kAdd(K,k,max=600){if(!(k&&k.t>0&&k.h>0))return K;const l=K[K.length-1];if(l&&l.t===k.t)K[K.length-1]=k;else if(!l||k.t>l.t){K.push(k);if(K.length>max)K.splice(0,K.length-max)}return K}
+/* середній діапазон свічки (ATR без гепів) за n останніх */
+function chAtr(K,n=14){const L=K.slice(-n);return L.length?L.reduce((s,k)=>s+(k.h-k.l),0)/L.length:0}
+/* зони підтримки й опору: розвороти (вершина вища за w свічок з обох боків), злиті в межах tol;
+   лишаються зони з n ≥ minN дотиків, найсильніші першими; k — 'r' (опір, вище ціни) або 's' (підтримка) */
+function chSR(K,{w=3,tol=0,minN=2,max=6}={}){if(K.length<2*w+3)return[];const last=K[K.length-1].c,tl=tol||Math.max(last*.0015,chAtr(K)*.6),P=[];
+for(let i=w;i<K.length-w;i++){let hi=1,lo=1;for(let j=i-w;j<=i+w;j++){if(j===i)continue;if(K[j].h>K[i].h)hi=0;if(K[j].l<K[i].l)lo=0}if(hi)P.push(K[i].h);if(lo)P.push(K[i].l)}
+P.sort((a,b)=>a-b);const G=[];for(const p of P){const g=G[G.length-1];if(g&&p-g.hi<=tl){g.hi=p;g.s+=p;g.n++}else G.push({lo:p,hi:p,s:p,n:1})}
+return G.filter(g=>g.n>=minN).map(g=>{const p=g.s/g.n,pad=tl*.25;return{p,lo:g.lo-pad,hi:g.hi+pad,n:g.n,k:p>=last?'r':'s'}}).sort((a,b)=>b.n-a.n||Math.abs(a.p-last)-Math.abs(b.p-last)).slice(0,max)}
+/* рівні дня з денних свічок (D — за зростанням часу: …, вчора, сьогодні) */
+function chDay(D){const L=[],t=D[D.length-1],y=D[D.length-2];if(t){L.push({p:t.o,t:'Відкриття дня'},{p:t.h,t:'Максимум дня'},{p:t.l,t:'Мінімум дня'})}
+if(y){L.push({p:y.h,t:'Максимум учора'},{p:y.l,t:'Мінімум учора'})}return L.filter(x=>x.p>0)}
+/* теплокарта ліквідності: заявки стакану V в діапазоні [lo, hi], розкладені на rows рядків (згори вниз), у $ */
+function chHeat(V,lo,hi,rows){const H=new Array(rows).fill(0);if(!(hi>lo)||rows<1)return H;const k=rows/(hi-lo);
+for(const [p,q] of [...V.bids,...V.asks]){if(p<lo||p>hi)continue;const i=Math.min(rows-1,Math.floor((hi-p)*k));H[i]+=p*q}return H}
+/* ліквідації з потоку: S='Buy' — ліквідували лонг (примусовий продаж), 'Sell' — шорт; L — за зростанням часу */
+function chLiq(L,list,now,keep=864e5,max=2000){for(const x of list||[]){const v=+x.v,p=+x.p;if(v>0&&p>0)L.push({t:+x.T||now,s:x.S==='Buy'?1:-1,v,p,u:v*p})}
+let i=0;while(i<L.length&&(now-L[i].t>keep||L.length-i>max))i++;if(i)L.splice(0,i);return L}
+/* малюнки користувача: лише відомі види й скінченні числа; не більше max */
+function chDrSan(L,max=60){return(Array.isArray(L)?L:[]).filter(d=>d&&(d.k==='h'?d.p>0:(d.k==='t'||d.k==='z')&&[d.t1,d.t2,d.p1,d.p2].every(Number.isFinite)&&d.p1>0&&d.p2>0)).slice(-max)
+.map(d=>d.k==='h'?{k:'h',p:+d.p}:{k:d.k,t1:+d.t1,p1:+d.p1,t2:+d.t2,p2:+d.p2})}
+/* відстань від точки (x, y) до малюнка в пікселях; X(t), Y(p) — перетворення в координати полотна */
+function chHit(d,x,y,X,Y){if(d.k==='h')return Math.abs(Y(d.p)-y);const x1=X(d.t1),y1=Y(d.p1),x2=X(d.t2),y2=Y(d.p2);
+if(d.k==='z'){const l=Math.min(x1,x2),r=Math.max(x1,x2),t=Math.min(y1,y2),b=Math.max(y1,y2);return x>=l&&x<=r&&y>=t&&y<=b?0:Math.hypot(Math.max(l-x,0,x-r),Math.max(t-y,0,y-b))}
+const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy,u=L2?Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/L2)):0;return Math.hypot(x-(x1+u*dx),y-(y1+u*dy))}
+/* найближчий малюнок у межах tol пікселів: індекс або -1 */
+function chPick(L,x,y,X,Y,tol=6){let b=-1,bd=tol;L.forEach((d,i)=>{const s=chHit(d,x,y,X,Y);if(s<=bd){bd=s;b=i}});return b}
+/* межі шкали ціни: свічки плюс поточна ціна, з полями pad */
+function chRange(K,extra=[],pad=.08){const P=[...K.flatMap(k=>[k.h,k.l]),...extra].filter(x=>x>0);if(!P.length)return null;let lo=Math.min(...P),hi=Math.max(...P);
+if(hi===lo){hi*=1.001;lo*=.999}const d=(hi-lo)*pad;return{lo:lo-d,hi:hi+d}}
+/* рівні для драбини: ціни ліній користувача, межі зон, автоматичні зони й рівні дня → [{p,k:'u'|'a',t}] */
+function chLevels(dr,sr,day){const L=[];for(const d of dr||[])if(d.k==='h')L.push({p:d.p,k:'u',t:'ваш рівень'});else if(d.k==='z')L.push({p:Math.max(d.p1,d.p2),k:'u',t:'ваша зона'},{p:Math.min(d.p1,d.p2),k:'u',t:'ваша зона'});
+for(const z of sr||[])L.push({p:z.p,k:'a',t:z.k==='r'?'опір':'підтримка'});for(const x of day||[])L.push({p:x.p,k:'a',t:x.t.toLowerCase()});return L}
+/* ---------- масштаб і рух (v56), як у TradingView ----------
+   cw — ширина свічки в пікселях, off — на скільки свічок відгорнули в минуле (0 — живий край, rp порожніх місць справа),
+   pw — ширина області свічок. Індекси свічок рахуються від останньої (n − 1). */
+const CH_CW=[2,48];
+const chZoom=(cw,k)=>Math.min(CH_CW[1],Math.max(CH_CW[0],cw*k));
+/* x-координата центру свічки i і зворотне: індекс (дробовий) під x */
+const chXi=(i,n,pw,cw,off,rp=2)=>pw-cw/2-(n-1+rp-off-i)*cw;
+const chIx=(x,n,pw,cw,off,rp=2)=>n-1+rp-off-(pw-cw/2-x)/cw;
+/* видимі індекси [i0, i1] */
+function chVis(n,pw,cw,off,rp=2){if(!n)return[0,-1];const a=Math.floor(chIx(0,n,pw,cw,off,rp)),b=Math.ceil(chIx(pw,n,pw,cw,off,rp));return[Math.max(0,a),Math.min(n-1,b)]}
+/* новий off після зміни ширини свічки, щоб свічка під x лишилась на місці */
+function chAnchor(off,cw0,cw1,x,pw,rp=2){const rel=rp-off-(pw-cw0/2-x)/cw0;return rp-rel-(pw-cw1/2-x)/cw1}
+/* межі off: у минуле — поки видно хоч 5 свічок, у майбутнє — не більше ніж на 80 % ширини */
+const chClampOff=(off,n,pw,cw)=>Math.min(Math.max(0,n-5),Math.max(-.8*pw/cw,off));
+/* шкала цін: розтягнути / стиснути навколо середини (k > 1 — більший діапазон, графік стискається) і зсунути на dy пікселів */
+function chPScale(lo,hi,k){const m=(lo+hi)/2,h=(hi-lo)/2*Math.min(50,Math.max(.02,k));return{lo:m-h,hi:m+h}}
+function chPShift(lo,hi,dy,H){const d=dy/H*(hi-lo);return{lo:lo+d,hi:hi+d}}
+/* позначки шкали часу: «круглий» крок (хвилини, кратний таймфрейму) не дрібніший за gap пікселів; tzo — зсув місцевого часу в мс */
+const CH_TST=[1,2,5,10,15,30,60,120,180,240,360,720,1440,2880,10080,20160,43200];
+function chTicks(K,i0,i1,cw,tfm,gap=80,tzo=0){const tm=tfm/6e4,need=gap/cw*tm,st=(CH_TST.find(m=>m>=need&&m%tm===0)||Math.ceil(need/tm)*tm)*6e4,L=[];
+for(let i=Math.max(0,i0);i<=i1&&i<K.length;i++)if((K[i].t+tzo)%st===0)L.push(i);return L}
+/* ---------- Плотності для скальп-бота (v53): чиста логіка без мережі й DOM ----------
+   Плотність — рівень стакану, обсяг якого в $ ≥ o.min і ≥ o.k × медіани видимих рівнів (обох боків).
+   Трекер пам'ятає кожну плотність: коли з'явилась (f), найбільший обсяг (pk), скільки з неї з'їли угодами (eat),
+   скільки зняли заявками (cx) і скільки зняли саме тоді, коли ціна була поруч (cxn) — так видно підставні.
+   Дотик ціни й результат (відскок bn / пробій br) рахуються для статистики пари — нею користуються стратегія й автопідбір.
+   V — вигляд стакану з obView (bids за спаданням, asks за зростанням), T — угоди {t, s: 1 купівля / −1 продаж, v, p}. */
+const DN_DEF={min:50000,k:6,near:.003,touch:.0005,bnc:.0015,young:10,old:30,spoof:.5,keep:300};
+const dnNew=()=>({w:new Map(),h:[],st:{bn:0,br:0},t:0});
+const dnKey=(s,p)=>(s>0?'b':'a')+p;
+/* медіана обсягу рівнів у $ (обидва боки) */
+function dnMed(V){return obMed([...V.bids,...V.asks].map(([p,q])=>p*q))}
+/* кандидати в плотності: [{s, p, q, u (у $), x (у скільки разів більша за медіану)}] */
+function dnFind(V,o=DN_DEF){const m=dnMed(V);if(!(m>0))return[];const out=[];
+for(const [s,L] of [[1,V.bids],[-1,V.asks]])for(const [p,q] of L){const u=p*q;if(u>=o.min&&u>=o.k*m)out.push({s,p,q,u,x:u/m})}return out}
+/* угоди по ціні плотності: агресивний продаж «їсть» плотність покупців, купівля — продавців */
+function dnTrades(D,list){for(const x of list||[])for(const r of D.w.values())if(r.p===x.p&&x.s===-r.s){r.eat+=x.v;r.pend+=x.v;r.le=x.t||r.le}return D}
+/* зникла чи зменшилась: частина, яку не пояснюють угоди, — знято заявкою. Зміна стакану буває раніше за угоду,
+   тож «знято» підтверджується на наступному кроці (pcx): угоди, що прийшли із запізненням, його зменшують */
+const dnFlush=r=>{if(r.pcx){r.cx+=r.pcx;if(r.pcn)r.cxn+=r.pcx}r.pcx=0;r.pcn=0};
+function dnDrop(r,q,mid,o){if(r.pcx){const late=Math.min(r.pcx,r.pend);r.pend-=late;r.pcx-=late;dnFlush(r)}
+const d=r.q-q;if(d<=0){r.pend=0;return}const tr=Math.min(d,r.pend);r.pend=0;r.pcx=d-tr;r.pcn=Math.abs(mid-r.p)/mid<=o.near?1:0}
+/* дотик і результат: ціна підійшла на o.touch → чекаємо відскоку на o.bnc від плотності, поки вона стоїть */
+function dnTouch(D,r,mid,o){const dist=r.s*(mid-r.p)/mid;if(dist<=o.touch){if(!r.tc)r.tc=1;return}
+if(r.tc&&dist>=o.bnc){r.tc=0;r.bn++;D.st.bn++}}
+/* закрити запис: причина — пробили (ціна пройшла крізь рівень), з'їли, зняли, поза стаканом */
+function dnEnd(D,r,mid,inView,now,o){dnFlush(r);let why;if(r.s*(mid-r.p)<0){why='пробили';if(r.tc){D.st.br++;r.br++}}
+else if(!inView)why='поза стаканом';else why=r.cx>r.eat?'зняли':'з\'їли';
+D.w.delete(dnKey(r.s,r.p));D.h.unshift({...r,why,end:now});const cut=now-o.keep*1e3;D.h=D.h.filter((x,i)=>i<200&&x.end>=cut)}
+/* «переставили»: щойно знята плотність того ж боку схожого розміру з'явилась на іншій ціні */
+function dnMoved(D,c,now){const h=D.h.find(x=>x.s===c.s&&x.why==='зняли'&&now-x.end<3000&&Math.abs(x.pk-c.q)<=.3*x.pk);return h?(h.mv||0)+1:0}
+/* оновити трекер новим виглядом стакану */
+function dnTrack(D,V,now,o=DN_DEF){if(!(V.mid>0))return D;const mid=V.mid,cand=dnFind(V,o),bk=new Map(V.bids),ak=new Map(V.asks);
+const lo=V.bids.length?V.bids[V.bids.length-1][0]:mid,hi=V.asks.length?V.asks[V.asks.length-1][0]:mid;
+for(const r of [...D.w.values()]){const q=(r.s>0?bk:ak).get(r.p)||0,inView=r.p>=lo&&r.p<=hi;if(!inView){dnEnd(D,r,mid,0,now,o);continue}dnDrop(r,q,mid,o);r.q=q;
+if(q*r.p<o.min*.5){dnEnd(D,r,mid,inView,now,o);continue}r.u=q*r.p;r.pk=Math.max(r.pk,q);r.l=now;dnTouch(D,r,mid,o)}
+for(const c of cand){const k=dnKey(c.s,c.p),r=D.w.get(k);if(r){r.x=c.x;continue}
+const n={s:c.s,p:c.p,q:c.q,u:c.u,x:c.x,pk:c.q,f:now,l:now,eat:0,pend:0,pcx:0,pcn:0,cx:0,cxn:0,le:0,tc:0,bn:0,br:0,mv:dnMoved(D,c,now)};
+/* та сама ціна: щойно знята й поставлена знову плотність не починає з чистого аркуша */
+const h=D.h.find(x=>x.s===c.s&&x.p===c.p&&x.why==='зняли'&&now-x.end<6e4);if(h){n.cx=h.cx;n.cxn=h.cxn;n.mv=Math.max(n.mv,(h.mv||0)+1);n.pk=Math.max(h.pk,c.q)}D.w.set(k,n);dnTouch(D,n,mid,o)}
+D.t=now;return D}
+/* оцінка плотності: q — якість 0…1 (вища — більше схожа на справжню), tag — коротко для людини */
+function dnScore(r,now,o=DN_DEF){const age=(now-r.f)/1e3,cxn=r.pk>0?r.cxn/r.pk:0,ice=r.eat>=r.pk,eatNow=r.le&&now-r.le<5e3;
+let q=.4+Math.min(.3,age/(o.old*4))+(r.eat>0?.1:0)+(ice?.2:0)+Math.min(.2,r.bn*.07)-Math.min(.6,cxn*1.2)-Math.min(.3,r.mv*.15);q=Math.max(0,Math.min(1,q));
+const tag=cxn>=o.spoof||r.mv>=2?'підставна?':ice?'айсберг':eatNow?'їдять':age<o.young?'нова':age>=o.old?'стоїть':'нова';return{q,tag,age}}
+/* за скільки секунд з'їдять: обсяг плотності / швидкість агресивних угод у її бік за останні ms (Infinity — угод немає) */
+function dnEta(r,T,now,ms=6e4){let v=0;for(const x of T){if(now-x.t>ms)break;if(x.s===-r.s)v+=x.v}const rate=v/(ms/1e3);return rate>0?r.q/rate:Infinity}
+/* частка відскоків від плотностей пари після дотику (null — ще мало дотиків) */
+function dnBounce(D,min=3){const n=D.st.bn+D.st.br;return n>=min?D.st.bn/n:null}
+/* крок ціни стакану: найменша різниця сусідніх рівнів */
+function obTick(V){let t=Infinity;for(const L of [V.bids,V.asks])for(let i=1;i<L.length;i++){const d=Math.abs(L[i][0]-L[i-1][0]);if(d>0&&d<t)t=d}return Number.isFinite(t)?+t.toPrecision(6):0}
+/* групування рівнів у рядки кроку step: покупці — вниз (floor), продавці — вгору (ceil), щоб не перехрестились через середину */
+const obRow=(p,step,up)=>{const k=p/step,r=up?Math.ceil(k-1e-9):Math.floor(k+1e-9);return+(r*step).toPrecision(12)};
+function obGroup(L,step,up){const M=new Map();for(const [p,q] of L){const r=obRow(p,step,up);M.set(r,(M.get(r)||0)+q)}return[...M].sort((x,y)=>up?x[0]-y[0]:y[0]-x[0])}
+/* довга стрічка для кластерів: угоди по часу (старі спереду), лише за keep мс і не більше max */
+function tlAdd(L,list,now,keep=9e5,max=6e4){for(const x of list||[]){const v=+x.v,p=+x.p;if(v>0&&p>0)L.push({t:+x.T||now,s:x.S==='Sell'?-1:1,v,p})}
+let i=0;while(i<L.length&&(now-L[i].t>keep||L.length-i>max))i++;if(i)L.splice(0,i);return L}
+/* кластери: обсяг купівель (b) і продажів (s) по рядках кроку step за останні ms */
+function clBuild(L,now,ms,step){const M=new Map();for(let i=L.length-1;i>=0;i--){const x=L[i];if(now-x.t>ms)break;const r=+(Math.round(x.p/step)*step).toPrecision(12),c=M.get(r)||{b:0,s:0};if(x.s>0)c.b+=x.v;else c.s+=x.v;M.set(r,c)}return M}
+/* ---------- Драбина стакану в стилі скальп-терміналів (v54): чиста логіка без мережі й DOM ----------
+   Суцільна драбина: кожен крок ціни, навіть порожній; стрічка угод кружечками й кластери кількома стовпчиками часу біля своїх цін.
+   Налаштування стакану (LD_DEF) зберігаються окремо для кожної пари, базові — для нових пар. */
+const LD_DEF={st:1,dp:200,n:20,auto:1,b1:0,b2:0,mn:50000,vu:1,kk:1,dg:2,tm:0,ta:0,cw:1,cn:3};
+/* межі налаштувань: st — крок у тіках, n — рядків з кожного боку від центру, vu — обсяг у $ (1) або в монетах (0),
+   kk — скорочувати тисячі (1K, 1M), dg — знаків після коми в обсязі, tm — стрічка: угоди від, $; ta — склеювати угоди за, мс;
+   cw — хвилин в одному стовпчику кластерів, cn — скільки стовпчиків */
+const LD_LIM={st:[1,1000],dp:[200,1000],n:[8,40],auto:[0,1],b1:[0,1e12],b2:[0,1e12],mn:[0,1e12],vu:[0,1],kk:[0,1],dg:[0,8],tm:[0,1e9],ta:[0,5000],cw:[1,60],cn:[1,8]};
+function ldSan(s){const o={...LD_DEF};for(const k in LD_DEF){const v=+(s||{})[k],[lo,hi]=LD_LIM[k];if(Number.isFinite(v))o[k]=Math.min(hi,Math.max(lo,v))}
+for(const k of ['st','n','dg','cn','cw','auto','vu','kk'])o[k]=Math.round(o[k]);o.dp=o.dp>=1000?1000:200;return o}
+/* сховище: {b: базові, p: {пара: свої}}; старий плоский формат (v53) стає базовим */
+function ldStore(raw){let j=raw;if(typeof raw==='string'){try{j=JSON.parse(raw||'{}')}catch(e){j={}}}j=j&&typeof j==='object'?j:{};
+return j.b||j.p?{b:ldSan(j.b),p:Object.fromEntries(Object.entries(j.p||{}).map(([k,v])=>[k,ldSan(v)]))}:{b:ldSan(j),p:{}}}
+const ldFor=(S,pair)=>({...(S.p[pair]||S.b)});
+/* центр драбини (індекс кроку): перший раз — на ціні; з автоцентром — повертається, коли ціна відійшла на третину висоти */
+function ldCenter(ci,mid,step,n,auto){const mi=Math.round(mid/step);if(!ci||!Number.isFinite(ci))return mi;return auto&&Math.abs(mi-ci)>n/3?mi:ci}
+/* рядки від ci+n до ci−n кроків (згори вниз): обсяг продавців a і покупців b, сторона sd: a — продавці, b — покупці, s — спред */
+function ldRows(V,step,ci,n){const A=new Map(obGroup(V.asks,step,true)),B=new Map(obGroup(V.bids,step,false)),ka=V.ba?obRow(V.ba,step,true):Infinity,kb=V.bb?obRow(V.bb,step,false):-Infinity,R=[];
+for(let i=n;i>=-n;i--){const p=+((ci+i)*step).toPrecision(12);R.push({p,a:A.get(p)||0,b:B.get(p)||0,sd:p>=ka?'a':p<=kb?'b':'s'})}return R}
+const ldKey=(p,step)=>+(Math.round(p/step)*step).toPrecision(12);
+/* кластери стовпчиками: [0] — поточний (від початку хвилини/періоду), далі старіші; у кожному Map ціна → {b, s} */
+function ldCols(L,now,colMs,cn,step){const t0=Math.floor(now/colMs)*colMs,C=Array.from({length:cn},()=>new Map());
+for(let i=L.length-1;i>=0;i--){const x=L[i],j=x.t>=t0?0:Math.floor((t0-1-x.t)/colMs)+1;if(j>=cn)break;const k=ldKey(x.p,step),c=C[j].get(k)||{b:0,s:0};if(x.s>0)c.b+=x.v;else c.s+=x.v;C[j].set(k,c)}
+return C.map((M,j)=>({t:t0-j*colMs,M}))}
+/* стрічка-кружечки: угоди за win мс (T — нові спереду); підряд угоди однієї сторони за тією ж ціною в межах ta мс склеюються;
+   лишаються ті, що від min $; результат — нові спереду */
+function ldTape(T,now,{min=0,ta=0,win=6e4}={}){const out=[];for(let i=T.length-1;i>=0;i--){const x=T[i];if(now-x.t>win)continue;const l=out[out.length-1];
+if(l&&ta>0&&l.s===x.s&&l.p===x.p&&x.t-l.t0<=ta){l.v+=x.v;l.t=x.t;l.n++}else out.push({p:x.p,s:x.s,v:x.v,t:x.t,t0:x.t,n:1})}
+return out.filter(x=>x.v*x.p>=min).reverse()}
+/* формат обсягу: kk — скорочення тисяч (1,5K, 2,3M), інакше dg знаків після коми */
+function ldFmt(x,kk,dg){if(!(x>0))return'';if(kk){const u=x>=1e9?[1e9,'B']:x>=1e6?[1e6,'M']:x>=1e3?[1e3,'K']:null;if(u){const v=x/u[0];return String(+v.toFixed(v>=100?0:v>=10?1:2))+u[1]}}
+const d=x>=100?Math.min(dg,0):x>=1?Math.min(dg,2):dg;return String(+x.toFixed(Math.max(0,d)))}
+/* лінійка: відстань ціни p від спреду у частках (вище — від кращого продавця, нижче — від кращого покупця) */
+function ldRuler(p,V){if(!(V.mid>0))return 0;const ref=V.ba&&p>=V.ba?V.ba:V.bb&&p<=V.bb?V.bb:V.mid;return(p-ref)/ref}
+/* ---------- Ручна торгівля зі стакану (лише Bybit Demo): сторона кліку й тейк / стоп за відсотками ---------- */
+/* клік по ціні: нижче спреду (або нижня половина спреду) — купити лімітом, вище — продати */
+function mnSide(p,V){if(!(V.mid>0))return'';return p<V.mid||(p===V.mid&&V.bb&&p<=V.bb)?'BUY':p>V.mid?'SELL':''}
+const mnRound=(x,t)=>{if(!(t>0))return x;const d=Math.max(0,-Math.floor(Math.log10(t)+1e-9));return+(Math.round(x/t)*t).toFixed(d)};
+/* tp/sl у відсотках (0 — без них) → ціни, округлені до тіку */
+function mnPlan(side,px,tpP,slP,tick){const k=side==='BUY'?1:-1;return{tp:tpP>0?mnRound(px*(1+k*tpP/100),tick):0,sl:slP>0?mnRound(px*(1-k*slP/100),tick):0}}
+/* лімітка, що одразу зіграє як ринкова: купівля вище кращого продавця чи продаж нижче кращого покупця */
+function mnCross(side,p,V){return side==='BUY'?!!V.ba&&p>V.ba:side==='SELL'?!!V.bb&&p<V.bb:false}
+/* ---------- Стакан і стрічка угод (v51): чиста логіка без мережі й DOM ----------
+   Повідомлення Bybit V5 (публічний WebSocket): orderbook.<глибина>.<символ> — snapshot / delta (обсяг "0" — рівень зник;
+   u = 1 — повний знімок після перезапуску сервісу біржі), publicTrade.<символ> — угоди {T, S: Buy | Sell, v, p}.
+   Ціни й обсяги — числа; рівні зберігаються в Map, відсортований вигляд будує obView. */
+function obNew(){return{b:new Map(),a:new Map(),u:0,seq:0,t:0}}
+function obApply(B,m){const d=m&&m.data;if(!d)return B;const snap=m.type==='snapshot'||d.u===1;if(snap){B.b.clear();B.a.clear()}
+for(const [s,L] of [['b',d.b],['a',d.a]])for(const [p,v] of L||[]){const px=+p,q=+v;if(!(px>0))continue;if(q>0)B[s].set(px,q);else B[s].delete(px)}
+B.u=d.u||0;B.seq=d.seq||0;B.t=m.cts||m.ts||0;return B}
+/* n кращих рівнів з кожного боку: bids — за спаданням ціни, asks — за зростанням; mid, спред (частка) */
+function obView(B,n=20){const bids=[...B.b].sort((x,y)=>y[0]-x[0]).slice(0,n),asks=[...B.a].sort((x,y)=>x[0]-y[0]).slice(0,n),bb=bids[0]?bids[0][0]:0,ba=asks[0]?asks[0][0]:0;
+return{bids,asks,bb,ba,mid:bb&&ba?(bb+ba)/2:bb||ba,spr:bb&&ba?(ba-bb)/((bb+ba)/2):0}}
+const obMed=a=>{const s=a.filter(x=>x>0).sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+/* стіни: рівні, обсяг яких ≥ k × медіани видимих рівнів (обох боків) */
+function obWalls(V,k=5){const m=obMed([...V.bids,...V.asks].map(x=>x[1]));if(!(m>0))return{m:0,b:[],a:[]};const w=L=>L.filter(x=>x[1]>=k*m).map(x=>({p:x[0],v:x[1],x:x[1]/m}));return{m,b:w(V.bids),a:w(V.asks)}}
+/* перекіс стакана в межах pct від середини: (покупці − продавці) / сума, −1…1 */
+function obImb(V,pct=.005){if(!(V.mid>0))return 0;const lo=V.mid*(1-pct),hi=V.mid*(1+pct);let b=0,a=0;for(const [p,v] of V.bids)if(p>=lo)b+=v;for(const [p,v] of V.asks)if(p<=hi)a+=v;return b+a>0?(b-a)/(b+a):0}
+/* стрічка: останні max угод (нові спереду); дельта за вікно ms — агресивні покупки мінус продажі (у базовій монеті й частка обсягу) */
+function tpAdd(T,list,max=300){for(const x of list||[]){const v=+x.v,p=+x.p;if(!(v>0&&p>0))continue;T.unshift({t:+x.T||0,s:x.S==='Sell'?-1:1,v,p})}if(T.length>max)T.length=max;return T}
+function tpDelta(T,now,ms){let b=0,s=0;for(const x of T){if(now-x.t>ms)break;if(x.s>0)b+=x.v;else s+=x.v}return{d:b-s,v:b+s,r:b+s>0?(b-s)/(b+s):0}}
+/* великі угоди: обсяг ≥ k × медіани угод у стрічці */
+function tpBig(T,k=5){const m=obMed(T.map(x=>x.v));return m>0?T.filter(x=>x.v>=k*m):[]}
+/* ---------- Скальп-бот (v52): рішення про вхід за стаканом і стрічкою ----------
+   S — знімок ринку {mid, d1 (дельта 1 хв, −1…1), v1 (обсяг угод за 1 хв), im (перекіс ±0,5 %), wb/wa (найближча стіна покупців / продавців,
+   відстань від ціни у частках, 0 — немає)}; c — налаштування; st — стан {pos, last, n:[часи входів], day, dl (збиток за добу), ls (поспіль збиткових)}.
+   Long: покупці агресивні (d1 ≥ c.dt), у стакані перевага покупців (im ≥ c.it), а якщо c.ww — стіна покупців не далі c.ww нижче ціни. Short — дзеркально.
+   Блоки: позиція вже є, пауза після угоди c.cd с, більше c.mh входів за годину, збиток за добу ≥ c.ml, c.mls збиткових поспіль. */
+function scBlock(c,st,now){if(st.pos)return'позиція відкрита';if(now-(st.last||0)<(c.cd||60)*1e3)return'пауза після угоди';
+const h=(st.n||[]).filter(t=>now-t<36e5).length;if(c.mh>0&&h>=c.mh)return'ліміт угод за годину';if(c.ml>0&&(st.dl||0)>=c.ml)return'ліміт збитку за добу';if(c.mls>0&&(st.ls||0)>=c.mls)return'збиткові угоди поспіль';return''}
+function scDecide(c,S,st,now){const b=scBlock(c,st,now);if(b)return{d:0,why:b};if(!(S.mid>0)||!(S.v1>0))return{d:0,why:'мало даних'};
+const L=c.dir!==-1&&S.d1>=c.dt&&S.im>=c.it&&(!c.ww||(S.wb>0&&S.wb<=c.ww)),Sh=c.dir!==1&&S.d1<=-c.dt&&S.im<=-c.it&&(!c.ww||(S.wa>0&&S.wa<=c.ww));
+return L&&!Sh?{d:1,why:'покупці сильніші'}:Sh&&!L?{d:-1,why:'продавці сильніші'}:{d:0,why:'немає сигналу'}}
+/* найближча стіна з кожного боку: відстань від середини у частках (0 — немає) */
+function scWalls(V,W){const nb=W.b.length?Math.max(...W.b.map(x=>x.p)):0,na=W.a.length?Math.min(...W.a.map(x=>x.p)):0;return{wb:nb&&V.mid?(V.mid-nb)/V.mid:0,wa:na&&V.mid?(na-V.mid)/V.mid:0}}
 /* ---------- Скальп від плотності (v53): чиста логіка рішень і автопідбору ----------
    Налаштування c: wq — мінімальна якість плотності (0–1), wa — мінімальний вік, с, wd — найдальша відстань до плотності, %,
    ofp — на скільки % від ціни плотності стати перед нею, slp — на скільки % стоп за плотністю (обидва — щонайменше 1 тік), tp — тейк, %, eta — найменший час з'їдання, с,
@@ -3374,7 +3374,7 @@ const r=await SB.from('intel_subs').upsert({user_id:CLOUD.u.id,...v});if(r.error
 document.addEventListener('click',e=>{const t=e.target.closest('[data-cap]');if(t){t.dataset.cap==='sub'?capSub():capLoad()}});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-wb]');if(!t)return;const x=bots.find(b=>String(b.id)===t.dataset.wb);if(!x)return;if(t.checked)x.g._wb=1;else delete x.g._wb;sbots();lst();toast(t.checked?`Запобіжник для ${x.g.pair} увімкнено.`:`Запобіжник для ${x.g.pair} вимкнено.`)});
 /* ---------- Стакан для скальпу (v54): суцільна драбина, стрічка-кружечки, кластери стовпчиками, лінійка, налаштування для кожної пари ----------
-   Налаштування — PQ.s (localStorage ox_obs: {b: базові, p: {пара: свої}}), межі й логіка — 06-ladder.js; плотності — 06-density.js.
+   Налаштування — PQ.s (localStorage ox_obs: {b: базові, p: {пара: свої}}), межі й логіка — 07-ob-ladder.js; плотності — 07-ob-density.js.
    Драбина кожної панелі перемальовується 2–4 рази на секунду; панель кнопок (.obtb2) і налаштування (#obset) — лише коли щось змінилось. */
 /* PQ — панель стакану, з якою зараз працюємо: активна (по ній клацнули) або та, що саме малюється в obR */
 let PQ=null;
@@ -3463,7 +3463,7 @@ else if(a==='reset'){const{[PQ.pair]:_x,...rest}=OB.S.p;OB.S={...OB.S,p:rest};PQ
 /* ---------- Ручна торгівля зі стакану (v54): лише Bybit Demo, лише поки відкритий екран «Стакан» ----------
    ПК: лівий клік по ціні — лімітка (нижче ціни — купівля, вище — продаж), правий — протилежна сторона, клік по своєму ордеру — зняти;
    клавіші B / S — ринком, C — зняти мої ордери, X — закрити позицію, пробіл — центр, стрілки — прокрутка, + / − — стиснення, 1–3 — робочий обсяг.
-   Телефон: торкнулися ціни — знизу панель «Купити / Продати лімітом». Логіка сторони й TP/SL — 06-ladder.js, перевірки — на сервері (exchange). */
+   Телефон: торкнулися ціни — знизу панель «Купити / Продати лімітом». Логіка сторони й TP/SL — 07-ob-ladder.js, перевірки — на сервері (exchange). */
 const MN_DEF={v:[50,100,250],vi:1,lev:5,tp:0,sl:0};
 function mnLoad(){let j={};try{j=JSON.parse(localStorage.getItem('ox_mn')||'{}')||{}}catch(e){}const cl=(x,lo,hi,d)=>{x=+x;return Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d};
 const v=Array.isArray(j.v)&&j.v.length===3?j.v.map((x,i)=>cl(x,5,5000,MN_DEF.v[i])):[...MN_DEF.v];
@@ -3611,7 +3611,7 @@ const m=Math.max(1,...R.map(r=>Math.abs(r.v)));$('#sb').innerHTML=R.map(r=>`<div
    видимий діапазон стакану; рівні з графіка — тонкою лінією і в самому стакані. Малюнки (рівень, лінія, зона) — для кожної пари окремо (ox_drw).
    Масштаб як у TradingView (v56): колесо й щипок — час, перетягування — історія (старіші свічки довантажуються), шкала цін — розтягнути / стиснути,
    «A» — авто-масштаб, «⇥» — до поточних свічок; ширина свічки запам'ятовується для пари й таймфрейму (CH.zm).
-   Логіка — 06-chart.js. */
+   Логіка — 07-ob-chart.js. */
 const CHF_DEF={heat:1,dens:1,auto:1,day:1,liq:1,mk:1,lad:1,rng:1};
 const CHF_L=[['heat','Ліквідність — смуга заявок стакану справа'],['dens','Плотності — лінії від моменту появи'],['auto','Зони підтримки й опору (автоматично)'],['day','Рівні дня: відкриття, максимум, мінімум'],
 ['liq','Ліквідації — кружечки (червоні — лонги, зелені — шорти)'],['mk','Мої ордери, позиція, тейк і стоп'],['lad','Рівні з графіка — і в стакані'],['rng','Видимий діапазон стакану']];
@@ -3789,7 +3789,7 @@ document.addEventListener('keydown',e=>{if(e.code==='Escape'&&CH.tool&&typeof CU
 /* ---------- Екран «Стакан» (v55): до 10 стаканів із міні-графіками на ПК, один — на телефоні ----------
    Публічний WebSocket Bybit (без ключів, лише читання), одне з'єднання на всі панелі: orderbook, publicTrade, kline й allLiquidation
    кожної пари (ф'ючерси USDT, linear). Підключення лише поки екран відкритий. OB — головна панель (її пару бачить скальп-бот),
-   OBX — додаткові; PQ — активна. Логіка — 06-orderbook.js, 06-ladder.js, 06-chart.js. */
+   OBX — додаткові; PQ — активна. Логіка — 07-ob-orderbook.js, 07-ob-ladder.js, 07-ob-chart.js. */
 const OB={ws:null,i:0,pair:localStorage.getItem('ox_obp')||'BTC/USDT',B:obNew(),T:[],TL:[],D:dnNew(),tk:0,S:null,s:null,ci:0,free:0,cst:0,hv:0,pin:null,V:null,K:[],LQ:[],DY:[],kf:0,fresh:1,st:'',tm:null,ping:null,rt:0,at:0,wk:5};
 {const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s}
 PQ=OB;
@@ -3915,7 +3915,7 @@ li('Якщо всі докупівлі виконаються',pfUsd(tot(pfItems
 /* ---------- Скальп від плотності (v53): робота бота на екрані «Стакан» ----------
    Лімітка на кілька тіків перед справжньою плотністю, тейк і стоп — на самому ордері на Bybit Demo (дія exchange: sclimit).
    Кожні 3 с бот звіряється з біржею (scstate): лімітку виконано → позиція з TP/SL; плотність зникла чи ослабла → лімітку знято (sccancel).
-   Логіка рішень — 06-scwall.js, плотності — 06-density.js. */
+   Логіка рішень — 07-ob-scwall.js, плотності — 07-ob-density.js. */
 const scwC=()=>{const c=SCB.c;return{...c,wq:(+c.wq||0)/100,dir:+c.dir||0}};
 /* виставити план як лімітку */
 async function scwPlace(pl,w,now){const c=SCB.c,st=SCB.st,sc=dnScore(w.r,now,dnOpt(OB));
