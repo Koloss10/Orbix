@@ -17,7 +17,7 @@
 ```sh
 npm run build    # зібрати orbix.html, runner/engine.js і копії _shared/*
 npm run check    # усе згенероване актуальне (так робить CI)
-npm test         # усі тести (115+)
+npm test         # усі тести (490+; Node 22.18+ — тести адаптерів бірж читають .ts напряму)
 npm run verify   # check + test
 ```
 
