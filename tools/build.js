@@ -3,21 +3,22 @@
 // Результат — один самодостатній HTML-файл (працює на GitHub Pages, офлайн і в перегляді файлів).
 //   node tools/build.js          — зібрати orbix.html
 //   node tools/build.js --check  — перевірити, що orbix.html збігається зі зборкою (для CI)
-// Модулі коду застосунку підключаються в порядку назв файлів (01-…, 02-…, 10-…): це один спільний
+// Модулі коду застосунку (src/js/<тека>/NN-….js, див. tools/modules.js) підключаються в порядку назв файлів (01-…, 02-…, 10-…): це один спільний
 // скрипт, тож пізніші модулі можуть використовувати функції та змінні попередніх.
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'orbix.html');
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
+const { list } = require('./modules');
 
 function build() {
   const tpl = read('orbix.template.html');
   const css = read('orbix.css');
   const vendor = read('vendor/lightweight-charts.standalone.production.js');
-  const mods = fs.readdirSync(path.join(src, 'js')).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
+  const all = list(), txt = Object.fromEntries(all.map(m => [m.name, read(m.rel)])), mods = all.map(m => m.name);
   // рушій (01–06) — окремий скрипт #oxeng: його ж текст запускається у фоновому потоці (Web Worker) для важких розрахунків
-  const engine = mods.filter(f => /^0\d-/.test(f)).map(f => read('js/' + f)).join('');
-  const app = mods.filter(f => !/^0\d-/.test(f)).map(f => read('js/' + f)).join('');
+  const engine = mods.filter(f => /^0\d-/.test(f)).map(f => txt[f]).join('');
+  const app = mods.filter(f => !/^0\d-/.test(f)).map(f => txt[f]).join('');
   for (const [name, text] of [['vendor', vendor], ['engine', engine], ['app', app]])
     if (/<\/script/i.test(text)) throw new Error(`${name}: містить "</script", це зламає HTML`);
   const parts = { '/*@css*/': css, '/*@vendor*/': vendor, '/*@engine*/': engine, '/*@app*/': app };
@@ -39,11 +40,11 @@ const ENGINE_EXPORTS = ['stcSig', 'ptGate', 'bxSig', 'bxFor', 'bxLive', 'bxOf', 
 const OB_MOD = /^0\d-ob-/; // модулі торгівлі по стакану (лише браузер)
 function generated() {
   const fn = path.join(root, 'supabase', 'functions'), sh = path.join(fn, '_shared');
-  const eng = fs.readdirSync(path.join(src, 'js')).filter(f => /^0\d-.*\.js$/.test(f) && !OB_MOD.test(f)).sort();
+  const engM = list().filter(m => /^0\d-/.test(m.name) && !OB_MOD.test(m.name)), eng = engM.map(m => m.name);
   const files = {
     [path.join(fn, 'runner', 'engine.js')]: '// ЗГЕНЕРОВАНО tools/build.js з src/js/' + eng.join(', ') + ' — не редагуйте вручну.\n' +
       '// Торговий рушій Okavo для сервера (той самий код, що й у браузері).\n' +
-      eng.map(f => read('js/' + f)).join('') + `\nexport { ${ENGINE_EXPORTS.join(', ')} };\n`,
+      engM.map(m => read(m.rel)).join('') + `\nexport { ${ENGINE_EXPORTS.join(', ')} };\n`,
   };
   for (const f of fs.readdirSync(sh)) for (const d of ['exchange', 'runner'])
     files[path.join(fn, d, f)] = fs.readFileSync(path.join(sh, f), 'utf8');

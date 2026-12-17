@@ -3,14 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import vm from 'node:vm';
 import { slStop } from '../supabase/functions/runner/mirror.js';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
-const dir = path.join(root, 'src/js');
-const mods = fs.readdirSync(dir).filter((f) => /^0\d-.*\.js$/.test(f)).sort().concat('13-deal-view.js');
-const code = mods.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n') + '\n;({Bot,DEF,normG,dealPlan,botSt,vwOk})';
+const { list, modText } = createRequire(import.meta.url)('../tools/modules.js');
+const mods = list().map((m) => m.name).filter((f) => /^0\d-/.test(f)).concat('13-deal-view.js');
+const code = mods.map(modText).join('\n') + '\n;({Bot,DEF,normG,dealPlan,botSt,vwOk})';
 const E = vm.runInContext(code, vm.createContext({ console, Math, Date, JSON, Array, Object, Number, String, Set, Map, Promise, Proxy, isFinite, Infinity, NaN, setTimeout, clearTimeout, AbortController, indexedDB: undefined, fetch: undefined }));
 
 const H = 36e5, T0 = Date.UTC(2026, 0, 5);

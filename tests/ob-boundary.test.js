@@ -7,9 +7,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path');
 
 const root = path.join(__dirname, '..');
-const js = path.join(root, 'src', 'js');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const mods = fs.readdirSync(js).filter((f) => /^\d\d-.*\.js$/.test(f)).sort();
+const { list, modText } = require('../tools/modules');
+const mods = list().map((m) => m.name);
 const OB = mods.filter((f) => /^0\d-ob-/.test(f));
 // модулі інтерфейсу, яким дозволено звертатися до логіки стакану
 const OB_UI = ['16-ladder.js', '16-manual.js', '16-minichart.js', '16-orderbook.js', '16-scwall-ui.js'];
@@ -17,7 +17,7 @@ const OB_UI = ['16-ladder.js', '16-manual.js', '16-minichart.js', '16-orderbook.
 // глобальні назви, які оголошує блок (лише верхній рівень): кандидати — function/const/let на початку рядка,
 // а що вони справді глобальні, перевіряє виконання модулів в ізольованому контексті (typeof на верхньому рівні)
 const vm = require('vm');
-const src = OB.map((f) => fs.readFileSync(path.join(js, f), 'utf8')).join('\n');
+const src = OB.map(modText).join('\n');
 const cand = new Set();
 for (const m of src.matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)) cand.add(m[1]);
 for (const m of src.matchAll(/^(?:const|let)\s+(.+)$/gm)) for (const p of m[1].matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*=/g)) cand.add(p[1]);
@@ -32,7 +32,7 @@ test('Блок стакану знайдено (тест справді щось
 });
 
 test('Рушій ботів (0x без -ob-) не звертається до логіки стакану', () => {
-  const bad = mods.filter((f) => /^0\d-/.test(f) && !OB.includes(f)).map((f) => [f, uses(read('src/js/' + f))]).filter(([, u]) => u.length);
+  const bad = mods.filter((f) => /^0\d-/.test(f) && !OB.includes(f)).map((f) => [f, uses(modText(f))]).filter(([, u]) => u.length);
   assert.deepEqual(bad, []);
 });
 
@@ -60,7 +60,7 @@ test('Серверні функції не звертаються до логі�
 });
 
 test('Інтерфейс звертається до логіки стакану лише з модулів блоку', () => {
-  const bad = mods.filter((f) => !/^0\d-/.test(f) && !OB_UI.includes(f)).map((f) => [f, uses(read('src/js/' + f))]).filter(([, u]) => u.length);
+  const bad = mods.filter((f) => !/^0\d-/.test(f) && !OB_UI.includes(f)).map((f) => [f, uses(modText(f))]).filter(([, u]) => u.length);
   assert.deepEqual(bad, []);
   for (const f of OB_UI) assert.ok(mods.includes(f), 'немає модуля ' + f);
 });

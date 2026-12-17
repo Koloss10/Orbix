@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '16-capital.js'), 'utf8');
+const src = require('../tools/modules').modText('16-capital.js');
 const line = src.split('\n').find((l) => l.startsWith('function capNews('));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ctx = { esc, tm: () => '12:00' };

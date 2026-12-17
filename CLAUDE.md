@@ -22,10 +22,12 @@ npm run verify   # check + test
 ```
 
 ## Згенеровані файли — вручну не редагувати
-- `orbix.html` ← `src/orbix.template.html`, `src/orbix.css`, `src/js/*`, `src/vendor/*`
-- `supabase/functions/runner/engine.js` ← `src/js/01–06`
+- `orbix.html` ← `src/orbix.template.html`, `src/orbix.css`, `src/js/<тека>/*`, `src/vendor/*`
+- `supabase/functions/runner/engine.js` ← `src/js/engine/` (01–06)
 - `supabase/functions/{exchange,runner}/{exchanges.ts,sign.js}` ← `supabase/functions/_shared/`
 - `supabase/functions/ai-assistant/{engine.js,risk.js}` ← `runner/engine.js`, `runner/risk.js` (Okavo AI рахує ризик тією самою логікою)
+
+Код інтерфейсу й рушія розкладено по теках `src/js/` (`engine`, `orderbook`, `shell`, `bots`, `pilot`, `market`, `account` — опис у `src/README.md`). Порядок склеювання — за назвою файлу `NN-…`, не за текою (`tools/modules.js`); назви файлів унікальні; у тестах шлях модуля — `modFile('NN-назва.js')`.
 
 Вручну пишуться: `runner/index.ts`, `runner/core.js`, `runner/mirror.js`, `runner/grid.js`, `runner/risk.js`, `runner/signal.js`, `runner/commands.js`, `tg-card/*`, `exchange/index.ts`, `tg-notify/*`, `_shared/*`, `ai-assistant/{index.ts,agent.js,provider.js,tools.js,docs.js}`.
 
@@ -75,7 +77,7 @@ npm run verify   # check + test
 - Грід за ATR (v49): `g.qa` — межі від ATR на старті (`gridW`, до 30 %); ATR бота — `gatr` (`at`/`pc`/`an` у стані сервера, прогрів у `processBot`), показ — `gridAp`. На біржу йдуть готові рівні `gstart.L`.
 - Ризик портфеля (v50): `pfRisk` (`06-portfolio.js`, чиста функція) — VaR 95 % за добу з кореляціями годинних свічок, β до BTC; картка — `16-portfolio-risk.js` (лише показ). Pilot: 4 вікна, суворіший відбір і кошик пар перевірені на реальних даних і не дали покращення — не додавати без нової перевірки.
 - Стакан і скальп-бот (v51–v52): публічний WS Bybit лише на екрані «Стакан» (`obStop(1)` при виході зупиняє і скальп-бот); логіка — `07-ob-orderbook.js` (`obApply`, `obWalls`, `tpDelta`, `scDecide`). Вхід скальп-бота — лише `exchange` `order` з `tpPct`/`slPct` (TP/SL на біржі, без них позиція закривається; на парі з позицією — 409). Глобальні назви модулів не повторювати (`tests/globals.test.js`).
-- Межа блоку стакану (16.12.2026): логіка торгівлі по стакану — лише `src/js/07-ob-*.js` (у серверний рушій не потрапляє, `OB_MOD` у `tools/build.js`), інтерфейс — модулі зі списку `OB_UI` у `tests/ob-boundary.test.js`. Рушій ботів і сервер до блоку не звертаються. Див. `docs/orderbook-module.md`.
+- Межа блоку стакану (16.12.2026): логіка торгівлі по стакану — лише `src/js/orderbook/07-ob-*.js` (у серверний рушій не потрапляє, `OB_MOD` у `tools/build.js`), інтерфейс — модулі зі списку `OB_UI` у `tests/ob-boundary.test.js`. Рушій ботів і сервер до блоку не звертаються. Див. `docs/orderbook-module.md`.
 - v53: стоп від останнього ордера — `g.slb` → `pos.sb` (фіксований, `slFix`), на біржі — `slStop` з `sb`; команда `go` → `fl.go`, `processBot` (`goUsed`); ліміти кількості угод — `risk_max_deals/long/short` у `riskBlock`.
 - v54–v55: «Кілька пар» — лише інтерфейс (`14-multipair.js`, окремі боти). Сигнали TradingView — функція `tv-hook` (`verify_jwt false`, токен у базі лише як SHA-256), сигнал → ручна команда `go`/`close` через `tv_hook_take`; торгує лише runner.
 - v56–v57: шаблони умов — `FTPL` (`14-flex-tpl.js`); команда `adopt` — `fl.adopt` → `index.ts` створює `pos` моделі з позиції біржі й подію `open` з `adopt` (`execute` без ордера входу, без позиції — нічого не відкривати).
@@ -95,7 +97,7 @@ Okavo — професійний додаток для торгівлі, але 
 
 - **Спершу візуально.** Цифри показувати плитками, графіками, шкалами й смугами, а не реченнями. Повні цифри з поясненнями — у згорнутому блоці «Цифрами й поясненнями» (`<details>`).
 - **Колір за змістом.** Зелений (`--up`) — приплив, ріст, Long; червоний (`--dn`) — відтік, падіння, Short; акцент — нейтральні лінії. Колір завжди дублювати знаком (+/−) або ▲▼, щоб читалось і без кольору.
-- **Інтерактивність.** Наведення чи дотик до графіка показує значення в рядку під числом плитки (див. `cvHover` у `src/js/16-capital-viz.js`). Одна вісь на графік, без подвійних шкал.
+- **Інтерактивність.** Наведення чи дотик до графіка показує значення в рядку під числом плитки (див. `cvHover` у `src/js/market/16-capital-viz.js`). Одна вісь на графік, без подвійних шкал.
 - **Короткі підписи простою мовою.** Одна-дві фрази: «гроші заходять у крипту», «американці купують». Без жаргону там, де можна сказати просто.
 - **Мобільні в першу чергу.** Компактні картки, дві колонки на вузьких екранах. Перевіряти на 360 px і iPhone 13: без горизонтального прокручування, без помилок JS.
 - **Бренд — «око».** Pilot (цей додаток) — блакитний→фіолетовий, Scope — рожевий→фіолетовий. Анімації м'які й з урахуванням `prefers-reduced-motion`.

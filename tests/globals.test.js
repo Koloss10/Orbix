@@ -4,8 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 test('Модулі разом компілюються без повторних глобальних назв', () => {
-  const dir = path.join(__dirname, '..', 'src', 'js');
-  const files = fs.readdirSync(dir).filter((x) => /^\d\d-.*\.js$/.test(x) && x !== '15-ox-worker.js').sort();
-  const code = files.map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n');
+  const files = require('../tools/modules').list().filter((m) => m.name !== '15-ox-worker.js');
+  const code = files.map((m) => fs.readFileSync(m.file, 'utf8')).join('\n;\n');
   assert.doesNotThrow(() => new vm.Script(code, { filename: 'orbix-modules.js' }));
 });

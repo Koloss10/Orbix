@@ -16,7 +16,7 @@
 
 ## Архітектура
 ```
-Okavo UI (src/js/19-ai-assistant.js, розділ «Okavo AI», кнопка «Запитати AI» на картці серверного бота)
+Okavo UI (src/js/account/19-ai-assistant.js, розділ «Okavo AI», кнопка «Запитати AI» на картці серверного бота)
   → Edge Function ai-assistant (index.ts — лише з'єднання з Supabase)
       ├─ agent.js    — перевірка запиту, системні правила, цикл «модель ↔ інструменти», ліміти
       ├─ provider.js — AIProvider: OpenAI-сумісний Chat Completions (Groq, OpenAI, OpenRouter…), тайм-аут, повтори, коди помилок
@@ -26,7 +26,7 @@ Okavo UI (src/js/19-ai-assistant.js, розділ «Okavo AI», кнопка «�
   → Supabase: дані читаються ВІД ІМЕНІ користувача (його JWT) → RLS і 2FA бази відсікають чуже;
     service_role — лише для запису ai_messages / ai_usage / ai_conversations (ліміт не обійти з браузера).
 ```
-AI не є залежністю `runner`, `exchange`, рушія (`src/js/01–06`): вимкнення чи збій AI не впливає на торгівлю.
+AI не є залежністю `runner`, `exchange`, рушія (`src/js/engine/` (01–06)): вимкнення чи збій AI не впливає на торгівлю.
 
 ### Відхилення від ТЗ (свідомі)
 - Серверні файли — `supabase/functions/ai-assistant/*.js`, а не `_shared/ai-*.ts`: `tools/build.js` копіює все з `_shared` у `runner` і `exchange`, тож AI-файли потрапили б у торгові функції. Звичайний JS (як `core.js`, `risk.js`) тестується в Node без Deno.

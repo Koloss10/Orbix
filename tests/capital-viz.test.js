@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '16-capital-viz.js'), 'utf8');
+const code = require('../tools/modules').modText('16-capital-viz.js');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ctx = {
   esc, n2: (x, d = 0) => (+x).toFixed(d), cls: (x) => (x > 0 ? 'up' : x < 0 ? 'dn' : ''),

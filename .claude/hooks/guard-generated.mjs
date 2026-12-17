@@ -22,7 +22,7 @@ const rel = relative(root, resolve(root, file)).split('\\').join('/');
 if (GENERATED.includes(rel)) {
   process.stderr.write(
     `${rel} — згенерований файл, вручну не редагується. ` +
-    'Зміни джерело (src/orbix.template.html, src/orbix.css, src/js/*, supabase/functions/_shared/*) і запусти `npm run build`.\n'
+    'Зміни джерело (src/orbix.template.html, src/orbix.css, src/js/<тека>/*, supabase/functions/_shared/*) і запусти `npm run build`.\n'
   );
   process.exit(2);
 }

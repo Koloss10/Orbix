@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-const acc = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '18-cloud-auth-security.js'), 'utf8');
+const acc = require('../tools/modules').modText('18-cloud-auth-security.js');
 const line = (re) => { const m = acc.match(re); assert.ok(m, String(re)); return m[0]; };
 const ctx = vm.createContext({ RegExp, String });
 vm.runInContext([/^const PWRULE=.*$/m, /^const pwOk=.*$/m, /^const BETA_NOMAIL=.*$/m, /^const AUTHM=.*$/m, /^const authMsg=.*$/m].map(line).join('\n')

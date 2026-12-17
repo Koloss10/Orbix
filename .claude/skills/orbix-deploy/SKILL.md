@@ -30,7 +30,7 @@ npm run check    # усе актуальне
 npm test         # усі тести
 ```
 Згенеровані файли вручну не редагуй:
-- `runner/engine.js` збирається з `src/js/01–06`;
+- `runner/engine.js` збирається з `src/js/engine/` (01–06);
 - `exchange/`, `runner/exchanges.ts` і `sign.js` копіюються з `supabase/functions/_shared/`.
 
 ## 2. Коміт і push
@@ -39,7 +39,7 @@ npm test         # усі тести
 
 ## 3. Які функції розгортати
 `git diff --name-only origin/main...HEAD -- supabase/functions` показує, що змінилося:
-- `src/js/01–06`, `runner/*` → `runner`;
+- `src/js/engine/` (01–06), `runner/*` → `runner`;
 - `_shared/*` → `runner` **і** `exchange`;
 - `exchange/index.ts` → `exchange`;
 - `tg-notify/*` → `tg-notify`.

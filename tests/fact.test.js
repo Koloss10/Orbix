@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(__dirname, '../src/js/19-server-bots.js'), 'utf8');
+const src = require('../tools/modules').modText('19-server-bots.js');
 const i = src.indexOf('function btFact('), j = src.indexOf('\nfunction monBt(');
 const ctx = vm.createContext({ tfMs: (tf) => tf * 36e5 });
 vm.runInContext(src.slice(i, j) + ';this.btFact=btFact', ctx);
