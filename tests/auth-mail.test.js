@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
+const read = require('../tools/modules').modText;
 const ui = read('10-ui-helpers.js'), help = read('17-settings-profile-menu.js'), acc = read('18-cloud-auth-security.js');
 const line = (s, re) => { const m = s.match(re); assert.ok(m, String(re)); return m[0]; };
 

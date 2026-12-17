@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', '11-theme-notify.js'), 'utf8');
+const src = require('../tools/modules').modText('11-theme-notify.js');
 const setAt = src.indexOf('let SET=ld(');
 const block = src.slice(src.indexOf('const BRANDS='), src.indexOf('\n', setAt));
 

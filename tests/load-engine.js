@@ -2,12 +2,11 @@
 // CI окремо перевіряє, що orbix.html зібрано саме з цих модулів (node tools/build.js --check).
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-// Рушій — модулі src/js/01…05 (дані, індикатори, торгова логіка, walk-forward), без інтерфейсу.
+// Рушій — модулі src/js/engine і src/js/orderbook (01…07) (дані, індикатори, торгова логіка, walk-forward), без інтерфейсу.
 function loadEngine() {
-  const dir = path.join(__dirname, '..', 'src', 'js');
-  const mods = fs.readdirSync(dir).filter(f => /^0\d-.*\.js$/.test(f)).sort();
+  const mods = require('../tools/modules').list().filter(m => /^0\d-/.test(m.name));
   if (!mods.length) throw new Error('не знайдено модулів рушія в src/js');
-  const code = mods.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('') + `
+  const code = mods.map(m => fs.readFileSync(m.file, 'utf8')).join('') + `
 ;({mfi,willr,stochRsi,crsi,waveTrend,squeeze,ichimoku,adx,Bot,run,summ,ladder,lv,entry,normG,rnd,wfo,wfPlan,wfFold,wfSum,searchWin,lbT,SIG,agg,aggC,ema,rsi,bbands,cci,stoch,macdH,auto,evalC,stress,DEF,PAIRS,DT,MD,STR,
   atr,wma,hma,supertrend,psar,
   bt:typeof bt==='function'?bt:null,aggT:typeof aggT==='function'?aggT:null,closedTf:typeof closedTf==='function'?closedTf:null,

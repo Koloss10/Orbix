@@ -4,7 +4,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'orbix.html'), 'utf8');
 const eng = html.match(/<script id="oxeng">([\s\S]*?)<\/script>/)[1];
-const glue = fs.readFileSync(path.join(root, 'src/js/15-ox-worker.js'), 'utf8').match(/const OXGLUE=`([\s\S]*?)`;/)[1];
+const glue = require('../tools/modules').modText('15-ox-worker.js').match(/const OXGLUE=`([\s\S]*?)`;/)[1];
 function worker() {
   const out = [], self = { postMessage: (m) => out.push(m) };
   const ctx = vm.createContext({ self, console, Math, Date, JSON, Array, Object, Number, String, Set, Map, Promise, Proxy, isFinite, Infinity, NaN, setTimeout, clearTimeout, fetch: undefined, indexedDB: undefined });

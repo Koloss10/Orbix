@@ -4,12 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const tpl = read('src/orbix.template.html');
-const js = fs.readdirSync(path.join(root, 'src/js')).filter((f) => f.endsWith('.js')).map((f) => read('src/js/' + f)).join('\n');
+const js = createRequire(import.meta.url)('../tools/modules.js').list().map((m) => fs.readFileSync(m.file, 'utf8')).join('\n');
 
 // id зі статичного шаблону
 const tplIds = [...tpl.matchAll(/\bid="([A-Za-z][\w-]*)"/g)].map((m) => m[1]);

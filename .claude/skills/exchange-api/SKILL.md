@@ -1,6 +1,6 @@
 ---
 name: exchange-api
-description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M Futures (Testnet/Demo) для Okavo — ліміти, підпис, правила кількості й ціни, ідентифікатори ордерів, TP/SL і трейлінг, зберігання історії, коди помилок. Завантажуй перед будь-якою зміною в supabase/functions/_shared/exchanges.ts, sign.js, runner (core/mirror/risk), src/js/02-market-data.js, або коли розбираєш помилку біржі чи розбіжність моделі з біржею.
+description: Довідка по API Bybit V5 (Demo Trading) і Binance USDⓈ-M Futures (Testnet/Demo) для Okavo — ліміти, підпис, правила кількості й ціни, ідентифікатори ордерів, TP/SL і трейлінг, зберігання історії, коди помилок. Завантажуй перед будь-якою зміною в supabase/functions/_shared/exchanges.ts, sign.js, runner (core/mirror/risk), src/js/engine/02-market-data.js, або коли розбираєш помилку біржі чи розбіжність моделі з біржею.
 ---
 
 # API бірж для Okavo
