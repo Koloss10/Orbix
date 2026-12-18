@@ -87,7 +87,7 @@ test('Вихід за сигналом: Long закривається за ри�
   assert.ok(e.x && e.x.length === A.length, 'масив виходів є');
   assert.equal(R.b.tr.length, 1); assert.equal(t.xs, 1); assert.ok(!t.sl && !t.liq);
   const ent = t.f[0].p, ex = t.f.at(-1).p, q = 100 / ent, ts = t.ts, i = A.findIndex((r) => r.t === ts);
-  near(ex, A[i].c, 1e-9, 'вихід за ціною закриття'); assert.ok(A[i].c / A[i - 24].c - 1 >= 0.03, 'на цій свічці сигнал Short');
+  near(ex, A[i].c * (1 - g.slip), 1e-9, 'вихід за ціною закриття з прослизанням бектесту'); assert.ok(A[i].c / A[i - 24].c - 1 >= 0.03, 'на цій свічці сигнал Short');
   const i0 = A.findIndex((r) => r.t === t.f[0].t), first = A.findIndex((r, j) => j > i0 && e.x[j] && r.c >= ent);
   assert.equal(i, first, 'вийшов на першій свічці після входу з сигналом і прибутком');
   near(t.pnl, q * ex - 100 - 0.0005 * 100 - 0.0005 * q * ex, 1e-9, 'PnL: комісії входу й виходу — тейкер');
