@@ -57,3 +57,12 @@ test('просадка рахується за найгіршою ціною в�
   const S = E.run([C(0, 100, 105, 100, 100), C(1, 100, 108, 100, 101)], [true, false], G({ d: -1, slip: 0, ftk: 0, fmk: 0, tp: 0.5, sl: 0.5 }), 0, 0, 0);
   near(S.dd, -8, 1e-9, 'Short — за high');
 });
+
+test('комісії за біржею: Bybit-ф\'ючерси — тейкер 0,055 %, Binance/OKX — 0,05 %, спот — 0,1 %', () => {
+  const f = o => { const g = E.normG({ ...E.DEF, ...o }); return [g.ftk, g.fmk]; };
+  assert.deepEqual(f({ fut: 1, ex: 'Bybit' }), [0.00055, 0.0002]);
+  assert.deepEqual(f({ fut: 1, ex: 'Binance' }), [0.0005, 0.0002]);
+  assert.deepEqual(f({ fut: 1 }), [0.0005, 0.0002]);
+  assert.deepEqual(f({ fut: 0, ex: 'Bybit' }), [0.001, 0.001]);
+  assert.deepEqual(f({ fut: 1, ex: 'Bybit', ftk: 0.0004, fmk: 0.0001 }), [0.0004, 0.0001], 'задані вручну не перезаписуються');
+});
