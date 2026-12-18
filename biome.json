@@ -1,0 +1,34 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "javascript": { "globals": ["LightweightCharts", "supabase", "Sentry"] },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": false,
+      "correctness": {
+        "noUndeclaredVariables": "error",
+        "noConstAssign": "error",
+        "noUnreachable": "error",
+        "noSelfAssign": "error",
+        "noInvalidUseBeforeDeclaration": "error",
+        "noSwitchDeclarations": "error",
+        "useValidTypeof": "error",
+        "noUnsafeFinally": "error"
+      },
+      "suspicious": {
+        "noRedeclare": "error",
+        "noDuplicateObjectKeys": "error",
+        "noDuplicateCase": "error",
+        "noDuplicateParameters": "error",
+        "noDuplicateClassMembers": "error",
+        "noSelfCompare": "error",
+        "noCompareNegZero": "error",
+        "noShadowRestrictedNames": "error",
+        "noSparseArray": "error",
+        "noFallthroughSwitchClause": "error"
+      }
+    }
+  }
+}

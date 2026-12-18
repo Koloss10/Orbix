@@ -39,5 +39,7 @@ jobs:
           node --check /tmp/orbix-inline.js
       - name: Check orbix.html is built from src/
         run: npm run check
+      - name: Lint (Biome, errors only)
+        run: npm run lint
       - name: Run trading engine tests
         run: npm test

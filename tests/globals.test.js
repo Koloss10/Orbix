@@ -8,3 +8,15 @@ test('Модулі разом компілюються без повторних
   const code = files.map((m) => fs.readFileSync(m.file, 'utf8')).join('\n;\n');
   assert.doesNotThrow(() => new vm.Script(code, { filename: 'orbix-modules.js' }));
 });
+
+// Однакові назви функцій компіляція не ловить: пізніше оголошення мовчки замінює раніше (так валідатор DCA
+// колись підмінив перевірку сітки gridBad з рушія). Оголошення верхнього рівня в модулях починаються з початку рядка.
+test('Функції верхнього рівня не оголошені двічі в різних модулях', () => {
+  const seen = new Map(), dup = [];
+  for (const m of require('../tools/modules').list())
+    for (const [, name] of fs.readFileSync(m.file, 'utf8').matchAll(/^(?:async\s+)?function\s*\*?\s*([\w$]+)\s*\(/gm)) {
+      if (seen.has(name)) dup.push(`${name}: ${seen.get(name)} і ${m.name}`);
+      else seen.set(name, m.name);
+    }
+  assert.deepEqual(dup, []);
+});
