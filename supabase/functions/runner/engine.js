@@ -354,7 +354,10 @@ return X||oc||SS?withX(o,X,oc,SS):o}
 /* округлення під правила біржі: кількість — вниз до кроку, ціна лімітного ордера — у бік гіршого виконання */
 const decs=x=>{const s=String(x);if(s.includes('e-'))return+s.split('e-')[1];const i=s.indexOf('.');return i<0?0:s.length-i-1};
 const rnd=(v,st,m)=>st>0?+(Math[m](v/st+(m==='floor'?1e-9:-1e-9))*st).toFixed(decs(st)):v;
-const normG=g=>{if(+g.tf>0&&+g.tf<1)g.tf=Math.round(g.tf*60)/60;if(g.ftk==null){g.ftk=g.fut?.0005:.001;g.fmk=g.fut?.0002:.001}return g};
+/* базові комісії бірж (без знижок): ф'ючерси — тейкер/мейкер, спот — 0,1 % обидві. Bybit USDT-перпетуали: тейкер 0,055 %;
+   Binance і OKX — 0,05 %. Біржа — g.ex (налаштування бота, автопідбір); без неї — Binance */
+const FEES={Bybit:[.00055,.0002]},feeOf=g=>g.fut?FEES[g.ex]||[.0005,.0002]:[.001,.001];
+const normG=g=>{if(+g.tf>0&&+g.tf<1)g.tf=Math.round(g.tf*60)/60;if(g.ftk==null){[g.ftk,g.fmk]=feeOf(g)}return g};
 const lbT=(F,t)=>{let lo=0,hi=F.length;while(lo<hi){const m=(lo+hi)>>1;if(F[m].t<t)lo=m+1;else hi=m}return lo};
 /* бектест (this.bt, ставить run): ринкові виконання з прослизанням g.slip, лімітний ордер виконується лише тоді, коли
    ціна пройшла його рівень на тік (без правил біржі — на LPEN від ціни): торкання ще не означає, що черга дійшла до ордера.
