@@ -719,6 +719,7 @@ return{g:best?best.g:g,before:b0,after:best}}
    Позиція = q × (Σh − K): Long — K = 0 (завжди ≥ 0), Short — K = кількість комірок (завжди ≤ 0), нейтральний — K = Σh на старті (0 на старті).
    Старт: комірки вище ціни запуску тримаються (Long купує їх ринком, Short — продає решту ринком, нейтральний — без позиції).
    Угода (запис tr) — повний оберт комірки: повернення до стартового стану (прибуток ≈ q × крок мінус комісії мейкера); стоп — окремий запис.
+   Бектест (run): стартова позиція ринком — з прослизанням g.slip, рівні виконуються лише після проходу на тік (як у DCA-бота).
    Свічка: бича — open → low → high → close, ведмежа — open → high → low → close; кожна комірка — не більше одного виконання за свічку
    (сервер ставить зустрічний ордер лише після виконання, раз на 5 хв — модель не рахує обертів усередині свічки).
    qsl — стоп за межею діапазону (Long — нижче нижньої, Short — вище верхньої, нейтральний — обидва боки), закриття ринком.
@@ -748,7 +749,7 @@ gstart(i,r,h){const g=this.g;if(+g.qa>0&&!(this.an>=14&&this.at>0))return;const 
 const n=L.length-1,H=L.slice(0,n).map((_,k)=>L[k+1]>r.c?1:0),c0=H.reduce((a,b)=>a+b,0),d=g.d,K=d>0?0:d<0?n:c0;
 this.gs={L,q,h:H,b:d>0?H.map(()=>0):d<0?H.map(()=>1):H.slice(),e:H.map(()=>r.c),et:H.map(()=>r.t),c:0,K,P:0,A:0,p0:r.c,t0:r.t,i0:h,c0,r0:this.cum};
 /* стартова позиція ринком: Long — комірки вище ціни, Short — нижче */
-const s=this.gs,P0=q*(c0-K);s.c=c0;if(P0){this.gfill(P0,r.c,this.ft);s.P=P0}this.lc=r.c;this.nd++;this.gpos(r)}
+const s=this.gs,P0=q*(c0-K);s.c=c0;if(P0){this.gfill(P0,this.mkt(r.c,Math.sign(P0)),this.ft);s.P=P0}this.lc=r.c;this.nd++;this.gpos(r)}
 /* модельна «позиція» для показу й еквіті (eqv рушія) */
 gpos(r){const s=this.gs;if(!s||!s.P){this.pos=null;return}const q=Math.abs(s.P);let n=0;for(let k=0;k<s.h.length;k++)n+=s.h[k]!==s.b[k];
 this.pos={q,cost:q*s.A,real:0,fd:this.pos&&this.pos.fd||0,d:Math.sign(s.P),n,first:s.p0,last:r?r.c:s.p0,peak:s.p0,t1:0,f:[{t:s.t0,p:s.p0,k:'e'}],gr:1,L:s.L}}
@@ -762,11 +763,13 @@ if(+g.rgx&&+g.rgm>0&&!en){this.gclose(r.c*(1-Math.sign(this.gs.P||0)*(g.slip||0)
 if(this.pos){this.fund(r);this.cum+=this.pos.real;this.pos.real=0}
 const s=this.gs,L=s.L,n=L.length-1,d=g.d,lo=L[0],hi=L[n],sl=+g.qsl>0?+g.qsl:0,slLo=sl&&d>=0?lo*(1-sl):0,slHi=sl&&d<=0?hi*(1+sl):0,mv=new Uint8Array(n),mrg=g.mg==='c'?+g.cb||g.base:g.base;
 const up=r.c>=r.o,path=[r.o,...(up?[r.l,r.h]:[r.h,r.l]),r.c];let cur=this.lc||r.o;
+/* у бектесті (this.bt) рівень виконується, коли ціна пройшла його на тік (pen рушія); живий бот — від торкання */
+const pb=k=>L[k]-this.pen(L[k]),ps=k=>L[k+1]+this.pen(L[k+1]);
 const done=(k,x)=>{/* оберт комірки завершено: повернулась до стартового стану */const dir=s.b[k]?-1:1,pnl=dir*(x-s.e[k])*s.q-this.fmk*(x+s.e[k])*s.q;
 this.tr.push({i:h,ts:r.t,pnl,n:1,d:dir,liq:0,sl:0,fd:0,gr:1,f:[{t:s.et[k],p:s.e[k],k:'e'},{t:r.t,p:x,k:'x'}]})};
 for(const x of path){
-if(x<cur){for(let k=n-1;k>=0;k--){if(mv[k]||s.h[k]||L[k]<x||L[k]>=cur)continue;s.h[k]=1;mv[k]=1;this.gcell(1,L[k]);if(s.h[k]===s.b[k])done(k,L[k]);else{s.e[k]=L[k];s.et[k]=r.t}}}
-else if(x>cur){for(let k=0;k<n;k++){if(mv[k]||!s.h[k]||L[k+1]>x||L[k+1]<=cur)continue;s.h[k]=0;mv[k]=1;this.gcell(-1,L[k+1]);if(s.h[k]===s.b[k])done(k,L[k+1]);else{s.e[k]=L[k+1];s.et[k]=r.t}}}
+if(x<cur){for(let k=n-1;k>=0;k--){if(mv[k]||s.h[k]||pb(k)<x||pb(k)>=cur)continue;s.h[k]=1;mv[k]=1;this.gcell(1,L[k]);if(s.h[k]===s.b[k])done(k,L[k]);else{s.e[k]=L[k];s.et[k]=r.t}}}
+else if(x>cur){for(let k=0;k<n;k++){if(mv[k]||!s.h[k]||ps(k)>x||ps(k)<=cur)continue;s.h[k]=0;mv[k]=1;this.gcell(-1,L[k+1]);if(s.h[k]===s.b[k])done(k,L[k+1]);else{s.e[k]=L[k+1];s.et[k]=r.t}}}
 cur=x;
 /* стоп за межею діапазону — ринком з прослизанням */
 if(slLo&&x<=slLo){this.gclose(slLo*(1-(g.slip||0)),r,h,'sl');this.cd=i+g.cd+1;return}

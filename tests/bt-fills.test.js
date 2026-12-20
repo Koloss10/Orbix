@@ -66,3 +66,19 @@ test('комісії за біржею: Bybit-ф\'ючерси — тейкер 
   assert.deepEqual(f({ fut: 0, ex: 'Bybit' }), [0.001, 0.001]);
   assert.deepEqual(f({ fut: 1, ex: 'Bybit', ftk: 0.0004, fmk: 0.0001 }), [0.0004, 0.0001], 'задані вручну не перезаписуються');
 });
+
+test('грід у бектесті: рівень від торкання не виконується, після проходу — так; живий грід — від торкання', () => {
+  const g = E.normG({ ...E.DEF, pair: 'BTC/USDT', grd: 1, qn: 4, qlo: 0.04, qhi: 0.04, qg: 0, d: 0, base: 400, lev: 1, qsl: 0, qrs: 0, slip: 0.001 });
+  const F = { tick: 0.01, step: 0.0001, minQty: 0, minN: 0 };
+  const go = (bt, l) => { const b = new E.GridBot(g, null, F); b.bt = bt; b.step(0, C(0, 100, 100, 100, 100), true); b.step(1, C(1, 100, 100, l, 99), false); return b.gs.c - b.gs.c0; };
+  assert.equal(go(1, 98), 0, 'бектест: торкання 98 — без купівлі');
+  assert.equal(go(1, 97.99), 1, 'бектест: прохід на тік — купівля');
+  assert.equal(go(0, 98), 1, 'живий: торкання — купівля');
+});
+
+test('грід Long у бектесті: стартова позиція ринком — з прослизанням', () => {
+  const g = E.normG({ ...E.DEF, pair: 'BTC/USDT', grd: 1, qn: 4, qlo: 0.04, qhi: 0.04, qg: 0, d: 1, base: 400, lev: 1, qsl: 0, qrs: 0, slip: 0.001 });
+  const b = new E.GridBot(g, null, null); b.bt = 1; b.step(0, C(0, 100, 100, 100, 100), true);
+  near(b.gs.A, 100 * 1.001, 1e-9, 'середня ціна старту');
+  const live = new E.GridBot(g, null, null); live.step(0, C(0, 100, 100, 100, 100), true); near(live.gs.A, 100, 1e-12, 'живий: за закриттям');
+});
