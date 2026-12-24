@@ -1,0 +1,20 @@
+{
+  "_note": "Спільні вектори підпису Binance: їх перевіряють і sign.js (tests/exchange-sign.test.mjs), і Python-клієнт (tools/binance-testnet)",
+  "vectors": [
+    {
+      "secret": "NhqPtmdSJYdKjVHjA7PZj4Mge3R5YNiP1e3UZjInClVN65XAbvqqM6A7H5fATj0j",
+      "query": "symbol=LTCBTC&side=BUY&type=LIMIT&timeInForce=GTC&quantity=1&price=0.1&recvWindow=5000&timestamp=1499827319559",
+      "signature": "c8db56825ae71d6d79447849e617115f4a920fa2acdcab2b053c4b2838bd6b71"
+    },
+    {
+      "secret": "testsecret",
+      "query": "symbol=BTCUSDT&side=SELL&type=MARKET&quantity=0.002&reduceOnly=true&newClientOrderId=ox0123456789ab-lz3k1a-tp&recvWindow=5000&timestamp=1766534400000",
+      "signature": "737e0e1a0ea0afe1b4e6df4c6a2dfb240bf58e89a2efd0e3afbf57f7e49d4733"
+    },
+    {
+      "secret": "s3cr3t-with-ключ",
+      "query": "recvWindow=5000&timestamp=1",
+      "signature": "c88d8b3f2106bb3b392d15c909f83fcddb2a692d302c015e9e109677fec2bdff"
+    }
+  ]
+}
