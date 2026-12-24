@@ -19,6 +19,7 @@ npm run build    # зібрати orbix.html, runner/engine.js і копії _sh
 npm run check    # усе згенероване актуальне (так робить CI)
 npm test         # усі тести (490+; Node 22.18+ — тести адаптерів бірж читають .ts напряму)
 npm run verify   # check + test
+python3 -m pytest tools/binance-testnet   # Python-клієнт Binance і audit.py (лише читання тестнет-рахунку)
 ```
 
 ## Згенеровані файли — вручну не редагувати

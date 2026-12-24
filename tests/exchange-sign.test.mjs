@@ -26,3 +26,10 @@ test('Підпис Bybit v5 збігається з незалежним HMAC (G
     assert.equal(await sign(pre, secret), createHmac('sha256', secret).update(pre).digest('hex'));
   }
 });
+
+test('Підпис Binance збігається з Python-клієнтом tools/binance-testnet (спільні вектори)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { vectors } = JSON.parse(readFileSync(new URL('./fixtures/binance-sign.json', import.meta.url), 'utf8'));
+  assert.ok(vectors.length >= 3);
+  for (const v of vectors) assert.equal(await sign(v.query, v.secret), v.signature);
+});
