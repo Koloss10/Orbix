@@ -525,3 +525,6 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .dnr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 10px;border:1px solid var(--ln);border-radius:12px;font-size:12.5px;font-variant-numeric:tabular-nums}
 .dnr.bid b{color:var(--up,#22c55e)}.dnr.ask b{color:var(--dn,#ef4444)}
 .scau{display:inline-flex;align-items:center;gap:8px;cursor:pointer}.scau input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--ac)}
+/* один бот на кілька пар: швидкий вибір і таблиця внеску пар */
+.psq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pst{min-width:0!important;width:100%}.pst th,.pst td{padding:8px 6px!important}.pst th:first-child,.pst td:first-child{text-align:left}
