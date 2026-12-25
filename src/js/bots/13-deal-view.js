@@ -17,9 +17,11 @@ const tp=trail?p.peak*(1-d*g.trail):p.t1&&p.a1?p.a1*(1+d*(g.tp2||g.tp)):avg*(1+d
 const next=rest.find(r=>r.ok)||null,tot=(g.base||0)*bf*ladder(g);
 return{d,px,pnl,roe:margin>0?pnl/margin:0,avg,tp,tpKind:trail?'trail':'tp',sl,liq,done,rest,next,n:p.n,orders:g.orders||1,used:margin,tot,
 tpGain:p.real+d*(p.q*tp-p.cost)-ft*p.q*tp}}
-/* статус бота: помилка → зупинено → в угоді → очікує сигнал */
+/* статус бота, як у Veles: помилка → зупинено → очікує зупинки (угода йде, нових не буде) → в угоді → очікує сигналу.
+   Нові угоди заборонено: «Пауза до кінця угоди», ліміт угод (грід рахує угоду на старті, DCA — після закриття), стоп із «зупинити бота», ліквідація */
+function botEnds(x,open){const g=x.g,b=x.b,gr=!!+g.grd;return!!(x.srvSa||b.wp||b.hs&&(g.sls||gr&&g.qrs!=null&&!+g.qrs)||g.maxd>0&&(b.nd||0)+(open&&!gr?1:0)>=g.maxd)}
 function botSt(x){const p=x.b.pos;if(typeof srvErr==='function'&&srvErr(x))return['err','Помилка'];if(!x.on)return['stop','Зупинено'];
-if(p)return['deal','В угоді'];if(x.g.maxd>0&&(x.b.nd||0)>=x.g.maxd)return['stop','Зупинено'];if(x.srvSa)return['stop','Зупинено'];return['wait','Очікує сигнал']}
+const open=!!(p||x.b.gs);if(botEnds(x,open))return open?['end','Очікує зупинки']:['stop','Зупинено'];return open?['deal','В угоді']:['wait','Очікує сигналу']}
 const dpx=v=>n2(v,v<1?5:v<100?3:2);
 const dpc=(a,b)=>{const r=(a/b-1)*100;return(r>0?'+':r<0?'−':'')+n2(Math.abs(r),Math.abs(r)<10?2:1)+' %'};
 const dcol=v=>v>=0?'var(--up)':'var(--dn)';

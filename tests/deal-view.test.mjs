@@ -68,12 +68,25 @@ test('Трейлінг: ціль — рівень трейлінг-стопу в
   assert.equal(P2.rest.length, 0); assert.equal(P2.next, null); near(P2.tp, 99 * 1.03); near(P2.sl, 99);
 });
 
-test('Статус бота: помилка, зупинено, в угоді, очікує сигнал', () => {
+test('Статус бота: зупинено, в угоді, очікує сигналу, очікує зупинки', () => {
   const x = (o) => ({ on: true, g: { maxd: 0 }, b: { pos: null, nd: 0 }, ...o });
   assert.deepEqual([...E.botSt(x({ b: { pos: { q: 1 } } }))], ['deal', 'В угоді']);
-  assert.deepEqual([...E.botSt(x({}))], ['wait', 'Очікує сигнал']);
+  assert.deepEqual([...E.botSt(x({}))], ['wait', 'Очікує сигналу']);
   assert.deepEqual([...E.botSt(x({ on: false, b: { pos: { q: 1 } } }))], ['stop', 'Зупинено']);
   assert.deepEqual([...E.botSt(x({ g: { maxd: 3 }, b: { pos: null, nd: 3 } }))], ['stop', 'Зупинено']);
   assert.deepEqual([...E.botSt(x({ srvSa: 1 }))], ['stop', 'Зупинено']);
+  // угода йде, а нових не буде: пауза до кінця угоди, остання угода ліміту
+  const pos = { q: 1 };
+  assert.deepEqual([...E.botSt(x({ srvSa: 1, b: { pos } }))], ['end', 'Очікує зупинки']);
+  assert.deepEqual([...E.botSt(x({ g: { maxd: 3 }, b: { pos, nd: 2 } }))], ['end', 'Очікує зупинки']);
+  assert.deepEqual([...E.botSt(x({ g: { maxd: 3 }, b: { pos, nd: 1 } }))], ['deal', 'В угоді']);
+  // зупинка після стопу й після ліквідації перехресної маржі
+  assert.equal(E.botSt(x({ g: { sls: 1 }, b: { pos: null, hs: 1 } }))[0], 'stop');
+  assert.equal(E.botSt(x({ g: { sls: 0 }, b: { pos: null, hs: 1 } }))[0], 'wait');
+  assert.equal(E.botSt(x({ b: { pos: null, wp: 1 } }))[0], 'stop');
+  // грід: сітка працює й без позиції; угоду ліміту враховано вже на старті
+  assert.equal(E.botSt(x({ g: { grd: 1 }, b: { pos: null, gs: {} } }))[0], 'deal');
+  assert.equal(E.botSt(x({ g: { grd: 1, maxd: 2 }, b: { pos: null, gs: {}, nd: 1 } }))[0], 'deal');
+  assert.equal(E.botSt(x({ g: { grd: 1, maxd: 2 }, b: { pos: null, gs: {}, nd: 2 } }))[0], 'end');
   assert.equal(E.vwOk('board'), 'board'); assert.equal(E.vwOk('<x>'), 'ladder');
 });

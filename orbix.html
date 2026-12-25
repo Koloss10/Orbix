@@ -62,7 +62,7 @@ svg{width:100%;height:auto;display:block}
 .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bh b{font-weight:600}
 .bh{align-items:flex-start;flex-wrap:nowrap}.bhm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.bhm b .mu{font-weight:500;font-size:13px}.bhm>.mu{font-size:12px}.bh .st{flex:none}
-.bc.s-deal{--st:var(--up);opacity:1}.bc.s-wait{--st:var(--ac);opacity:1}.bc.s-stop{--st:var(--mu);opacity:.85}.bc.s-err{--st:var(--dn);opacity:1}
+.bc.s-deal{--st:var(--up);opacity:1}.bc.s-wait{--st:var(--ac);opacity:1}.bc.s-end{--st:var(--warn);opacity:1}.bc.s-stop{--st:var(--mu);opacity:.85}.bc.s-err{--st:var(--dn);opacity:1}
 .bc.s-deal .st{background:color-mix(in srgb,var(--up) 14%,transparent)}.bc.s-err .st{background:color-mix(in srgb,var(--dn) 14%,transparent)}
 .dv{display:flex;flex-direction:column;gap:6px}.dvt{font-size:11px;fill:var(--mu)}.dvv{font:600 15px 'JetBrains Mono',monospace}
 .dvr{display:flex;gap:12px;align-items:center}.dvr>svg{flex:none;width:86px;height:86px;max-width:86px}.dvs{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mu);min-width:0;flex:1}.dvs div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvs b{color:var(--tx);font-weight:500}.dvl{display:block}
@@ -368,7 +368,14 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .cs .csgx{margin-left:auto;min-height:32px;padding:4px 10px;color:var(--dn)}
 .cs button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 /* режими сітки: простий (пресети, перекриття, мартингейл) і свій (таблиця ордерів) */
-#fg:not([data-gm="s"]) .gms{display:none}
+#fg:not([data-gm="s"]) .gms,#fg:not([data-gl="1"]) .gml{display:none}
+.gsl{position:relative;height:18px;margin:4px 6px 2px;background:linear-gradient(var(--ln),var(--ln)) center/100% 2px no-repeat}
+.gsl i{position:absolute;top:3px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:var(--ac)}.gsl .gse{left:0;background:var(--tx)}
+.gsx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:11px}
+.ocn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.occ{margin-left:auto;min-height:40px;border:1px dashed var(--ac);border-radius:10px;background:none;color:var(--ac);padding:6px 12px;font:600 12px Inter,sans-serif;letter-spacing:0;cursor:pointer}
+.occ:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#focs:empty{display:none}
 #fg:not([data-gm="o"]) .gmo{display:none}
 #fg[data-gm="s"] label:has(#fs),#fg[data-gm="s"] label:has(#fx),#fg[data-gm="s"] label:has(#fm),
 #fg[data-gm="o"] label:has(#fs),#fg[data-gm="o"] label:has(#fx),#fg[data-gm="o"] label:has(#fm),#fg[data-gm="o"] label:has(#fo){display:none}
@@ -2301,9 +2308,11 @@ const tp=trail?p.peak*(1-d*g.trail):p.t1&&p.a1?p.a1*(1+d*(g.tp2||g.tp)):avg*(1+d
 const next=rest.find(r=>r.ok)||null,tot=(g.base||0)*bf*ladder(g);
 return{d,px,pnl,roe:margin>0?pnl/margin:0,avg,tp,tpKind:trail?'trail':'tp',sl,liq,done,rest,next,n:p.n,orders:g.orders||1,used:margin,tot,
 tpGain:p.real+d*(p.q*tp-p.cost)-ft*p.q*tp}}
-/* статус бота: помилка → зупинено → в угоді → очікує сигнал */
+/* статус бота, як у Veles: помилка → зупинено → очікує зупинки (угода йде, нових не буде) → в угоді → очікує сигналу.
+   Нові угоди заборонено: «Пауза до кінця угоди», ліміт угод (грід рахує угоду на старті, DCA — після закриття), стоп із «зупинити бота», ліквідація */
+function botEnds(x,open){const g=x.g,b=x.b,gr=!!+g.grd;return!!(x.srvSa||b.wp||b.hs&&(g.sls||gr&&g.qrs!=null&&!+g.qrs)||g.maxd>0&&(b.nd||0)+(open&&!gr?1:0)>=g.maxd)}
 function botSt(x){const p=x.b.pos;if(typeof srvErr==='function'&&srvErr(x))return['err','Помилка'];if(!x.on)return['stop','Зупинено'];
-if(p)return['deal','В угоді'];if(x.g.maxd>0&&(x.b.nd||0)>=x.g.maxd)return['stop','Зупинено'];if(x.srvSa)return['stop','Зупинено'];return['wait','Очікує сигнал']}
+const open=!!(p||x.b.gs);if(botEnds(x,open))return open?['end','Очікує зупинки']:['stop','Зупинено'];return open?['deal','В угоді']:['wait','Очікує сигналу']}
 const dpx=v=>n2(v,v<1?5:v<100?3:2);
 const dpc=(a,b)=>{const r=(a/b-1)*100;return(r>0?'+':r<0?'−':'')+n2(Math.abs(r),Math.abs(r)<10?2:1)+' %'};
 const dcol=v=>v>=0?'var(--up)':'var(--dn)';
@@ -2436,7 +2445,7 @@ const[sk,sl]=botSt(x),t1=p&&p.f&&p.f[0]?p.f[0].t:0;
 return`<div class="bc ${x.on?'on':'off'} s-${sk}" data-bot="${x.id}"><div class="bh"><div class="bhm"><b>${x.g.pair} <span class="mu">${gridOn(x.g)?'Грід ':''}${dir(x.g,p)} ${x.g.lev}×</span></b><span class="mu">${x.ex} · ${tfl(x.g.tf)}${typeof srvTag==='function'?srvTag(x):''} · ${t1?'угода з '+tm(t1):'з '+tm(x.t0)}</span></div><span class="st">${sl}</span><button class="b sm bmore" data-a="m" data-id="${x.id}" aria-expanded="false" aria-label="Меню бота" title="Меню бота">⋯</button></div><div class="ac bmo" hidden><button class="b sm ${x.on?'':'p'}" data-a="t" data-id="${x.id}">${x.on?'Пауза':'Запустити'}</button><button class="b sm" data-a="g" data-id="${x.id}">Графік</button><button class="b sm" data-a="j" data-id="${x.id}">Угоди</button><button class="b sm" data-a="ed" data-id="${x.id}">Редагувати</button>${x.srv&&x.rid?`<button class="b sm" data-a="ai" data-id="${x.id}">Запитати AI</button>`:''}${CLOUD.u?`<button class="b sm tg" data-a="srv" data-id="${x.id}" aria-pressed="${!!x.srv}" title="Бот торгує на сервері, навіть коли застосунок закритий">${x.srv?'Сервер 24/7: увімк.':'Сервер 24/7'}</button>`:''}${x.g.fut&&CLOUD.u&&TN.c&&(!gridOn(x.g)||x.srv)?`<button class="b sm tg" data-a="tn" data-id="${x.id}" aria-pressed="${!!x.tn}" title="Дублювати угоди бота ордерами на демо-рахунку біржі (Bybit Demo або Binance Testnet)">${x.tn?'Тестнет: увімк.':'Тестнет'}</button>`:''}${typeof srvCmdBtns==='function'?srvCmdBtns(x):''}${vwSel(x)}<button class="b sm" data-a="c" data-id="${x.id}">Клонувати</button><button class="b sm d" data-a="x" data-id="${x.id}">Видалити бота</button></div>${gridOn(x.g)?`<div class="dv" data-dv="${x.id}">${gridView(x)}</div>`:!p?`<p class="mu bwait">${sk==='wait'?'Чекає на сигнал · перевірка після закриття свічки '+tfl(x.g.tf):sk==='stop'&&x.on?(x.srvSa?'Пауза до кінця угоди: нових угод бот не відкриває':'Ліміт угод вичерпано: нових угод бот не відкриває'):sk==='stop'?'На паузі':''}</p>`:`<div class="dv" data-dv="${x.id}">${dealView(x)}</div>`}${x.trunc?'<p class="mu" style="margin:0">Історії бракує, щоб відтворити бота з самого запуску: показано з найранішої доступної свічки.</p>':''}
 ${typeof cfgHtml==='function'?cfgHtml(x):''}${srvLine(x)}${p&&p.ta&&+x.g.trail>0&&p.peak>0?`<p class="mu" style="margin:0">Тейк-профіт досягнуто — працює трейлінг: угода закриється, коли ціна відкотиться на ${n2(x.g.trail*100,2).replace(/,?0+$/,'')} % від ${dOf(x.g,p)>0?'максимуму':'мінімуму'} ${n2(p.peak,p.peak<1?5:2)} (≈ ${n2(p.peak*(1-dOf(x.g,p)*x.g.trail),p.peak<1?5:2)}).</p>${trHint(x,p)}`:''}${typeof errLine==='function'?errLine(x):''}${x.g.maxd>0?`<p class="mu" style="margin:0">Угод: ${x.b.nd||0} з ${x.g.maxd}${(x.b.nd||0)>=x.g.maxd&&!p?' — ліміт досягнуто, нових угод бот не відкриватиме':(x.b.nd||0)>=x.g.maxd?' — ліміт досягнуто, поточна угода буде остання':''}</p>`:''}${x.tn?((ex,r)=>r&&(r.worst>=.1||r.zero)?`<p class="rndw" style="margin:0">${rndText(r,ex,1)}</p>`:'')(x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit',rndInfo(x.g,x.srvEx||(typeof TN!=='undefined'&&TN.ex)||'bybit')):''}<div class="bm"><div>PnL з відкритою<b class="${cls(v)}">${f(v)}</b></div>${gridOn(x.g)?((rt,st)=>`<div>Обертів<b>${Math.max(rt,x.b.gn||0)}</b></div><div>Стопів сітки<b class="${st?'dn':''}">${st}</b></div>`)(s.filter(t=>t.gr&&!t.sl&&!t.liq).length,s.filter(t=>t.sl||t.liq).length):`<div>Угод / win<b>${s.length} / ${s.length?Math.round(w/s.length*100):0}%</b></div><div>Позиція<b>${p?p.n+' з '+x.g.orders+' орд.':'немає'}</b></div>`}<div>Просадка<b class="${cls(x.dd)}">${f(x.dd,0)}</b></div>${fdCell(x,p)}${feeCell(x)}</div>
 <div class="gr" id="gr${x.id}" hidden></div><div class="gr" id="jr${x.id}" hidden></div></div>`}
-const BGR=[['err','Потребують уваги'],['deal','В угоді'],['wait','Очікують сигнал'],['stop','Зупинено']];
+const BGR=[['err','Потребують уваги'],['deal','В угоді'],['end','Очікують зупинки'],['wait','Очікують сигналу'],['stop','Зупинено']];
 function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):(BLOAD?'<p class="mu">Завантажую ботів та їхню історію…</p>':'<p class="mu">Ботів ще немає. Запустіть топового бота, скористайтеся Okavo Pilot або створіть свого.</p>')}
 function lst(){lstTo($('#bl'),bots);lstTo($('#bl2'),typeof blFilter==='function'?blFilter(bots):bots,!!(typeof BLF!=='undefined'&&BLF&&BLF.so));upd()}
 const jrn=x=>x.b.tr.length?x.b.tr.slice(-10).reverse().map(t=>`<div class="tr"><span>${tm(t.ts)}, ордерів ${t.n}${t.man?', вручну':t.cx?', скасовано':t.xs?', сигнал':t.liq?', ліквідація':t.sl?', SL':''}</span><span class="mono ${cls(t.pnl)}">${f(t.pnl)}</span></div>`).join(''):'<p class="mu">Угод ще немає.</p>';
@@ -2574,9 +2583,9 @@ bt:()=>sel('fper','Період бектесту',PER,8760)+'<label>Депози
 $('#fg').innerHTML=FGR.map(([k,t,o])=>`<details class="fgs" data-g="${k}"${o?' open':''}><summary><b>${t}</b><span class="mu" id="fgs-${k}"></span></summary><div class="fg">${FGH[k]()}</div></details>`).join('');
 /* короткий підсумок у заголовку кожного розділу */
 function fgSum(c){const g=c.g,p=x=>n2(x*100,2).replace(/,?0+$/,'')+' %',S={main:`${g.pair} · ${dir(g)} · ${tfl(g.tf)} · ${n2(g.base,0)} USDT${g.fut&&g.lev>1?' · '+g.lev+'×':''}${g.fut&&g.mg==='c'?' · перехресна':''}`,
-sig:g.flx?`гнучкі: ${csSum(g.fe)||'не задано'}`:`${g.sg.map(k=>SGN[k]).join(', ')||'не вибрано'} · мін. ${g.k}`,dca:`${g.orders} орд. · ${g.gm==='s'?`перекриття ${n2(g.gov,1)} % · мартингейл ${n2(g.gmm,1)} %`:g.gm==='o'?'свої відступи й обсяги':`крок ${p(g.step)} · ×${String(g.mult).replace(".",",")}`}${ocOn(g)?' · умови докупівлі':''}`,
+sig:g.flx?`гнучкі: ${csSum(g.fe)||'не задано'}`:`${g.sg.map(k=>SGN[k]).join(', ')||'не вибрано'} · мін. ${g.k}`,dca:`${g.orders} орд. · ${g.gm==='s'?`перекриття ${n2(g.gov,1)} % · мартингейл ${n2(g.gmm,1)} %${g.glf>0?' · лог. '+n2(g.glf,2):''}`:g.gm==='o'?'свої відступи й обсяги':`крок ${p(g.step)} · ×${String(g.mult).replace(".",",")}`}${ocOn(g)?' · умови докупівлі':''}`,
 ex:`${tpsOn(g)?`тейки: ${g.tps.length}, до ${p(g.tps[g.tps.length-1][0])}`:`TP ${p(g.tp)}`} · SL ${p(g.sl)}${g.sls?' · стоп зупиняє бота':''}${g.trail>0?' · трейлінг '+p(g.trail):''}${g.s1>0?' · Multi-TP':''}${g.flx&&csOn(g.fx)?' · тейк за сигналом':''}${csOn(g.fsl)?' · стоп за сигналом':''}`,flt:[g.fm>0?`фунд. бал ≥ ${g.fm}`:'',g.wk>0?`кити ≥ ${g.wk}×`:'',g.lq===1?'зняття стопів':g.lq===2?'рух до ліквідності':'',g.ak>0?`активність ≥ ${g.ak}×`:'',g.lk>0?`каскад ≥ ${g.lk}×`:'',g.htf>0?`тренд ${tfl(g.htf)} EMA${g.hte}`:''].filter(Boolean).join(' · ')||'вимкнено',bt:`${perl(c.per)} · депозит ${n2(c.dep,0)} USDT`,grd:`${g.qn} рівнів · −${n2(g.qlo*100,1)} % … +${n2(g.qhi*100,1)} %${g.qsl>0?' · стоп '+n2(g.qsl*100,1)+' %':''}`};
-for(const k in S){const e=$('#fgs-'+k);if(e)e.textContent=S[k]}}
+for(const k in S){const e=$('#fgs-'+k);if(e)e.textContent=S[k]}gridInfo(g)}
 $('#fsg').innerHTML=Object.entries(SGN).map(([k,l])=>`<label class="ck"><input type="checkbox" data-sg="${k}"${DEF.sg.includes(k)?' checked':''}>${l}</label>`).join('');
 $('#fst').innerHTML='<option value="">Власний набір сигналів</option>'+STR.map((s,i)=>`<option value="${i}">${s[0]}</option>`).join('');
 $('#fst').onchange=e=>{const s=STR[+e.target.value];if(!s)return;$$('[data-sg]').forEach(c=>c.checked=s[1].includes(c.dataset.sg));$('#fk').value=s[2];pv()};
@@ -2838,6 +2847,20 @@ m.textContent='Рахую… (кілька секунд)';$('#fcalc').disabled=t
 if(!r){m.textContent='Замало даних для розрахунку: збільште період бектесту.';return}const f=q=>q?`${q.v.pnl>=0?'+':''}${n2(q.v.pnl,2)} USDT на відборі (угод: ${q.v.n})`:'угод замало';
 if(r.after&&r.after!==r.before){fill(r.g);pv();m.textContent=`Готово: ${f(r.before)} → ${f(r.after)}. Перевірте бектестом — останні 30 % періоду в розрахунку не брали участі.`}
 else m.textContent=`Кращих порогів не знайдено (${f(r.before)}).`}catch(x){m.textContent='Не вдалося розрахувати: '+x.message}finally{$('#fcalc').disabled=false}},30)});
+/* ---------- розрахунок «простої» сітки й копіювання фільтрів докупівель (без DOM; tests/grid-calc.test.js) ---------- */
+const LOGF=[.1,3],MINGAP=.0005; // межі логарифмічного коефіцієнта; найменша відстань між сусідніми ордерами — 0,05 %
+/* рівні від входу до глибини перекриття ov %; обсяги ростуть на мартингейл mm %.
+   lf — логарифмічний коефіцієнт: частка глибини ордера k = (k/(n−1))^lf. 1 — рівномірно; понад 1 — густіше біля входу, менше 1 — густіше внизу
+   (та сама формула, що у Veles: звірено з його попереднім розрахунком 25.12.2026) */
+function gridSimple(n,ov,mm,lf=1){const gs=[],gv=[];let prev=1;for(let k=0;k<n;k++){gv.push(+(100*(1+mm/100)**k).toFixed(6));if(!k)continue;const L=1-ov/100*(k/(n-1))**lf;gs.push(1-L/prev);prev=L}return{gs,gv}}
+function gridLogBad(g){if(!g.glf)return'';if(!(g.glf>=LOGF[0]&&g.glf<=LOGF[1]))return'Логарифмічний коефіцієнт: від 0,1 до 3.';
+return g.gs.some(x=>x<MINGAP)?'Логарифмічна сітка: сусідні ордери ближче ніж за 0,05 % один від одного. Зменште коефіцієнт чи кількість ордерів або збільште перекриття.':''}
+/* справжні відступи докупівель від входу, частка (для Short — угору), за тією самою формулою, що й рушій */
+function gridOffs(g){const d=g.d<0?-1:1,o=[];let p=1;for(let k=1;k<(g.orders||1);k++){p*=1-d*stepAt(g,k);o.push(Math.abs(p-1))}return o}
+/* фільтри ордера k+1 — на всі докупівлі (окремими копіями, щоб далі їх можна було міняти поодинці) */
+function ocAll(oc,k,n){return Array.from({length:n},(_,j)=>j&&csOn(oc[k])?JSON.parse(JSON.stringify(oc[k])):[])}
+/* скільки докупівель мають фільтри: [з фільтрами, усього] */
+function ocCount(g){let c=0;const n=Math.max(0,(g.orders||1)-1);for(let k=1;k<=n;k++)if(Array.isArray(g.oc)&&csOn(g.oc[k]))c++;return[c,n]}
 /* ---------- конструктор: сітка вручну й умови докупівлі ----------
    Відступи — від попереднього ордера, у %; обсяги — пропорції ордерів (наприклад, % суми бота: 11 16 24 49).
    Числа розділяються пробілом, «;» або комою з пробілом; дробові — з крапкою (або комою, якщо між числами є пробіл).
@@ -2853,11 +2876,12 @@ function gridHtml(){return sel('fgm','Режим сітки',[['k','Крок і 
 '<div class="fw gms"><div class="gpre">'+gpre().map(([n,o,m,c,tp,pu],j)=>`<button type="button" class="ghost gpb" data-j="${j}"><b>${n}</b><span>перекриття ${o} % · мартингейл ${m} % · ${c} орд. · тейк ${tp} % · підтяжка ${pu} %</span></button>`).join('')+'</div></div>'+
 '<label class="gms">Перекриття, % (глибина сітки від ціни входу)<input id="fov" type="number" inputmode="decimal" step="any" value="25"></label>'+
 '<label class="gms">Мартингейл, % (кожен ордер більший за попередній)<input id="fmm" type="number" inputmode="decimal" step="any" value="5"></label>'+
+'<label class="gms">Розподіл цін<select id="fpd"><option value="0">рівномірний</option><option value="1">логарифмічний</option></select></label>'+
+'<label class="gms gml">Логарифмічний коефіцієнт<input id="flf" type="number" inputmode="decimal" step="0.1" min="0.1" max="3" value="1.5"></label>'+
+'<div class="fw gms gst" id="fgst"></div>'+
 '<div class="fw gmo"><label>Відступ рахується<select id="fgr"><option value="p">від попереднього ордера</option><option value="e">від ціни входу</option></select></label>'+
 '<div class="gtb" id="fgtb"></div><div class="gsum mu" id="fgsum"></div><button type="button" class="ghost gad" id="fgadd">+ ордер</button></div>'+
-'<div class="fw ocb"><b>Умови докупівлі</b><span class="mu"> — ордер з умовами виконується ринковим за закриттям свічки, коли ціна дійшла до рівня і виконана хоча б одна група умов. Для нейтрального бота умови пишуться для Long, Short — дзеркально.</span><div id="foc"></div></div>'}
-/* сітка «простий»: рівні рівномірно від входу до глибини перекриття; обсяги ростуть на мартингейл % */
-function gridSimple(n,ov,mm){const gs=[],gv=[];let prev=1;for(let k=0;k<n;k++){gv.push(+(100*(1+mm/100)**k).toFixed(6));if(!k)continue;const L=1-ov/100*k/(n-1);gs.push(1-L/prev);prev=L}return{gs,gv}}
+'<div class="fw ocb"><b>Умови докупівлі</b><span class="mu"> — ордер з умовами виконується ринковим за закриттям свічки, коли ціна дійшла до рівня і виконана хоча б одна група умов. Для нейтрального бота умови пишуться для Long, Short — дзеркально.</span><p class="mu" id="focs" role="status"></p><div id="foc"></div></div>'}
 /* таблиця «свій»: рядки [відступ %, обсяг %]; перший рядок — вхід (відступ 0) */
 function gtRows(){return[...$$('#fgtb .gtr')].map(r=>[+r.querySelector('[data-g="s"]').value,+r.querySelector('[data-g="v"]').value])}
 function gtDraw(R){const fe=$('#fgr').value==='e';let lvl=1,h='';R.forEach(([s,v],k)=>{lvl=k?(fe?1-s/100:lvl*(1-s/100)):1;
@@ -2870,12 +2894,16 @@ function gtToGrid(R,fe){const gs=[];let prev=1;R.forEach(([s],k)=>{if(!k)return;
 /* відступи й обсяги бота → рядки таблиці (обсяги — у % суми бота) */
 function gridToRows(g,fe){const n=g.orders||1,V=[],R=[];for(let k=0;k<n;k++)V.push(volAt(g,k));const sv=V.reduce((a,b)=>a+b,0);let L=1;
 for(let k=0;k<n;k++){if(k)L*=1-stepAt(g,k);R.push([k?+(fe?(1-L)*100:stepAt(g,k)*100).toFixed(4):0,+(V[k]/sv*100).toFixed(3)])}return R}
-function gridMode(){const m=$('#fgm').value,f=$('#fg');if(f)f.dataset.gm=m}
+function gridMode(){const m=$('#fgm').value,f=$('#fg');if(f){f.dataset.gm=m;f.dataset.gl=$('#fpd').value}}
+/* шкала простої сітки (де стоять докупівлі) і скільки докупівель мають фільтри */
+function gridInfo(g){const e=$('#fgst'),c=$('#focs');if(e&&g.gm==='s'){const o=gridOffs(g),mx=o[o.length-1],s=g.d<0?'+':'−',pc=x=>s+n2(x*100,1)+' %';
+e.innerHTML=mx>0&&isFinite(mx)?`<div class="gsl" role="img" aria-label="Докупівлі від ціни входу: ${o.map(pc).join(', ')}"><i class="gse"></i>${o.map(x=>`<i style="left:${(x/mx*100).toFixed(1)}%"></i>`).join('')}</div><div class="gsx mu"><span>вхід</span><span>перша докупівля ${pc(o[0])}</span><span>остання ${pc(mx)}</span></div>`:''}
+if(c){const[k,n]=ocCount(g);c.textContent=!n||!k?'':k===n?'Фільтри є на всіх докупівлях.':`Фільтри є на ${k} з ${n} докупівель. Решта виконується лише за ціною.`}}
 /* читання сітки з форми у g (викликає cfg): режим, відступи, обсяги, кількість ордерів */
 function gridRead(g){const m=$('#fgm').value;g.gm=m;g.gs=[];g.gv=[];
-if(m==='s'){g.gov=+$('#fov').value;g.gmm=+$('#fmm').value;const S=gridSimple(Math.max(1,g.orders),g.gov,g.gmm);g.gs=S.gs;g.gv=S.gv}
+if(m==='s'){g.gov=+$('#fov').value;g.gmm=+$('#fmm').value;g.glf=$('#fpd').value==='1'?+$('#flf').value||-1:0;const S=gridSimple(Math.max(1,g.orders),g.gov,g.gmm,g.glf>0?g.glf:1);g.gs=S.gs;g.gv=S.gv}
 else if(m==='o'){const R=gtRows(),fe=$('#fgr').value==='e';g.gfe=fe?1:0;g.orders=R.length;const S=gtToGrid(R,fe);g.gs=S.gs;g.gv=S.gv;g._gsum=R.reduce((a,x)=>a+(+x[1]||0),0)}}
-function gridBadMode(g){if(g.gm==='s'&&(!(g.gov>0&&g.gov<100)||!(g.gmm>=0&&g.gmm<=200)))return'Простий режим сітки: перекриття від 0 до 100 %, мартингейл від 0 до 200 %.';
+function gridBadMode(g){if(g.gm==='s'&&(!(g.gov>0&&g.gov<100)||!(g.gmm>=0&&g.gmm<=200)))return'Простий режим сітки: перекриття від 0 до 100 %, мартингейл від 0 до 200 %.';if(g.gm==='s'){const e=gridLogBad(g);if(e)return e}
 if(g.gm==='o'){if(g.orders>40)return'Свій режим сітки: не більше 40 ордерів.';if(Math.abs((g._gsum||0)-100)>.5)return`Свій режим сітки: обсяги ордерів мають разом дати 100 % (зараз ${n2(g._gsum||0,2)} %).`;
 if(g.gs.some(x=>!(x>0&&x<1)))return g.gfe?'Свій режим сітки: відступ кожного ордера від входу має бути більшим, ніж у попереднього, і меншим за 100 %.':'Свій режим сітки: відступи від 0 до 100 %.';
 if(g.gv.some(x=>!(x>0)))return'Свій режим сітки: обсяг кожного ордера більший за 0.'}return''}
@@ -2885,18 +2913,21 @@ return[C.map(c=>{const i=map[c.i]||c.i,M=OCI[c.i]&&OCI[c.i][2],v=+c.v;let op=c.o
 /* умови з форми: oc[k] — набір гнучких умов ордера k+1 (k ≥ 1), oc[0] порожній */
 function ocRead(){const o=[];$$('#foc .cs').forEach(e=>{o[+e.dataset.k]=csRead(e)});for(let k=0;k<o.length;k++)if(!o[k])o[k]=[];return o.some(x=>csOn(x))?o:[]}
 function ocDraw(oc,d=+$('#fdr').value){const n=typeof gridN==='function'&&$('#fgm')?gridN():Math.max(1,Math.round(+$('#fo').value||1)),e=$('#foc');if(!e)return;let h='';
-for(let k=1;k<n;k++)h+=`<div class="ocg"><div class="ocn">Ордер ${k+1}</div><div class="cs" data-k="${k}"></div></div>`;
+for(let k=1;k<n;k++)h+=`<div class="ocg"><div class="ocn">Ордер ${k+1}${n>2?`<button type="button" class="ghost occ" data-k="${k}">Ці фільтри — на всі докупівлі</button>`:''}</div><div class="cs" data-k="${k}"></div></div>`;
 e.innerHTML=n>1?h:'<span class="mu">Лише один ордер — докупівель немає.</span>';e.dataset.n=n;
 $$('#foc .cs').forEach(c=>{csDraw(c,ocLegacy(oc[+c.dataset.k],d));csWire(c,()=>pv())})}
-function gridFill(g){const m=g.gm||(g.gs&&g.gs.length||g.gv&&g.gv.length?'o':'k');$('#fgm').value=m;$('#fov').value=g.gov||25;$('#fmm').value=g.gmm!=null?g.gmm:5;$('#fgr').value=g.gfe?'e':'p';
+function gridFill(g){const m=g.gm||(g.gs&&g.gs.length||g.gv&&g.gv.length?'o':'k');$('#fgm').value=m;$('#fov').value=g.gov||25;$('#fmm').value=g.gmm!=null?g.gmm:5;$('#fgr').value=g.gfe?'e':'p';$('#fpd').value=g.glf>0?'1':'0';$('#flf').value=g.glf>0?g.glf:1.5;
 gtDraw(gridToRows({...DEF,...g},!!g.gfe));gridMode();ocDraw(Array.isArray(g.oc)?g.oc:[],g.d)}
 $('#fgm').addEventListener('change',()=>{if($('#fgm').value==='o'&&!$$('#fgtb .gtr').length)gtDraw(gridToRows({...DEF,...cfg().g,gs:[],gv:[]},false));gridMode();ocDraw(ocRead())});
+$('#fpd').addEventListener('change',gridMode);
+$('#foc').addEventListener('click',e=>{const b=e.target.closest('.occ');if(!b)return;e.preventDefault();const k=+b.dataset.k,oc=ocRead();if(!csOn(oc[k]))return toast(`Спершу додайте фільтр для ордера ${k+1}.`);
+if(oc.some((x,j)=>j!==k&&csOn(x)&&JSON.stringify(x)!==JSON.stringify(oc[k]))&&!confirm(`Замінити фільтри інших докупівель фільтрами ордера ${k+1}?`))return;ocDraw(ocAll(oc,k,gridN()));pv()});
 $('#fgr').addEventListener('change',()=>{const fe0=$('#fgr').value!=='e',S=gtToGrid(gtRows(),fe0);gtDraw(gridToRows({...DEF,orders:S.gv.length,gs:S.gs,gv:S.gv},!fe0));pv()});
 $('#fgtb').addEventListener('input',e=>{if(e.target.dataset.g)gtSum()});
 $('#fgtb').addEventListener('change',e=>{if(e.target.dataset.g==='s'){const R=gtRows();gtDraw(R)}});
 $('#fgtb').addEventListener('click',e=>{const x=e.target.closest('.gtx');if(!x)return;e.preventDefault();const R=gtRows(),i=[...$$('#fgtb .gtr')].indexOf(x.closest('.gtr'));R.splice(i,1);gtDraw(R);ocDraw(ocRead());pv()});
 $('#fgadd').addEventListener('click',e=>{e.preventDefault();const R=gtRows();if(R.length>=40)return;const L=R[R.length-1]||[0,10],fe=$('#fgr').value==='e';R.push([fe?+(L[0]+2).toFixed(4):2,L[1]]);gtDraw(R);ocDraw(ocRead());pv()});
-$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c,tp,pu]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fo').value=c;if($('#ft'))$('#ft').value=tp;if($('#fpu'))$('#fpu').value=pu;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
+$$('.gpb').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();const[,o,m,c,tp,pu]=gpre()[+b.dataset.j];$('#fov').value=o;$('#fmm').value=m;$('#fpd').value='0';gridMode();$('#fo').value=c;if($('#ft'))$('#ft').value=tp;if($('#fpu'))$('#fpu').value=pu;$('#fo').dispatchEvent(new Event('input',{bubbles:true}));pv()}));
 $('#fo').addEventListener('input',()=>{const n=Math.max(1,Math.round(+$('#fo').value||1));if(+$('#foc').dataset.n!==n)ocDraw(ocRead().slice(0,n))});
 function gridN(){return $('#fgm').value==='o'?Math.max(1,$$('#fgtb .gtr').length):Math.max(1,Math.round(+$('#fo').value||1))}
 ocDraw([]);
@@ -3292,7 +3323,7 @@ function blFilter(list){if(!BLF)return list;const q=($('#bq')&&$('#bq').value||'
 (!BLF.ex||(BLF.ex==='srv'?!!x.srv:BLF.ex==='loc'?!x.srv:String(x.ex).toLowerCase().includes(BLF.ex)))&&(BLF.d===''||String(+x.g.d)===BLF.d));
 if(BLF.so==='pnl')L=[...L].sort((a,b)=>bv(b)-bv(a));else if(BLF.so==='new')L=[...L].sort((a,b)=>(b.t0||0)-(a.t0||0));else if(BLF.so==='pair')L=[...L].sort((a,b)=>a.g.pair.localeCompare(b.g.pair));return L}
 function blfHtml(){const s=(k,t,o)=>`<label class="blf"><span class="mu">${t}</span><select data-f="${k}">${o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label>`;
-return s('st','Статус',[['','Усі'],['deal','В угоді'],['wait','Очікує сигнал'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
+return s('st','Статус',[['','Усі'],['deal','В угоді'],['end','Очікує зупинки'],['wait','Очікує сигналу'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
 s('d','Напрям',[['','Усі'],['1','Long'],['-1','Short'],['0','Нейтральний']])+s('so','Сортувати',[['','За статусом'],['pnl','За PnL'],['new','Нові спершу'],['pair','За парою']])}
 /* статистика за період: закриті угоди всіх ботів — стовпчики по днях і частка прибутку кожного бота */
 var SPER=[['1','24 год'],['7','7 днів'],['30','Місяць'],['90','3 міс.'],['180','6 міс.'],['365','Рік'],['0','Усе']];var SPD='30';
@@ -4498,6 +4529,8 @@ const HG=[
 ['fgm','Режим сітки','Як задаються рівні й обсяги докупівель.','«Крок і множник» — класична сітка Okavo. «Простий» — перекриття (на скільки % від ціни входу сягає остання докупівля), мартингейл (на скільки % кожен ордер більший за попередній) і кількість ордерів; є готові пресети. «Свій» — таблиця до 40 ордерів: відступ і обсяг кожного, обсяги разом 100 % суми бота.'],
 ['fov','Перекриття','Глибина сітки: на скільки відсотків нижче ціни входу (для Long) стоїть остання докупівля.','Рівні розподіляються рівномірно від входу до цієї глибини. Більше перекриття — бот витримує глибше падіння, але докупівлі рідші.'],
 ['fmm','Мартингейл','На скільки відсотків кожен наступний ордер більший за попередній.','0 % — усі ордери однакові. 5 % — кожен на 5 % більший. Сума на бота ділиться між ордерами в цій пропорції.'],
+['fpd','Розподіл цін','Як докупівлі розкладено між входом і найглибшим рівнем.','Рівномірний — однакова відстань між ордерами. Логарифмічний — біля входу ордери густіше, далі рідше (або навпаки, залежно від коефіцієнта). Глибина сітки й обсяги не змінюються.'],
+['flf','Логарифмічний коефіцієнт','Наскільки нерівномірно стоять докупівлі: від 0,1 до 3.','1 — рівномірно. Понад 1 — більше докупівель біля ціни входу: бот частіше усереднюється на малих відкатах, але сума витрачається швидше. Менше 1 — більшість докупівель на глибині: дрібні відкати бот пропускає.'],
 ['fgr','Відступ рахується','Від чого рахувати відступ кожного ордера в таблиці.','«Від попереднього ордера» — за замовчуванням: 2 %, 3 %, 5 % — це крок від попереднього рівня. «Від ціни входу» — кожне число означає, на скільки % нижче входу стоїть ордер. Праворуч у рядку видно відступ від входу.'],
 ['fbz','Закриття в беззбиток','Коли ціна повертається до беззбитку всієї угоди, бот закриває останні N ордерів, а решта йде до TP.','Приклад: 4 ордери, N = 3. Ціна просіла, виконались ордери 2–4, потім відскочила до середньої ціни входу — бот закриває ордери 2–4 у беззбиток (без збитку з урахуванням комісій), ордер 1 лишається й чекає TP. Закриті рівні знову стоять у сітці: якщо ціна знову просяде, бот докупить на тих самих рівнях, і цикл повториться. Так угода частіше розвантажується без збитку й рідше доходить до SL. На реальних цінах (20 пар, 2,7 року) це помітно зменшує просадку, але й трохи зменшує прибуток — функція для обережної торгівлі. 0 — вимкнено. Діє до першої часткової фіксації TP.'],
 ['fmd','Зупинити після N угод','Після стількох закритих угод бот більше не відкриває нових.','0 — без обмеження. Корисно, щоб бот зробив, наприклад, 10 угод і зупинився: відкрита угода доводиться до кінця, нова вже не відкривається.'],
@@ -4603,7 +4636,7 @@ toast(x.srv?'Бот '+x.g.pair+' переходить на сервер (до 5 
 async function srvLoad(){if(!SB||!CLOUD.u||SRV.busy)return;const L=bots.filter(x=>x.srv&&x.rid);if(!L.length)return;SRV.busy=1;try{
 const ids=L.map(x=>x.rid),s=await SB.from('bot_state').select('bot_id,state,updated_at').in('bot_id',ids);
 if(!s.error)for(const r of s.data||[]){const x=L.find(y=>y.rid===r.bot_id),st=r.state||{};if(!x||!st.b)continue;
-const b=mkBot(x.g);b.pos=st.b.pos||null;if(st.b.gs)b.gs=st.b.gs;if(st.b.gn)b.gn=st.b.gn;b.lc=st.b.lc||0;x.srvGq=st.fl&&st.fl.gq||null;b.tr=Array.isArray(st.b.tr)?st.b.tr:[];b.cd=st.b.cd||0;b.cum=st.b.cum||0;x.b=b;x.pk=st.pk||0;x.dd=st.dd||0;x.lt=st.lt||x.lt;x.srvSt=1;x.srvAt=Date.parse(r.updated_at);x.srvMis=st.fl&&st.fl.mis||null;x.srvRl=st.fl&&st.fl.rl||null;x.srvXs=st.xs;x.srvXe=st.xe||null;x.srvXr=st.xr||null;x.srvPend=Array.isArray(st.pend)?st.pend.length:0;x.srvSa=!!(st.fl&&st.fl.sa);x.srvSad=!!(st.fl&&st.fl.sad);x.srvTrd=!!(st.fl&&st.fl.trd);x.srvTrw=!!(st.fl&&st.fl.trw);x.srvMc=!!(st.fl&&st.fl.mc)}
+const b=mkBot(x.g);b.pos=st.b.pos||null;if(st.b.gs)b.gs=st.b.gs;if(st.b.gn)b.gn=st.b.gn;b.lc=st.b.lc||0;x.srvGq=st.fl&&st.fl.gq||null;b.tr=Array.isArray(st.b.tr)?st.b.tr:[];b.cd=st.b.cd||0;b.cum=st.b.cum||0;b.nd=st.b.nd!=null?st.b.nd:b.tr.length;b.hs=st.b.hs?1:0;b.wp=st.b.wp?1:0;x.b=b;x.pk=st.pk||0;x.dd=st.dd||0;x.lt=st.lt||x.lt;x.srvSt=1;x.srvAt=Date.parse(r.updated_at);x.srvMis=st.fl&&st.fl.mis||null;x.srvRl=st.fl&&st.fl.rl||null;x.srvXs=st.xs;x.srvXe=st.xe||null;x.srvXr=st.xr||null;x.srvPend=Array.isArray(st.pend)?st.pend.length:0;x.srvSa=!!(st.fl&&st.fl.sa);x.srvSad=!!(st.fl&&st.fl.sad);x.srvTrd=!!(st.fl&&st.fl.trd);x.srvTrw=!!(st.fl&&st.fl.trw);x.srvMc=!!(st.fl&&st.fl.mc)}
 const e=await SB.from('bot_events').select('id,bot_id,level,message,created_at').in('bot_id',ids).order('created_at',{ascending:false}).limit(30);
 if(!e.error){let add=0;for(const r of (e.data||[]).slice().reverse()){if(SRV.seen.has(r.id))continue;SRV.seen.add(r.id);FEED.unshift({t:new Date(r.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),m:'☁ '+r.message});add++}
 if(add){FEED=FEED.slice(0,60);sv('zfeed',FEED);feedR()}}

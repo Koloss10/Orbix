@@ -19,7 +19,7 @@ function blFilter(list){if(!BLF)return list;const q=($('#bq')&&$('#bq').value||'
 (!BLF.ex||(BLF.ex==='srv'?!!x.srv:BLF.ex==='loc'?!x.srv:String(x.ex).toLowerCase().includes(BLF.ex)))&&(BLF.d===''||String(+x.g.d)===BLF.d));
 if(BLF.so==='pnl')L=[...L].sort((a,b)=>bv(b)-bv(a));else if(BLF.so==='new')L=[...L].sort((a,b)=>(b.t0||0)-(a.t0||0));else if(BLF.so==='pair')L=[...L].sort((a,b)=>a.g.pair.localeCompare(b.g.pair));return L}
 function blfHtml(){const s=(k,t,o)=>`<label class="blf"><span class="mu">${t}</span><select data-f="${k}">${o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label>`;
-return s('st','Статус',[['','Усі'],['deal','В угоді'],['wait','Очікує сигнал'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
+return s('st','Статус',[['','Усі'],['deal','В угоді'],['end','Очікує зупинки'],['wait','Очікує сигналу'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
 s('d','Напрям',[['','Усі'],['1','Long'],['-1','Short'],['0','Нейтральний']])+s('so','Сортувати',[['','За статусом'],['pnl','За PnL'],['new','Нові спершу'],['pair','За парою']])}
 /* статистика за період: закриті угоди всіх ботів — стовпчики по днях і частка прибутку кожного бота */
 var SPER=[['1','24 год'],['7','7 днів'],['30','Місяць'],['90','3 міс.'],['180','6 міс.'],['365','Рік'],['0','Усе']];var SPD='30';

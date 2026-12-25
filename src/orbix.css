@@ -47,7 +47,7 @@ svg{width:100%;height:auto;display:block}
 .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bh b{font-weight:600}
 .bh{align-items:flex-start;flex-wrap:nowrap}.bhm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.bhm b .mu{font-weight:500;font-size:13px}.bhm>.mu{font-size:12px}.bh .st{flex:none}
-.bc.s-deal{--st:var(--up);opacity:1}.bc.s-wait{--st:var(--ac);opacity:1}.bc.s-stop{--st:var(--mu);opacity:.85}.bc.s-err{--st:var(--dn);opacity:1}
+.bc.s-deal{--st:var(--up);opacity:1}.bc.s-wait{--st:var(--ac);opacity:1}.bc.s-end{--st:var(--warn);opacity:1}.bc.s-stop{--st:var(--mu);opacity:.85}.bc.s-err{--st:var(--dn);opacity:1}
 .bc.s-deal .st{background:color-mix(in srgb,var(--up) 14%,transparent)}.bc.s-err .st{background:color-mix(in srgb,var(--dn) 14%,transparent)}
 .dv{display:flex;flex-direction:column;gap:6px}.dvt{font-size:11px;fill:var(--mu)}.dvv{font:600 15px 'JetBrains Mono',monospace}
 .dvr{display:flex;gap:12px;align-items:center}.dvr>svg{flex:none;width:86px;height:86px;max-width:86px}.dvs{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mu);min-width:0;flex:1}.dvs div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dvs b{color:var(--tx);font-weight:500}.dvl{display:block}
@@ -353,7 +353,14 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .cs .csgx{margin-left:auto;min-height:32px;padding:4px 10px;color:var(--dn)}
 .cs button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 /* режими сітки: простий (пресети, перекриття, мартингейл) і свій (таблиця ордерів) */
-#fg:not([data-gm="s"]) .gms{display:none}
+#fg:not([data-gm="s"]) .gms,#fg:not([data-gl="1"]) .gml{display:none}
+.gsl{position:relative;height:18px;margin:4px 6px 2px;background:linear-gradient(var(--ln),var(--ln)) center/100% 2px no-repeat}
+.gsl i{position:absolute;top:3px;width:3px;height:12px;margin-left:-1px;border-radius:2px;background:var(--ac)}.gsl .gse{left:0;background:var(--tx)}
+.gsx{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:11px}
+.ocn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.occ{margin-left:auto;min-height:40px;border:1px dashed var(--ac);border-radius:10px;background:none;color:var(--ac);padding:6px 12px;font:600 12px Inter,sans-serif;letter-spacing:0;cursor:pointer}
+.occ:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#focs:empty{display:none}
 #fg:not([data-gm="o"]) .gmo{display:none}
 #fg[data-gm="s"] label:has(#fs),#fg[data-gm="s"] label:has(#fx),#fg[data-gm="s"] label:has(#fm),
 #fg[data-gm="o"] label:has(#fs),#fg[data-gm="o"] label:has(#fx),#fg[data-gm="o"] label:has(#fm),#fg[data-gm="o"] label:has(#fo){display:none}
