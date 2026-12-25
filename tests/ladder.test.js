@@ -108,3 +108,16 @@ test('Переворот: протилежна сторона на той сам
   assert.equal(E.mnRevPlan(null), null);
   assert.equal(E.mnRevPlan({ amt: 0, entry: 100 }), null);
 });
+
+test('Стоп-заявка: вище ринку — купівля, нижче — продаж', () => {
+  assert.equal(E.mnTrigSide(102, V), 'BUY'); assert.equal(E.mnTrigSide(99, V), 'SELL');
+  assert.equal(E.mnTrigSide(100.5, V), ''); assert.equal(E.mnTrigSide(99, {}), '');
+});
+
+test('Трейлінг: вмикає на % від ціни, вимикає, якщо вже стоїть', () => {
+  assert.deepEqual(J(E.mnTrailPlan({ amt: 1, ts: 0 }, 200, 0.5, 0.1)), { ts: 1 });
+  assert.deepEqual(J(E.mnTrailPlan({ amt: -1, ts: 2 }, 200, 0.5, 0.1)), { ts: 0 });
+  assert.match(E.mnTrailPlan(null, 200, 0.5, 0.1).error, /Позиції немає/);
+  assert.match(E.mnTrailPlan({ amt: 1 }, 200, 50, 0.1).error, /0,05 до 20/);
+  assert.match(E.mnTrailPlan({ amt: 1 }, 1, 0.05, 1).error, /замалий/);
+});

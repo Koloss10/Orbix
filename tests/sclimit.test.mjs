@@ -1,7 +1,7 @@
 // Скальп-бот (v53): лімітний вхід з тейком і стопом — перевірка сторін і округлення за правилами біржі.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scLimitCheck, mnLimitCheck, mnStopCheck } from '../supabase/functions/exchange/sclimit.js';
+import { scLimitCheck, mnLimitCheck, mnStopCheck, mnTrailCheck, mnTrigCheck } from '../supabase/functions/exchange/sclimit.js';
 const F = { tick: 0.1, step: 0.001, minQty: 0.001, minN: 5 };
 
 test('Купівля: стоп нижче, тейк вище; ціни округлюються до тіку, кількість — вниз до кроку', () => {
@@ -32,4 +32,23 @@ test('TP/SL позиції: сторона відносно ринку, 0 при
   assert.equal(mnStopCheck({ side: 'BUY', sl: 100.5, mark: 100 }).error, 'tp/sl on wrong side of market');
   assert.equal(mnStopCheck({ side: 'BUY', tp: 200, mark: 100 }).error, 'tp/sl further than 50%');
   assert.equal(mnStopCheck({ side: '', tp: 1, mark: 100 }).error, 'no position');
+});
+
+test('Трейлінг: 0 вимикає, межі 0,05–20 % від ринку, округлення до тіку', () => {
+  assert.deepEqual(mnTrailCheck({ ts: 0, mark: 100 }), { ts: 0 });
+  assert.deepEqual(mnTrailCheck({ ts: 0.53, tick: 0.1, mark: 100 }), { ts: 0.5 });
+  assert.equal(mnTrailCheck({ ts: 0.01, tick: 0.01, mark: 100 }).error, 'trailing 0.05%..20%');
+  assert.equal(mnTrailCheck({ ts: 30, mark: 100 }).error, 'trailing 0.05%..20%');
+  assert.equal(mnTrailCheck({ ts: -1, mark: 100 }).error, 'invalid trailing');
+  assert.equal(mnTrailCheck({ ts: 1, mark: 0 }).error, 'invalid mark');
+});
+
+test('Стоп-заявка: купівля вище ринку, продаж нижче; напрямок спрацювання; межі', () => {
+  assert.deepEqual(mnTrigCheck({ ...F, side: 'BUY', price: 101.04, notional: 101, mark: 100 }), { price: 101, qty: 1, dir: 1 });
+  assert.deepEqual(mnTrigCheck({ ...F, side: 'SELL', price: 99, notional: 99, mark: 100 }), { price: 99, qty: 1, dir: 2 });
+  assert.equal(mnTrigCheck({ ...F, side: 'BUY', price: 99, notional: 100, mark: 100 }).error, 'stop on wrong side of market');
+  assert.equal(mnTrigCheck({ ...F, side: 'SELL', price: 101, notional: 100, mark: 100 }).error, 'stop on wrong side of market');
+  assert.equal(mnTrigCheck({ ...F, side: 'BUY', price: 120, notional: 100, mark: 100 }).error, 'price further than 10% from market');
+  assert.match(mnTrigCheck({ ...F, side: 'BUY', price: 101, notional: 1, mark: 100 }).error, /order too small/);
+  assert.equal(mnTrigCheck({ ...F, side: 'X', price: 101, notional: 100, mark: 100 }).error, 'invalid side');
 });
