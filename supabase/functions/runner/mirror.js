@@ -18,6 +18,7 @@ import { eventText } from "./core.js";
 import { tfMs } from "./engine.js";
 import { floorStep } from "./sign.js";
 import { dayStart } from "./risk.js";
+import { dealPair, holds, isMulti } from "./multi.js";
 
 export const MAX_TRIES = 5;
 /* вхід або докупівля за сигналом, старшим за цей час, на біржу не надсилається (сервер простоював) */
@@ -561,15 +562,22 @@ export async function topUp(ex, { g, symbol, fl, mp }) {
 }
 
 /* Один рахунок біржі — одна позиція на символ: з кількох працюючих ботів із «Тестнет» на одній парі одного
-   користувача й біржі угоди на біржі веде лише один (стабільний вибір — найменший id). Ключ: user|exchange|pair. */
+   користувача й біржі угоди на біржі веде лише один (стабільний вибір — найменший id). Ключ: user|exchange|pair.
+   Бот на кілька пар (multi.js) займає пару лише на час своєї угоди: відкриту ним на біржі (prx) — першим, бо перед входом
+   він перевірив, що пара вільна; угоду, відкриту ще до появи списку пар (pr немає), — на загальних підставах. */
+export const ownKey = (bot, pair) => `${bot.user_id}|${bot.config?._ex === "binance" ? "binance" : "bybit"}|${pair}`;
 export function owners(rows) {
-  const owner = new Map();
+  const owner = new Map(), rest = [];
+  const claim = (bot, pair) => { const k = ownKey(bot, pair); if (!owner.has(k) || String(bot.id) < owner.get(k)) owner.set(k, bot.id); };
   for (const bot of rows) {
-    const c = bot.config || {};
+    const c = bot.config || {}, st = bot.state;
     if (!c._tn || !(c.fut ?? 1) || typeof c.pair !== "string") continue;
-    const k = `${bot.user_id}|${c._ex === "binance" ? "binance" : "bybit"}|${c.pair}`;
-    if (!owner.has(k) || String(bot.id) < owner.get(k)) owner.set(k, bot.id);
+    if (!isMulti(c, st)) rest.push([bot, c.pair]);
+    else if (holds(st) && st.prx) claim(bot, dealPair(c, st));
+    else if (holds(st) && st.pr == null) rest.push([bot, c.pair]);
   }
+  const busy = new Set(owner.keys());
+  for (const [bot, pair] of rest) if (!busy.has(ownKey(bot, pair))) claim(bot, pair);
   return owner;
 }
 
