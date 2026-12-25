@@ -87,3 +87,24 @@ test('Налаштування: межі, старий формат стає б�
   assert.equal(E.ldFor(S2, 'ETH/USDT').st, 10); assert.equal(E.ldFor(S2, 'BTC/USDT').st, 2);
   assert.equal(E.ldStore('not json').b.st, 1);
 });
+
+test('Режим T / L: тейк і стоп кліком по ціні, друге значення лишається', () => {
+  const L = { amt: 2, entry: 100, tp: 110, sl: 95 }, S = { amt: -1, entry: 100, tp: 0, sl: 0 };
+  assert.deepEqual(J(E.mnStopPick('tp', 105, L, 101)), { tp: 105, sl: 95 });
+  assert.deepEqual(J(E.mnStopPick('sl', 98, L, 101)), { tp: 110, sl: 98 });
+  assert.match(E.mnStopPick('tp', 99, L, 101).error, /вище ринку/);
+  assert.match(E.mnStopPick('sl', 102, L, 101).error, /нижче ринку/);
+  assert.deepEqual(J(E.mnStopPick('tp', 95, S, 99)), { tp: 95, sl: 0 });
+  assert.deepEqual(J(E.mnStopPick('sl', 103, S, 99)), { tp: 0, sl: 103 });
+  assert.match(E.mnStopPick('sl', 97, S, 99).error, /вище ринку/);
+  assert.match(E.mnStopPick('tp', 105, null, 101).error, /Позиції немає/);
+  assert.match(E.mnStopPick('tp', 105, L, 0).error, /ціни/);
+  assert.match(E.mnStopPick('x', 105, L, 101).error, /режим/);
+});
+
+test('Переворот: протилежна сторона на той самий обсяг', () => {
+  assert.deepEqual(J(E.mnRevPlan({ amt: 0.5, entry: 200 })), { side: 'SELL', notional: 100 });
+  assert.deepEqual(J(E.mnRevPlan({ amt: -3, entry: 1.234 })), { side: 'BUY', notional: 3.7 });
+  assert.equal(E.mnRevPlan(null), null);
+  assert.equal(E.mnRevPlan({ amt: 0, entry: 100 }), null);
+});

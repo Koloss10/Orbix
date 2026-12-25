@@ -40,3 +40,12 @@ const mnRound=(x,t)=>{if(!(t>0))return x;const d=Math.max(0,-Math.floor(Math.log
 function mnPlan(side,px,tpP,slP,tick){const k=side==='BUY'?1:-1;return{tp:tpP>0?mnRound(px*(1+k*tpP/100),tick):0,sl:slP>0?mnRound(px*(1-k*slP/100),tick):0}}
 /* лімітка, що одразу зіграє як ринкова: купівля вище кращого продавця чи продаж нижче кращого покупця */
 function mnCross(side,p,V){return side==='BUY'?!!V.ba&&p>V.ba:side==='SELL'?!!V.bb&&p<V.bb:false}
+/* режим тейку чи стопу (клавіші T / L, кнопки на телефоні): клік по ціні ставить тейк або стоп позиції, друге значення лишається як було.
+   mark — поточна ціна; сервер перевіряє ще раз за марк-ціною біржі */
+function mnStopPick(mode,p,pos,mark){const amt=+(pos&&pos.amt)||0;if(!amt)return{error:'Позиції немає — тейк чи стоп ставити нема до чого.'};
+if(!(p>0)||!(mark>0))return{error:'Немає поточної ціни.'};const L=amt>0,k=L?1:-1;
+if(mode==='tp')return k*(p-mark)>0?{tp:p,sl:+pos.sl||0}:{error:L?'Тейк для Long — вище ринку.':'Тейк для Short — нижче ринку.'};
+if(mode==='sl')return k*(mark-p)>0?{tp:+pos.tp||0,sl:p}:{error:L?'Стоп для Long — нижче ринку.':'Стоп для Short — вище ринку.'};
+return{error:'Невідомий режим.'}}
+/* переворот позиції (клавіша R): протилежна сторона на той самий обсяг, у USDT за ціною входу */
+function mnRevPlan(pos){const amt=+(pos&&pos.amt)||0,e=+(pos&&pos.entry)||0;if(!amt||!(e>0))return null;return{side:amt>0?'SELL':'BUY',notional:+(Math.abs(amt)*e).toFixed(2)}}
