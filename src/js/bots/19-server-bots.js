@@ -9,14 +9,14 @@ const srvLive=x=>!!(x.srv&&x.tn&&x.g.fut&&x.rid&&CLOUD.u&&SB);
 async function srvFlat(x){const ex=x.srvEx||'bybit',nm=ex==='bybit'?'Bybit Demo':'Binance Testnet';try{const r=await SB.functions.invoke('exchange',{body:{exchange:ex,action:'flat',symbol:sym(x.g.pair),...(x.rid?{botId:x.rid}:{})}});let d=r.data;if(r.error){try{d=await r.error.context.json()}catch(e){}throw new Error(d&&d.error||r.error.message)}
 FEED.unshift({t:now(),m:nm+': '+x.g.pair+' — '+(d&&d.closed?'позицію закрито, ордери знято':'позиції не було, ордери знято')})}catch(e){FEED.unshift({t:now(),m:nm+': не вдалося закрити '+x.g.pair+' — '+e.message+'. Перевірте позицію на біржі вручну.'});toast('Не вдалося закрити позицію '+x.g.pair+' на біржі: '+e.message)}sv('zfeed',FEED);feedR()}
 const FLATQ=p=>'Закрити також позицію та лімітні ордери '+p+' на демо-біржі?\n\nОК — закрити зараз.\nСкасувати — лишити: позиція залишиться на біржі зі своїм стопом, сервер нею більше не керуватиме.';
-function srvToggle(x){if(!CLOUD.u)return toast('Увійдіть в акаунт, щоб запустити бота на сервері.');if(!x.rid){cloudQ();return toast('Зачекайте кілька секунд: бот ще синхронізується з хмарою.')}
+function srvToggle(x){if(x.srv&&psOn(x.g))return toast('Бот на кілька пар працює лише на сервері. Щоб зупинити його, поставте на паузу.');if(!CLOUD.u)return toast('Увійдіть в акаунт, щоб запустити бота на сервері.');if(!x.rid){cloudQ();return toast('Зачекайте кілька секунд: бот ще синхронізується з хмарою.')}
 if(!x.srv&&x.b.pos&&!confirm('У бота '+x.g.pair+' зараз відкрита позиція в браузері. Сервер почне з нуля — ця позиція (і її копія на демо-біржі, якщо увімкнено «Тестнет») далі не супроводжуватиметься. Перенести бота на сервер?'))return;
 if(x.srv&&srvLive(x)&&confirm(FLATQ(x.g.pair)))srvFlat(x);
 x.srv=!x.srv;if(x.srv)x.srvEx=TN.ex||'bybit';else{x.srvSt=0;x.srvAt=null}sbots();lst();
 toast(x.srv?'Бот '+x.g.pair+' переходить на сервер (до 5 хвилин). Сервер торгує з цього моменту, навіть коли застосунок закритий.'+(x.tn?rkWarn(x):''):'Бот '+x.g.pair+' знову працює лише в браузері.')}
 async function srvLoad(){if(!SB||!CLOUD.u||SRV.busy)return;const L=bots.filter(x=>x.srv&&x.rid);if(!L.length)return;SRV.busy=1;try{
 const ids=L.map(x=>x.rid),s=await SB.from('bot_state').select('bot_id,state,updated_at').in('bot_id',ids);
-if(!s.error)for(const r of s.data||[]){const x=L.find(y=>y.rid===r.bot_id),st=r.state||{};if(!x||!st.b)continue;
+if(!s.error)for(const r of s.data||[]){const x=L.find(y=>y.rid===r.bot_id),st=r.state||{};if(!x||!st.b)continue;try{await psSync(x,st)}catch(e){continue}
 const b=mkBot(x.g);b.pos=st.b.pos||null;if(st.b.gs)b.gs=st.b.gs;if(st.b.gn)b.gn=st.b.gn;b.lc=st.b.lc||0;x.srvGq=st.fl&&st.fl.gq||null;b.tr=Array.isArray(st.b.tr)?st.b.tr:[];b.cd=st.b.cd||0;b.cum=st.b.cum||0;b.nd=st.b.nd!=null?st.b.nd:b.tr.length;b.hs=st.b.hs?1:0;b.wp=st.b.wp?1:0;x.b=b;x.pk=st.pk||0;x.dd=st.dd||0;x.lt=st.lt||x.lt;x.srvSt=1;x.srvAt=Date.parse(r.updated_at);x.srvMis=st.fl&&st.fl.mis||null;x.srvRl=st.fl&&st.fl.rl||null;x.srvXs=st.xs;x.srvXe=st.xe||null;x.srvXr=st.xr||null;x.srvPend=Array.isArray(st.pend)?st.pend.length:0;x.srvSa=!!(st.fl&&st.fl.sa);x.srvSad=!!(st.fl&&st.fl.sad);x.srvTrd=!!(st.fl&&st.fl.trd);x.srvTrw=!!(st.fl&&st.fl.trw);x.srvMc=!!(st.fl&&st.fl.mc)}
 const e=await SB.from('bot_events').select('id,bot_id,level,message,created_at').in('bot_id',ids).order('created_at',{ascending:false}).limit(30);
 if(!e.error){let add=0;for(const r of (e.data||[]).slice().reverse()){if(SRV.seen.has(r.id))continue;SRV.seen.add(r.id);FEED.unshift({t:new Date(r.created_at).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}),m:'☁ '+r.message});add++}
@@ -61,7 +61,7 @@ let cmp='';const xr=x.srvXr;if(xr&&x.tn){const s0=xr.en.length?xr.en[0].t:null;i
 const W=tfMs(x.g.tf||1),mt=x.b.tr.filter(t=>t.f&&t.f[0]&&t.f[0].t+W>=s0),xl=xr.l.filter(r=>r.t>=s0),mpl=mt.reduce((a,t)=>a+t.pnl,0),xpl=xl.reduce((a,t)=>a+t.pnl,0),sl=xr.en.map(e=>(e.d||x.g.d||1)*(e.x-e.m)/e.m*100),sa=sl.reduce((a,v)=>a+v,0)/sl.length;
 const d0=new Date(s0).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 cmp=ROW(`PnL на Demo з ${d0}`,`<span class="${cls(xpl)}">${f(xpl)}</span> · закриттів: ${xl.length}`)+ROW(`PnL моделі з ${d0}`,`<span class="${cls(mpl)}">${f(mpl)}</span> · угод: ${mt.length}`)+ROW('Прослизання входу',`${f(sa,3)}&nbsp;% · входів: ${sl.length}`,sa>.1?'dn':'')}}
-return`<div class="bc ${bad?'off':'on'}" style="${bad?'--st:var(--dn);opacity:1':''}"><div class="bh"><b>${x.g.pair}</b><span class="mu">${dir(x.g)} · ${tfl(x.g.tf)} · ${x.g.lev}× · ${x.tn?exn:'без біржі'}</span><span class="st" style="margin-left:auto">${bad?'Увага':on?'Працює':'Пауза'}</span></div>
+return`<div class="bc ${bad?'off':'on'}" style="${bad?'--st:var(--dn);opacity:1':''}"><div class="bh"><b>${psName(x)}</b><span class="mu">${dir(x.g)} · ${tfl(x.g.tf)} · ${x.g.lev}× · ${x.tn?exn:'без біржі'}</span><span class="st" style="margin-left:auto">${bad?'Увага':on?'Працює':'Пауза'}</span></div>
 ${ROW('Сервер',srv,st?'dn':'')}${st?`<p class="dn" style="margin:0">Сервер не обробляв бота понад 12 хв — перевірте розклад (orbix-runner).</p>`:''}
 ${ROW('Модель бота',mdl)}${ROW(x.tn?exn:'Біржа',exl,exk)}
 ${cmp}${x.srvPend?ROW('Черга дій для біржі',x.srvPend+' (сервер повторить)','dn'):''}
@@ -72,11 +72,11 @@ ${x.tn&&x.srvRl&&x.srvRl.t?ROW('Ліміт ризику','⏸ нові угод�
 /* «Факт проти бектесту»: угоди моделі на сервері (з першого входу) проти бектесту тих самих налаштувань за той самий період.
    Розбіжність — не обов'язково помилка: паузи, ліміти ризику, ручні команди, зміна налаштувань і пропуски запусків рушій сервера враховує, бектест — ні. */
 function btFact(x,R){const tr=x.b.tr.filter(t=>t.f&&t.f[0]);if(!tr.length)return null;const s0=tr[0].f[0].t,W=tfMs(x.g.tf||1),bt=R.b.tr.filter(t=>t.f&&t.f[0]&&t.f[0].t>=s0-W/2);
-const sum=a=>a.reduce((v,t)=>v+t.pnl,0),same=tr.filter(t=>bt.some(u=>Math.abs(u.f[0].t-t.f[0].t)<=W)).length;
+const sum=a=>a.reduce((v,t)=>v+t.pnl,0),same=tr.filter(t=>bt.some(u=>Math.abs(u.f[0].t-t.f[0].t)<=W&&(!u.pr||!t.pr||u.pr===t.pr))).length;
 return{s0,n:tr.length,pnl:sum(tr),w:tr.filter(t=>t.pnl>0).length,bn:bt.length,bpnl:sum(bt),bw:bt.filter(t=>t.pnl>0).length,same,match:tr.length?same/Math.max(tr.length,bt.length):0}}
 function monBt(x,el){if(!x.b.tr.length){el.innerHTML='<p class="mu" style="margin:0">Закритих угод ще немає — порівнювати поки нічого.</p>';return}
 const s0=x.b.tr.find(t=>t.f&&t.f[0]).f[0].t,per=Math.ceil((Date.now()-s0)/36e5)+Math.ceil(x.g.tf||1)*2,g={...x.g};
-withData(dk(g),el,()=>{try{const R=bt(g,per,undefined,1),r=btFact(x,R);if(!r)return el.innerHTML='<p class="mu" style="margin:0">Немає даних для порівняння.</p>';
+(psOn(g)?(_k,_e,fn)=>{el.innerHTML='<p class="mu" style="margin:0">Завантажую історію пар…</p>';psNeed(g,per).then(fn)}:withData)(dk(g),el,()=>{try{const R=psOn(g)?runMulti(g,psOf(g),per):bt(g,per,undefined,1),r=btFact(x,R);if(!r)return el.innerHTML='<p class="mu" style="margin:0">Немає даних для порівняння.</p>';
 const d0=new Date(r.s0).toLocaleDateString('uk-UA',{day:'2-digit',month:'2-digit'}),ok=r.match>=.7&&Math.abs(r.pnl-r.bpnl)<=Math.max(5,Math.abs(r.bpnl)*.3);
 el.innerHTML=ROW(`Сервер з ${d0}`,`угод ${r.n} · у плюсі ${r.w} · <span class="${cls(r.pnl)}">${f(r.pnl)}</span>`)+ROW('Бектест того ж періоду',`угод ${r.bn} · у плюсі ${r.bw} · <span class="${cls(r.bpnl)}">${f(r.bpnl)}</span>`)+ROW('Збіг входів',`${Math.round(r.match*100)} % (${r.same} з ${Math.max(r.n,r.bn)})`,ok?'up':'dn')+
 `<p class="mu" style="margin:0">${ok?'Сервер торгує так само, як бектест.':'Є розбіжність. Можливі причини: паузи бота, ліміти ризику, ручні команди, зміна налаштувань після запуску, пропущені запуски сервера. Якщо нічого з цього не було — напишіть у «Відгук».'}</p>`}catch(e){el.innerHTML='<p class="dn" style="margin:0">Не вдалося порахувати: '+esc(e.message)+'</p>'}})}
@@ -109,7 +109,7 @@ const CMDQ={
   adopt:p=>`Підхопити позицію ${p} з Bybit Demo?\n\nЯкщо на біржі вже є позиція цієї пари в напрямку бота, сервер візьме її під керування: середня ціна й кількість — як на біржі, далі сітка докупівель, TP і SL бота. Якщо позиції немає — нічого не станеться.`};
 const CMDN={close:'Закрити за ринком',cancel:'Скасувати угоду',stop_after:'Пауза до кінця угоди',resume:'Відновити нові угоди',add:'Докупити зараз',resync:'Перезапустити угоду',go:'Почати угоду зараз',adopt:'Підхопити позицію з біржі'};
 function srvCmdBtns(x){if(!x.srv||!x.rid||!x.on||!x.srvSt||!CLOUD.u||gridOn(x.g))return'';const p=x.b&&x.b.pos,B=(k,c='')=>`<button class="b sm ${c}" data-a="cmd" data-k="${k}" data-id="${x.id}">${CMDN[k]}</button>`;
-return(p?'':B('go','p')+(x.srvEx!=='binance'?B('adopt'):''))+`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
+return(p?'':B('go','p')+(x.srvEx!=='binance'&&!psOn(x.g)?B('adopt'):''))+(psOn(x.g)?'':`<button class="b sm" data-a="tv" data-id="${x.id}">TradingView</button>`)+(p&&!p.t1?B('add'):'')+(p?B('close','d')+B('cancel'):'')+(x.srvSa?B('resume','p'):B('stop_after'))}
 /* сигнали TradingView (v55): адреса вебхука з токеном бота (токен показується лише один раз; у базі — його SHA-256) */
 const TVURL=t=>`https://krmnaypaitruhqgaxkfw.supabase.co/functions/v1/tv-hook?t=${t}`;
 async function tvOpen(x){if(!SB||!CLOUD.u||!x.rid)return;let info=null;try{const r=await SB.rpc('tv_token_info',{p_bot:x.rid});info=r.data&&r.data[0]||null}catch(e){}

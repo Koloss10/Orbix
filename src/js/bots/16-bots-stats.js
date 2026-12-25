@@ -35,7 +35,7 @@ el.innerHTML=`<div class="spp" role="group" aria-label="Період">${SPER.map
 /* розширена статистика періоду: profit factor, тривалість угод, funding, найкращий / найгірший результат, серія збитків, пари */
 function staMore(T){if(!T.length)return'';let gp=0,gl=0,fd=0,dur=0,dn=0,run=0,worst=0,best=-Infinity,low=Infinity;const pr={};
 for(const{x,t}of[...T].sort((a,b)=>a.t.ts-b.t.ts)){const v=t.pnl;if(v>0){gp+=v;run=0}else{gl-=v;run++;worst=Math.max(worst,run)}best=Math.max(best,v);low=Math.min(low,v);fd+=t.fd||0;
-const t0=t.f&&t.f[0]&&t.f[0].t;if(t0&&t.ts>=t0){dur+=t.ts-t0;dn++}const k=x.g.pair;(pr[k]=pr[k]||{n:0,p:0,w:0}).n++;pr[k].p+=v;if(v>0)pr[k].w++}
+const t0=t.f&&t.f[0]&&t.f[0].t;if(t0&&t.ts>=t0){dur+=t.ts-t0;dn++}const k=t.pr||x.g.pair;(pr[k]=pr[k]||{n:0,p:0,w:0}).n++;pr[k].p+=v;if(v>0)pr[k].w++}
 const PR=Object.entries(pr).sort((a,b)=>b[1].p-a[1].p),hr=dn?dur/dn/36e5:0,dt=hr>=48?n2(hr/24,1)+' дн':hr>=1?n2(hr,1)+' год':n2(hr*60,0)+' хв';
 return`<h3>Детальніше</h3><div class="k">${K('Profit factor',gl?n2(gp/gl,2):gp?'∞':'—')}${K('Середня угода триває',dn?dt:'—')}${K('Найкраща / найгірша угода',`${f(best)} / ${f(low)}`)}${K('Збиткових поспіль, макс.',worst)}${fd?K('Funding (у результаті)',f(-fd),cls(-fd)):''}</div>
 ${PR.length>1?`<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>Win rate</th><th>Прибуток, USDT</th></tr></thead><tbody>${PR.map(([k,r])=>`<tr><td>${esc(k)}</td><td>${r.n}</td><td>${n2(r.w/r.n*100,0)} %</td><td class="${cls(r.p)}">${f(r.p)}</td></tr>`).join('')}</tbody></table></div>`:''}`}
