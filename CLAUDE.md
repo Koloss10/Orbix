@@ -32,6 +32,13 @@ python3 -m pytest tools/binance-testnet   # Python-клієнт Binance і audit
 
 Вручну пишуться: `runner/index.ts`, `runner/core.js`, `runner/mirror.js`, `runner/multi.js`, `runner/grid.js`, `runner/risk.js`, `runner/signal.js`, `runner/commands.js`, `tg-card/*`, `exchange/index.ts`, `tg-notify/*`, `_shared/*`, `ai-assistant/{index.ts,agent.js,provider.js,tools.js,docs.js}`.
 
+## Робочий процес (погоджено з власником)
+
+- Спершу показати план; після схвалення (або правок) виконувати до кінця без повторних запитів дозволу:
+  гілки, коміти, PR, злиття, деплой функцій (`deploy-function.yml`) у Koloss10/Orbix і Koloss10/cryptoscreener.
+- Окремого підтвердження потребує лише відкриття або закриття ботів (Veles, біржі).
+- Межі з CLAUDE.md репозиторію Orbix (лише Demo/Testnet, ключі тільки через форми) діють завжди.
+
 ## Процес
 - Робота в гілці, злиття в `main` лише через PR після зеленого CI «Validate Okavo» (`.github/workflows/validate.yml`), злиття з `expectedHeadSha`, потім fast-forward робочої гілки до `main`.
 - Викладання на сервер — скіл **`orbix-deploy`** (`.claude/skills/orbix-deploy/`).
