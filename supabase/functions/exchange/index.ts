@@ -3,10 +3,10 @@
 //   exchange = "binance" → Binance Futures Testnet: https://testnet.binancefuture.com
 // Ключі API зберігаються в Supabase Vault і не потрапляють у браузер.
 // Адреси бірж зашиті (exchanges.ts): ця функція фізично не може надіслати ордер на реальний рахунок.
-// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop", ... }
+// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop" | "mtrig", ... }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, MN_PREFIX, SC_PREFIX, SYM } from "./exchanges.ts";
-import { mnLimitCheck, mnStopCheck, scLimitCheck } from "./sclimit.js";
+import { mnLimitCheck, mnStopCheck, mnTrailCheck, mnTrigCheck, scLimitCheck } from "./sclimit.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -108,17 +108,20 @@ Deno.serve(async (req) => {
         return json({ ok: true, order: o, tp: c.tp, sl: c.sl });
       }
       // ручна торгівля зі стакану (v54), лише Bybit Demo: стан пари, лімітка за ціною кліку, зняття ордерів, TP/SL позиції
-      if (action === "mstate" || action === "mlimit" || action === "mcancel" || action === "mstop") {
+      if (action === "mstate" || action === "mlimit" || action === "mcancel" || action === "mstop" || action === "mtrig") {
         if (!ex.native) return json({ error: "manual ladder: Bybit only" }, 400);
         const by = ex as ReturnType<typeof bybit>;
         if (action === "mstate") {
-          const [p, orders] = await Promise.all([by.positions(symbol), by.openOrders(symbol)]);
-          return json({ ok: true, position: p[0] || null, orders });
+          // stops — стоп-заявки без TP/SL позиції (ті показує сама позиція)
+          const [p, orders, st] = await Promise.all([by.positions(symbol), by.openOrders(symbol), by.stopOrders(symbol)]);
+          const stops = st.filter((o: { type: string }) => !/TakeProfit|StopLoss|TrailingStop/i.test(o.type));
+          return json({ ok: true, position: p[0] || null, orders, stops });
         }
         if (action === "mcancel") {
           // id — один ордер; all — усі, крім ордерів ботів Okavo (їхні ідентифікатори починаються з "ox")
           if (body?.all) {
-            const L = (await by.openOrders(symbol)).filter((o: { link?: string }) => !String(o.link || "").startsWith("ox"));
+            const st = (await by.stopOrders(symbol)).filter((o: { type: string }) => !/TakeProfit|StopLoss|TrailingStop/i.test(o.type));
+            const L = [...(await by.openOrders(symbol)), ...st].filter((o: { link?: string }) => !String(o.link || "").startsWith("ox"));
             for (const o of L) await by.cancelId(symbol, o.id);
             return json({ ok: true, cancelled: L.length });
           }
@@ -133,8 +136,21 @@ Deno.serve(async (req) => {
           const p = (await by.positions(symbol))[0];
           const c = mnStopCheck({ side: p ? (p.amt > 0 ? "BUY" : "SELL") : "", tp: +body?.tp || 0, sl: +body?.sl || 0, tick: F.tick, mark });
           if (c.error) return json({ error: c.error }, 400);
-          await by.tradingStop(symbol, { tp: c.tp, sl: c.sl });
-          return json({ ok: true, tp: c.tp, sl: c.sl });
+          // трейлінг (25.12): без ts у запиті лишається той, що вже стоїть на позиції — інакше зміна тейку чи стопу вимкнула б його
+          const t = body?.ts === undefined || body?.ts === null ? { ts: +(p?.ts || 0) } : mnTrailCheck({ ts: +body.ts, tick: F.tick, mark });
+          if ("error" in t) return json({ error: t.error }, 400);
+          await by.tradingStop(symbol, { tp: c.tp, sl: c.sl, ts: t.ts });
+          return json({ ok: true, tp: c.tp, sl: c.sl, ts: t.ts });
+        }
+        if (action === "mtrig") {
+          const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
+          const lev = Math.round(+body?.leverage || 0);
+          if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
+          const c = mnTrigCheck({ side, price: +body?.price, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, mark });
+          if ("error" in c) return json({ error: c.error }, 400);
+          if (lev) await by.leverage(symbol, lev);
+          const o = await by.trigMarket(symbol, side as "BUY" | "SELL", c.qty, c.price, c.dir as 1 | 2, MN_PREFIX + Date.now().toString(36));
+          return json({ ok: true, order: o });
         }
         const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
         const lev = Math.round(+body?.leverage || 0);

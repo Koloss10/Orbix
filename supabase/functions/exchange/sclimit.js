@@ -45,3 +45,24 @@ export function mnStopCheck({ side, tp = 0, sl = 0, tick = 0, mark }) {
   if ((t && !(k * (t - mark) > 0)) || (s && !(k * (mark - s) > 0))) return { error: "tp/sl on wrong side of market" };
   return { tp: t, sl: s };
 }
+// Трейлінг-стоп позиції (25.12): ts — відстань у ціні; 0 — вимкнути. Від 0,05 % до 20 % від ринку, округлення до тіку.
+export function mnTrailCheck({ ts, tick = 0, mark }) {
+  if (!(mark > 0)) return { error: "invalid mark" };
+  if (ts === 0) return { ts: 0 };
+  if (!(ts > 0)) return { error: "invalid trailing" };
+  const t = roundTo(ts, tick);
+  if (!(t > 0) || t / mark < 0.0005 || t / mark > 0.2) return { error: "trailing 0.05%..20%" };
+  return { ts: t };
+}
+// Стоп-заявка (25.12): ринковий вхід, коли остання ціна дійде до price. Купівля — вище ринку, продаж — нижче; не далі 10 %.
+export function mnTrigCheck({ side, price, tick = 0, step = 0, minQty = 0, minN = 0, notional, mark }) {
+  if (side !== "BUY" && side !== "SELL") return { error: "invalid side" };
+  if (!(price > 0) || !(mark > 0)) return { error: "invalid price" };
+  if (!(notional > 0 && notional <= 100000)) return { error: "invalid notional" };
+  if (Math.abs(price - mark) / mark > 0.1) return { error: "price further than 10% from market" };
+  const px = roundTo(price, tick), k = side === "BUY" ? 1 : -1;
+  if (!(k * (px - mark) > 0)) return { error: "stop on wrong side of market" };
+  const qty = floorTo(notional / px, step);
+  if (!(qty > 0) || qty < minQty || qty * px < minN) return { error: `order too small: min ${Math.max(minN, minQty * px).toFixed(2)} USDT` };
+  return { price: px, qty, dir: side === "BUY" ? 1 : 2 };
+}

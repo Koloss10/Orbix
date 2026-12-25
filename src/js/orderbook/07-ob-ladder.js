@@ -49,3 +49,8 @@ if(mode==='sl')return k*(mark-p)>0?{tp:+pos.tp||0,sl:p}:{error:L?'Стоп дл�
 return{error:'Невідомий режим.'}}
 /* переворот позиції (клавіша R): протилежна сторона на той самий обсяг, у USDT за ціною входу */
 function mnRevPlan(pos){const amt=+(pos&&pos.amt)||0,e=+(pos&&pos.entry)||0;if(!amt||!(e>0))return null;return{side:amt>0?'SELL':'BUY',notional:+(Math.abs(amt)*e).toFixed(2)}}
+/* стоп-заявка (Shift + клік): вище ринку — купівля на пробій угору, нижче — продаж на пробій униз (дзеркально до лімітки) */
+function mnTrigSide(p,V){if(!(V.mid>0)||!(p>0))return'';return p>V.mid?'BUY':p<V.mid?'SELL':''}
+/* трейлінг (клавіша N): увімкнути на tr % від ціни або вимкнути, якщо вже стоїть; ts — відстань у ціні */
+function mnTrailPlan(pos,mark,tr,tick){if(!pos||!+pos.amt)return{error:'Позиції немає — трейлінг ставити нема до чого.'};if(+pos.ts>0)return{ts:0};
+if(!(mark>0)||!(tr>=0.05&&tr<=20))return{error:'Трейлінг: від 0,05 до 20 %.'};const ts=mnRound(mark*tr/100,tick);return ts>0?{ts}:{error:'Трейлінг замалий для кроку ціни.'}}
