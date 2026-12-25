@@ -7,7 +7,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { botConfig, INTERVAL, processBot } from "./core.js";
 import { binance, bybit } from "./exchanges.ts";
-import { handleBot, owners, park } from "./mirror.js";
+import { handleBot, owners, ownKey, park } from "./mirror.js";
+import { dealPair, freshDeal, holds, inDeal, isMulti, pairsOf, processMulti } from "./multi.js";
 import { addCap, limitsOf, riskBlock } from "./risk.js";
 import { gridOn, needOf, tfMs } from "./engine.js";
 import { applyCommands, CMD_TTL } from "./commands.js";
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
     for (const b of rows ?? []) {
       try {
         const g: any = botConfig(b.config), cfg = b.config || {};
-        if (cfg._tn && g.fut && owner.get(`${b.user_id}|${cfg._ex === "binance" ? "binance" : "bybit"}|${g.pair}`) === b.id) tnBots.set(b.id, { uid: b.user_id, g, state: b.state });
+        if (cfg._tn && g.fut && (isMulti(cfg, b.state) || owner.get(ownKey(b, g.pair)) === b.id)) tnBots.set(b.id, { uid: b.user_id, g, state: b.state });
       } catch (_e) { /* бот із пошкодженим конфігом обробиться (і запишеться помилка) нижче */ }
     }
   }
@@ -189,14 +190,22 @@ Deno.serve(async (req) => {
   // один бот: свічки → команди → рушій → стан (CAS) → біржа; помилка бота не зупиняє інших
   const runBot = async (bot: any) => {
     try {
-      const g: any = botConfig(bot.config), cfg = bot.config || {};
+      let g: any = botConfig(bot.config);
+      const cfg = bot.config || {};
       if (!/^[A-Z0-9]{2,20}\/USDT$/.test(g.pair || "")) return;
       const iv = (INTERVAL as Record<number, string>)[+g.tf > 0 && +g.tf < 1 ? Math.round(+g.tf * 60) / 60 : g.tf || 1];
       if (!iv) return;
       // фільтр тренду старшого таймфрейму й умови докупівлі потребують довшої історії: до 1000 свічок (ліміт Bybit)
-      const { symbol, mk } = marketKey(g, iv);
-      if (!mcache.has(mk)) mcache.set(mk, marketOf(g, iv));
-      const m = await mcache.get(mk);
+      const load = (pair: string) => {
+        const gp = { ...g, pair }, { mk } = marketKey(gp, iv);
+        if (!mcache.has(mk)) { const pr = marketOf(gp, iv); pr.catch(() => {}); mcache.set(mk, pr); }
+        return mcache.get(mk)!;
+      };
+      // бот на кілька пар (multi.js): g.pair — пара його угоди; без угоди свічки пар завантажить processMulti
+      const multi = isMulti(cfg, bot.state);
+      if (multi) g = { ...g, pair: dealPair(cfg, bot.state) };
+      let symbol = g.pair.replace("/", "");
+      let m: any = multi && !inDeal(bot.state) ? { candles: [], funding: null, oi: null, src: "" } : await load(g.pair);
       const exName = cfg._ex === "binance" ? "binance" : "bybit";
       const want = !!(cfg._tn && g.fut);
       // сторож розриву з бектестом і пробний запуск (runner/watch.js): зміни — у стан бота, збережеться разом з ним
@@ -206,13 +215,14 @@ Deno.serve(async (req) => {
         await log(bot, n.level, n.text);
         if (wantMsg(prefsOf(bot.user_id), n.cat)) await tgSend(bot.user_id, `Okavo (сервер): ${g.pair} — ${n.text}`);
       }
-      const mirror = want && !wt.trial && owner.get(`${bot.user_id}|${exName}|${g.pair}`) === bot.id;
-      const ex = mirror ? await exFor(bot.user_id, exName) : null;
+      const live = want && !wt.trial;
+      let mirror = live && owner.get(ownKey(bot, g.pair)) === bot.id;
+      const ex = mirror || (multi && live) ? await exFor(bot.user_id, exName) : null;
       // ручні команди: застосовуються до збереженого стану до прогону рушія; позначка «виконано» — після першого збереження
       let cmdRes: any[] = [], cmdNotes: any[] = [];
       const cmds = cmdsOf.get(bot.id) ?? [];
       // ліміт ризику: перевищено — нових угод не відкривати (позиції, що вже є, бот веде далі); стеля — і для «Докупити зараз»
-      const peers = mirror ? [...tnBots.entries()].filter(([id, x]) => id !== bot.id && x.uid === bot.user_id).map(([, x]) => x) : [];
+      const peers = mirror || (multi && live) ? [...tnBots.entries()].filter(([id, x]) => id !== bot.id && x.uid === bot.user_id).map(([, x]) => x) : [];
       if (cmds.length) {
         const live = m.candles[m.candles.length - 1];
         const cap = mirror ? addCap(limitsOf(lims.get(bot.user_id)), peers) : 0;
@@ -223,7 +233,8 @@ Deno.serve(async (req) => {
       let adoptEv: any = null;
       if (bot.state?.fl?.adopt) {
         const fl = (bot.state.fl = { ...bot.state.fl }); delete fl.adopt;
-        try {
+        if (multi) await log(bot, "warn", "Підхопити позицію: недоступно для бота на кілька пар");
+        else try {
           const p = ex && ex.native ? (await ex.positions(symbol))[0] : null, dir = p ? (+p.amt > 0 ? 1 : -1) : 0, live = m.candles[m.candles.length - 1];
           if (!p) await log(bot, "warn", `Підхопити позицію: на Bybit Demo немає позиції ${g.pair}`);
           else if (g.d && g.d !== dir) await log(bot, "warn", `Підхопити позицію: на біржі ${dir > 0 ? "Long" : "Short"}, а бот ${g.d > 0 ? "Long" : "Short"} — не підхоплено`);
@@ -235,14 +246,39 @@ Deno.serve(async (req) => {
           }
         } catch (e) { await log(bot, "warn", `Підхопити позицію: ${(e as Error).message}`); }
       }
-      const blk = mirror ? riskBlock({ limits: limitsOf(lims.get(bot.user_id)), self: { g, state: bot.state }, peers, now: Date.now() }) : null;
-      const r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk: !blk && !bot.state?.fl?.sa && !braked(cfg, g) }); // fl.sa — «Пауза до кінця угоди»
+      const blk = mirror || (multi && live) ? riskBlock({ limits: limitsOf(lims.get(bot.user_id)), self: { g, state: bot.state }, peers, now: Date.now() }) : null;
+      const entryOk = !blk && !bot.state?.fl?.sa && !braked(cfg, g); // fl.sa — «Пауза до кінця угоди»
+      let r: any;
+      if (multi) {
+        // пара вільна: її не веде інший бот і на рахунку немає позиції (ручної, портфельного бота чи залишку попередньої угоди)
+        const free = async (pair: string) => {
+          if (!live || !ex) return true;
+          const by = owner.get(ownKey(bot, pair));
+          let why = by && by !== bot.id ? "на ній уже торгує інший бот" : "";
+          try {
+            for (const p of why ? [] : new Set([pair, ...(!ex.native && bot.state?.b?.tr?.length ? [g.pair] : [])])) // Binance не має знімка біржі: перевірити й попередню пару
+              if ((await ex.positions(p.replace("/", "")))[0]) why = `на рахунку вже є позиція ${p}`;
+          } catch (e) { why = `не вдалося перевірити позицію на біржі (${(e as Error).message})`; }
+          if (why) await log(bot, "warn", `${pair}: сигнал входу пропущено — ${why}`);
+          return !why;
+        };
+        // адресний запуск (кнопка) нових угод не шукає: їх відкриває лише розклад, щоб два запуски не зайняли одну пару
+        r = await processMulti({ g, pairs: pairsOf(cfg), state: bot.state, load, free, live: live && !!ex, scan: !only, entryOk, spans: cfg._sp, now: Date.now() });
+        if (r.miss.length) await log(bot, "warn", `Немає свічок: ${r.miss.join(", ")} — сигнали цих пар зараз не перевірено`);
+        if (r.opened) {
+          g = { ...g, pair: r.pair }; symbol = r.pair.replace("/", ""); m = await load(r.pair);
+          bot.state = freshDeal(bot.state, Date.now());
+          mirror = live;
+          if (live) owner.set(ownKey(bot, r.pair), bot.id);
+        } // угоди немає — пара нікому не належить (owners), на біржі робити нічого
+        if (mirror || (bot.state?.prx && inDeal(bot.state))) r.state.prx = 1; // «Тестнет» тимчасово вимкнено — угода на біржі лишається за ботом
+      } else r = processBot({ g, state: bot.state, candles: m.candles, funding: m.funding, oi: m.oi, now: Date.now(), spans: cfg._sp, entryOk });
       if (adoptEv) r.events.unshift(adoptEv);
       evCount += r.events.length;
       if (tnBots.has(bot.id)) tnBots.get(bot.id)!.state = { ...(bot.state || {}), ...r.state }; // нова угода цього запуску займає ліміт для наступних ботів
-      if (want && !wt.trial && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);
+      if (live && !multi && !mirror && r.events.length) await log(bot, "warn", `На демо-рахунку вже торгує інший бот ${g.pair} — угоду не продубльовано (позиції злилися б в одну)`);
       await handleBot({
-        bot, g, r, symbol, mirror, native: !!ex?.native, ex, risk: mirror ? { blk } : null,
+        bot, g, r, symbol, mirror, native: !!ex?.native, ex, risk: mirror || (multi && live) ? { blk } : null,
         save: async (state: unknown) => {
           const ok = await saver(bot)(state);
           if (ok && cmdRes.length) { // стан із командами збережено — позначити їх і повідомити
@@ -305,7 +341,9 @@ Deno.serve(async (req) => {
   for (const bot of rows ?? []) {
     if (only && bot.id !== only) continue;
     try {
-      const g: any = botConfig(bot.config), iv = (INTERVAL as Record<number, string>)[+g.tf > 0 && +g.tf < 1 ? Math.round(+g.tf * 60) / 60 : g.tf || 1];
+      const g: any = botConfig(bot.config);
+      if (isMulti(bot.config, bot.state)) { if (!inDeal(bot.state)) continue; g.pair = dealPair(bot.config, bot.state); } // без угоди — свічки лише коли закрилась нова (multi.js)
+      const iv = (INTERVAL as Record<number, string>)[+g.tf > 0 && +g.tf < 1 ? Math.round(+g.tf * 60) / 60 : g.tf || 1];
       if (!iv || !/^[A-Z0-9]{2,20}\/USDT$/.test(g.pair || "")) continue;
       const { mk } = marketKey(g, iv);
       if (!mcache.has(mk)) { const pr = marketOf(g, iv); pr.catch(() => {}); mcache.set(mk, pr); }
@@ -328,10 +366,11 @@ Deno.serve(async (req) => {
     if (only) continue;
     if (Date.now() - started > 110e3) break;
     try {
-      const cfg = bot.config || {}, st = bot.state;
-      if (!st || st.fl?.parked || !cfg._tn || !(cfg.fut ?? 1) || typeof cfg.pair !== "string") continue;
-      const exName = cfg._ex === "binance" ? "binance" : "bybit", symbol = cfg.pair.replace("/", "");
-      const busy = owner.has(`${bot.user_id}|${exName}|${cfg.pair}`); // на цій парі вже працює інший бот — його ордери не чіпаємо
+      const cfg = bot.config || {}, st = bot.state, pair = isMulti(cfg, st) ? dealPair(cfg, st) : cfg.pair;
+      if (!st || st.fl?.parked || !cfg._tn || !(cfg.fut ?? 1) || typeof pair !== "string") continue;
+      if (isMulti(cfg, st) && !holds(st)) continue; // угоди немає — на біржі нічого знімати
+      const exName = cfg._ex === "binance" ? "binance" : "bybit", symbol = pair.replace("/", "");
+      const busy = owner.has(ownKey(bot, pair)); // на цій парі вже працює інший бот — його ордери не чіпаємо
       const ex = await exFor(bot.user_id, exName);
       const msg = ex?.native ? await park(ex, { symbol, botId: bot.id }) : null;
       if (!(await saver(bot)({ ...st, pend: [], fl: { ...(st.fl || {}), parked: 1 } }))) continue;
@@ -340,7 +379,7 @@ Deno.serve(async (req) => {
         await log(bot, "warn", msg);
         if (wantMsg(prefsOf(bot.user_id), "other")) try {
           const t = await tgFor(bot.user_id);
-          if (t?.token && t?.chat_id) await fetch(`https://api.telegram.org/bot${t.token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: t.chat_id, text: `Okavo (сервер): ${cfg.pair} — ${msg}`, disable_web_page_preview: true }) });
+          if (t?.token && t?.chat_id) await fetch(`https://api.telegram.org/bot${t.token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: t.chat_id, text: `Okavo (сервер): ${pair} — ${msg}`, disable_web_page_preview: true }) });
         } catch (_e) { /* сповіщення не критичні */ }
       }
     } catch (e) {

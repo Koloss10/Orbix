@@ -2,10 +2,14 @@
 // runner збирає по кожному користувачу результат серверних ботів за 7 днів, комісії й ботів, що відстають від бектесту.
 // Чиста функція (тести: tests/watch.test.mjs).
 import { bxLive, driftOf, feeStat } from "./engine.js";
+import { pairsOf } from "./multi.js";
 
 const D = 864e5;
 export const reportDue = (t) => { const d = new Date(t); return d.getUTCDay() === 1 && d.getUTCHours() === 7 && d.getUTCMinutes() < 5; };
 const f2 = (v) => (v > 0 ? "+" : "") + v.toFixed(2);
+
+/* бот на кілька пар: основна пара й кількість решти */
+const nameOf = (b) => { const n = pairsOf({ ...b.cfg, pair: b.g.pair }).length; return n > 1 ? `${b.g.pair} +${n - 1}` : b.g.pair; };
 
 /* bots — [{ g, cfg, state }] серверні боти користувача, pt — рядок pt_bots або null */
 export function weekReport({ bots, pt = null, now }) {
@@ -15,10 +19,10 @@ export function weekReport({ bots, pt = null, now }) {
     const T = (b.state?.b?.tr || []).filter((t) => t && t.ts >= from), p = T.reduce((a, t) => a + (+t.pnl || 0), 0);
     const k = feeStat(T);
     pnl += p; n += T.length; fee += k ? k.fee : 0;
-    if (T.length || b.state?.b?.pos) rows.push({ pair: b.g.pair, p, n: T.length, open: !!b.state?.b?.pos });
+    if (T.length || b.state?.b?.pos) rows.push({ pair: nameOf(b), p, n: T.length, open: !!b.state?.b?.pos });
     const bx = bxLive({ ...b.g, _bx: b.cfg?._bx });
     const dr = bx ? driftOf(bx, b.state?.b?.tr, Math.max(+b.cfg?._t0 || 0, +bx.at || 0), now) : null;
-    if (dr?.st === "warn") lag.push(`${b.g.pair}: ${dr.why}`);
+    if (dr?.st === "warn") lag.push(`${nameOf(b)}: ${dr.why}`);
   }
   if (!bots.length && !pt) return null;
   const L = [`Okavo — тиждень ${new Date(from).toLocaleDateString("uk-UA")}–${new Date(now).toLocaleDateString("uk-UA")}`];
