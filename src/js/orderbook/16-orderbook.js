@@ -42,7 +42,7 @@ ${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}${!mob&&lkOf(q)?'
 <div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}${typeof chCvH==='function'?chCvH(q):''}</div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
 for(const q of P)obTbR(q);obBind()}
 function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();sgR();if(typeof mnR==='function'){mnR();mnSheet()}}
-function obOpen(){SG.md=0;scR();sgR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
+function obOpen(){SG.md=0;scR();sgR();mtLoad();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
 /* головна панель переходить на іншу пару (список «Пара» або вкладка); скальп-бот зупиняється */
 function obSetMain(v){if(SCB.on)scStop('Зупинено: змінено пару');const j=OBX.findIndex(q=>q.pair===v);if(j>=0)OBX.splice(j,1);
 OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obxSave();obGrid();obSetR();mnR();const sel=$('#obp');if(sel&&sel.value!==v)sel.value=v;try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}

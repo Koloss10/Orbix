@@ -3,10 +3,11 @@
 //   exchange = "binance" → Binance Futures Testnet: https://testnet.binancefuture.com
 // Ключі API зберігаються в Supabase Vault і не потрапляють у браузер.
 // Адреси бірж зашиті (exchanges.ts): ця функція фізично не може надіслати ордер на реальний рахунок.
-// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop" | "mtrig", ... }
+// POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop" | "mtrig" | "mstat", ... }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, MN_PREFIX, SC_PREFIX, SYM } from "./exchanges.ts";
 import { mnLimitCheck, mnMarketCheck, mnStopCheck, mnTrailCheck, mnTrigCheck, scLimitCheck } from "./sclimit.js";
+import { manualTrades, samePositions } from "./mnstat.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,30 @@ async function marketQty(ex: ReturnType<typeof bybit> | ReturnType<typeof binanc
 }
 // мітка ручного ордера зі стакану (body.mn): за нею статистика відрізняє ручні угоди від угод ботів
 const mnLink = (body: { mn?: unknown }) => (body?.mn ? MN_PREFIX + Date.now().toString(36) : "");
+
+// статистика ручної торгівлі: закриті угоди за 7 днів → таблиця mn_trades. Угоди ботів не записуються.
+// deno-lint-ignore no-explicit-any
+async function syncManual(by: ReturnType<typeof bybit>, admin: any, uid: string) {
+  // позиція до й після читання історії має збігатись, інакше ордери прив'язались би не до тієї позиції
+  let p = await by.positions(), ok = false, ex = { list: [] as unknown[], more: false };
+  for (let i = 0; i < 2 && !ok; i++) {
+    ex = await by.week("/v5/execution/list");
+    const q = await by.positions();
+    ok = samePositions(p, q); p = q;
+  }
+  if (!ok) throw new ExErr("positions are changing, retry");
+  const cl = await by.week("/v5/position/closed-pnl");
+  const { rows, bots } = manualTrades({ closed: cl.list, execs: ex.list, positions: p });
+  // deno-lint-ignore no-explicit-any
+  const db = (L: any[]) => L.map(({ t, ...r }) => ({ ...r, user_id: uid, closed_at: new Date(t).toISOString() }));
+  // «невідомо» не затирає вже визначене походження; нотатка й позначка не змінюються ніколи
+  for (const [L, ignoreDuplicates] of [[rows.filter((r) => r.origin === "manual"), false], [rows.filter((r) => r.origin !== "manual"), true]] as const) {
+    if (!L.length) continue;
+    const { error } = await admin.from("mn_trades").upsert(db([...L]), { onConflict: "user_id,id", ignoreDuplicates });
+    if (error) throw new ExErr("save failed: " + error.message);
+  }
+  return { saved: rows.length, bots, more: ex.more || cl.more };
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -62,6 +87,10 @@ Deno.serve(async (req) => {
         return json({ ok: true, ...a });
       }
       if (action === "positions") return json({ ok: true, positions: await ex.positions() });
+      if (action === "mstat") {
+        if (!ex.native) return json({ error: "manual stats: Bybit only" }, 400);
+        return json({ ok: true, ...(await syncManual(ex as ReturnType<typeof bybit>, admin, u.user.id)) });
+      }
       const symbol = String(body?.symbol || "");
       if (!SYM.test(symbol)) return json({ error: "invalid symbol" }, 400);
       if (action === "order") {

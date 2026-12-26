@@ -160,6 +160,19 @@ export function bybit(key: string, secret: string) {
       const l = (await call("GET", "/v5/position/closed-pnl", { category: "linear", symbol, startTime: Math.max(Math.floor(start), Date.now() - 7 * 864e5 + 6e4), limit: 50 })).list ?? [];
       return l.map((x: any) => ({ id: String(x.orderId), t: +x.updatedTime, pnl: +x.closedPnl, q: +(x.closedSize || x.qty), px: +x.avgExitPrice }));
     },
+    // історія за останні 7 днів (Demo довше не зберігає) по всіх парах, від найновіших; more — сторінок було більше за межу
+    async week(path: "/v5/position/closed-pnl" | "/v5/execution/list", maxPages = 20) {
+      const end = Date.now(), base = { category: "linear", startTime: end - 7 * 864e5 + 6e4, endTime: end, limit: 100 };
+      // deno-lint-ignore no-explicit-any
+      const list: any[] = []; let cursor = "";
+      for (let i = 0; i < maxPages; i++) {
+        const r = await call("GET", path, { ...base, ...(cursor ? { cursor } : {}) });
+        list.push(...(r.list ?? []));
+        cursor = decodeURIComponent(r.nextPageCursor || ""); // біржа віддає курсор уже закодованим, а call кодує ще раз
+        if (!cursor || !(r.list ?? []).length) return { list, more: false };
+      }
+      return { list, more: true };
+    },
     // TP/SL/трейлінг на всю позицію (ринкове виконання за останньою ціною); 0 — прибрати.
     // ts — відстань трейлінгу в ціні, ap — ціна активації (без неї трейлінг діє одразу)
     async tradingStop(symbol: string, { tp, sl, ts = 0, ap = 0 }: { tp: number; sl: number; ts?: number; ap?: number }) {
