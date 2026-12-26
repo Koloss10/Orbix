@@ -75,11 +75,11 @@ return`<h3>Плотності</h3><div class="dnl">${L.map(r=>{const sc=dnScore(
 return`<div class="dnr ${r.s>0?'bid':'ask'}"><b>${r.s>0?'▲':'▼'} ${n2(r.p,obDg(r.p))}</b><span>${obUsd(r.u)} $</span><span class="mu">${d>0?'+':''}${n2(d,2)}%</span><i class="dnt ${cls}">${esc(sc.tag)} · ${Math.round(sc.q*100)}%</i><span class="mu">з'їдять ≈ ${obEta(dnEta(r,PQ.T,now))}</span>${r.bn?`<span class="mu">відскоків ${r.bn}</span>`:''}</div>`}).join('')}</div>${st}`}
 /* ---------- керування драбиною: прокрутка, центр, стиснення, налаштування ---------- */
 function obScroll(k){PQ.ci=(PQ.ci||0)+k;PQ.free=Date.now();obR()}
-function obZoom(d){const L=[1,2,5,10,20,50,100,200,500,1000],i=Math.max(0,L.indexOf(+PQ.s.st||1));PQ.s.st=L[Math.min(L.length-1,Math.max(0,i+d))];obsSave();obTbR();obSetR();obR()}
+function obZoom(d){const L=[1,2,5,10,20,50,100,200,500,1000],i=Math.max(0,L.indexOf(+PQ.s.st||1));PQ.s.st=L[Math.min(L.length-1,Math.max(0,i+d))];obsSave();lkStep(PQ);obTbR();obSetR();obR()}
 /* «Центр»: якщо стакан прокручено — повернути ціну в центр; інакше — увімкнути чи вимкнути автоцентр */
 function obCenter(){if(PQ.free&&Date.now()-PQ.free<=1e4)PQ.free=0;else{PQ.s.auto=+PQ.s.auto?0:1;obsSave();obSetR()}PQ.ci=0;obTbR();obR()}
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.obs;if(!k)return;const v=e.target.type==='checkbox'?(e.target.checked?1:0):+e.target.value;if(!(v>=0))return;
-const was=+PQ.s.dp;PQ.s=ldSan({...PQ.s,[k]:v});obsSave();if(k==='auto'||k==='st')obTbR();if(k==='n'||k==='cn')obR();
+const was=+PQ.s.dp;PQ.s=ldSan({...PQ.s,[k]:v});obsSave();if(k==='st')lkStep(PQ);if(k==='auto'||k==='st')obTbR();if(k==='n'||k==='cn')obR();
 if(k==='dp'&&+PQ.s.dp!==was){if(typeof SCB!=='undefined'&&SCB.on)scStop('Зупинено: змінено глибину стакану');obStart()}else obR()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-obt],[data-obz]');if(!t)return;const a=t.dataset.obt||t.dataset.obz;
 if(a==='up')obScroll(5);else if(a==='dn')obScroll(-5);else if(a==='ctr')obCenter();else if(a==='zm')obZoom(-1);else if(a==='zp')obZoom(1);
