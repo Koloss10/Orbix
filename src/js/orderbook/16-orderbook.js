@@ -9,7 +9,7 @@ const OB_MAX=10;
 function obNewP(i,pair){return{i,pair,B:obNew(),T:[],TL:[],D:dnNew(),tk:0,s:ldFor(OB.S,pair),ci:0,free:0,cst:0,hv:0,pin:null,V:null,K:[],LQ:[],DY:[],kf:0,fresh:1,at:0}}
 const OBX=(()=>{let L=[];try{L=JSON.parse(localStorage.getItem('ox_obx')||'[]')}catch(e){}const seen=new Set([OB.pair]);
 return(Array.isArray(L)?L:[]).filter(p=>typeof p==='string'&&/^[A-Z0-9]{1,20}\/USDT$/.test(p)&&!seen.has(p)&&seen.add(p)).slice(0,OB_MAX-1).map((p,j)=>obNewP(j+1,p))})();
-const obxSave=()=>{try{localStorage.setItem('ox_obx',JSON.stringify(OBX.map(q=>q.pair)))}catch(e){}};
+const obxSave=()=>{try{localStorage.setItem('ox_obx',JSON.stringify(OBX.map(q=>q.pair)))}catch(e){}tbSync()};
 const obMob=()=>typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches;
 const obPs=()=>obMob()?[OB]:[OB,...OBX];
 const obPE=q=>q?document.querySelector(`.obpn[data-pi="${q.i}"]`):null;
@@ -37,12 +37,15 @@ const obPairs=()=>Object.keys(PAIRS).filter(p=>p.endsWith('/USDT')).sort();
 function obGrid(){const el=$('#obgrid');if(!el)return;const P=obPs(),L=obPairs(),mob=obMob();if(!P.includes(PQ))PQ=OB;
 const head=q=>q===OB?`<b>${esc(q.pair)}</b>${P.length>1?' <span class="mu">· головна</span>':''}`:`<select data-obpp="${q.i}" aria-label="Пара панелі">${L.map(p=>`<option${p===q.pair?' selected':''}>${esc(p)}</option>`).join('')}</select><button class="b sm" data-obxr="${q.i}" aria-label="Закрити стакан ${esc(q.pair)}">×</button>`;
 el.className='obgrid n'+Math.min(P.length,4);
-el.innerHTML=`${mob?'':`<div class="obgt"><span class="mu">Стаканів: ${P.length} з ${OB_MAX}</span>${P.length<OB_MAX?'<button class="b sm" data-obadd="1">+ Стакан</button>':''}<span class="mu">Клацніть по панелі, щоб торгувати в ній і бачити її налаштування.</span></div>`}
-${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${typeof chHeadH==='function'?chHeadH(q):''}</div>
+el.innerHTML=`${mob?'':`<div class="obgt">${tbBarH()}<span class="mu">Стаканів: ${P.length} з ${OB_MAX}</span>${P.length<OB_MAX?'<button class="b sm" data-obadd="1">+ Стакан</button>':''}<span class="mu">Клацніть по панелі, щоб торгувати в ній і бачити її налаштування.</span></div>`}
+${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}${!mob&&lkOf(q)?' lk'+lkOf(q):''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${!mob&&P.length>1?lkH(q):''}${typeof chHeadH==='function'?chHeadH(q):''}</div>
 <div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}${typeof chCvH==='function'?chCvH(q):''}</div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
 for(const q of P)obTbR(q);obBind()}
 function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();if(typeof mnR==='function'){mnR();mnSheet()}}
 function obOpen(){scR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
+/* головна панель переходить на іншу пару (список «Пара» або вкладка); скальп-бот зупиняється */
+function obSetMain(v){if(SCB.on)scStop('Зупинено: змінено пару');const j=OBX.findIndex(q=>q.pair===v);if(j>=0)OBX.splice(j,1);
+OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obxSave();obGrid();obSetR();mnR();const sel=$('#obp');if(sel&&sel.value!==v)sel.value=v;try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}
 /* одна панель: драбина й графік */
 function obR1(q,now){const pe=obPE(q),la=pe&&pe.querySelector('.olad');const VF=obView(q.B,obDp(q));q.V=VF;
 if(!VF.mid){if(la)la.innerHTML=`<p class="mu">${esc(OB.st||'Чекаю на дані стакану…')}</p>`;if(typeof chDraw==='function')chDraw(q,now);return}
@@ -53,8 +56,7 @@ if(!VF||!VF.mid){el.innerHTML=`<p class="mu">${esc(OB.st||'Чекаю на да�
 const d1=tpDelta(q.T,now,6e4),d5=tpDelta(q.T,now,3e5),im=obImb(obView(q.B,50),.005),dg=obDg(VF.mid),pc=x=>`<b class="${x>0?'up':x<0?'dn':''}">${x>0?'+':''}${Math.round(x*100)}%</b>`;
 el.innerHTML=`${OB.st?`<p class="mu">${esc(OB.st)}</p>`:''}<div class="obh"><div><span class="mu">${P.length>1?esc(q.pair):'Ціна'}</span><b>${n2(VF.mid,dg)}</b></div><div><span class="mu">Спред</span><b>${n2(VF.spr*100,3)}%</b></div><div><span class="mu">Перекіс ±0,5 %</span>${pc(im)}</div><div><span class="mu">Дельта 1 хв</span>${pc(d1.r)}</div><div><span class="mu">Дельта 5 хв</span>${pc(d5.r)}</div></div>`;
 if(dn)dn.innerHTML=`${dnListH(VF,now)}<p class="mu pfh">Стовпчики стакану зліва направо: угоди (кружечки — купівлі зелені, продажі червоні, більший кружечок — більший обсяг), кластери за хвилини (скільки проторгували на ціні), обсяг заявок, ціна. Жовті рядки — великий обсяг. Плотність — заявка від ${obUsd(dnOpt().min)} $, щонайменше в ${OB.wk} разів більша за звичайну; відсоток — наскільки вона схожа на справжню, «?» — підставна. Дельта — агресивні покупки мінус продажі. Перекіс — покупці проти продавців у стакані в межах ±0,5 %. Стіни можуть зникнути будь-якої миті — це підказка, а не гарантія.</p>`}
-document.addEventListener('change',e=>{if(e.target.id==='obp'){if(SCB.on)scStop('Зупинено: змінено пару');const v=e.target.value,j=OBX.findIndex(q=>q.pair===v);if(j>=0){OBX.splice(j,1);obxSave()}
-OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obGrid();obSetR();mnR();try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}
+document.addEventListener('change',e=>{if(e.target.id==='obp')obSetMain(e.target.value);
 if(e.target.id==='obk'){OB.wk=+e.target.value||5;obR()}
 const pp=e.target.dataset&&e.target.dataset.obpp;if(pp!=null){const q=OBX.find(x=>x.i===+pp),v=e.target.value;if(!q)return;
 if(obPs().some(x=>x!==q&&x.pair===v)){toast(`${v} уже відкрито в іншому стакані`);e.target.value=q.pair;return}

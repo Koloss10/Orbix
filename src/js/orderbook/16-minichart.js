@@ -24,7 +24,7 @@ const chDr=q=>CH.dr[q.pair]||[];
 /* вигляд графіка панелі: ширина свічки, зсув у минуле (у свічках), авто-масштаб ціни, ручні межі ціни */
 const chCw0=()=>obMob()?6:7;
 function chVw(q){const key=q.pair+'|'+chTf(q);if(!q.vw||q.vw.key!==key)q.vw={key,cw:CH.zm[key]||chCw0(),off:0,auto:1,lo:0,hi:0};return q.vw}
-const chZS=q=>{const v=q.vw;if(!v)return;delete CH.zm[v.key];CH.zm[v.key]=+v.cw.toFixed(2);const k=Object.keys(CH.zm);if(k.length>CH_ZMN)delete CH.zm[k[0]];chSave()};
+const chZS=q=>{const v=q.vw;if(!v)return;delete CH.zm[v.key];CH.zm[v.key]=+v.cw.toFixed(2);const k=Object.keys(CH.zm);if(k.length>CH_ZMN)delete CH.zm[k[0]];chSave();lkZoom(q)};
 /* свічки й денні рівні: REST Bybit (публічний, без ключів) */
 const kMap=r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]});
 const chUrl=(s,tf,lim,end)=>`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}&interval=${tf}&limit=${lim}${end?'&end='+end:''}`;
@@ -171,7 +171,7 @@ chRd(q)},{passive:false});
 document.addEventListener('dblclick',e=>{const a=chAt(e);if(!a||a.g==='c')return;const v=chVw(a.q);e.preventDefault();if(a.g==='p')v.auto=1;else{v.cw=chCw0();v.off=0;v.auto=1;chZS(a.q)}chRd(a.q)});
 /* перемикачі, таймфрейм, інструменти */
 document.addEventListener('change',e=>{const d=e.target.dataset||{};if(d.chf){CH.f[d.chf]=e.target.checked?1:0;chSave();obR();return}
-if(d.chtf!=null){const q=obFind(d.chtf),v=chTfV(e.target.value);if(!q||!v)return;CH.tf[q.pair]=v;chSave();q.K=[];q.kf=0;q.vw=null;obStart()}});
+if(d.chtf!=null){const q=obFind(d.chtf),v=chTfV(e.target.value);if(!q||!v)return;CH.tf[q.pair]=v;q.K=[];q.kf=0;q.vw=null;lkTf(q);chSave();obStart()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-cht],[data-chclr],[data-chc],[data-chall],[data-chauto],[data-chlive]');if(!t)return;const d=t.dataset;
 if(d.chauto!=null||d.chlive!=null){const q=obFind(d.chauto!=null?d.chauto:d.chlive);if(!q)return;const v=chVw(q);if(d.chlive!=null){v.off=0;v.auto=1}else v.auto=v.auto?0:1;chRd(q);return}
 if(d.cht){CH.tool=CH.tool===d.cht?'':d.cht;CH.clr=-1;chTbR();return}
