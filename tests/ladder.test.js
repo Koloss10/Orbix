@@ -103,8 +103,8 @@ test('Режим T / L: тейк і стоп кліком по ціні, дру�
 });
 
 test('Переворот: протилежна сторона на той самий обсяг', () => {
-  assert.deepEqual(J(E.mnRevPlan({ amt: 0.5, entry: 200 })), { side: 'SELL', notional: 100 });
-  assert.deepEqual(J(E.mnRevPlan({ amt: -3, entry: 1.234 })), { side: 'BUY', notional: 3.7 });
+  assert.deepEqual(J(E.mnRevPlan({ amt: 0.5, entry: 200 })), { side: 'SELL', notional: 100, qty: 0.5 });
+  assert.deepEqual(J(E.mnRevPlan({ amt: -3, entry: 1.234 })), { side: 'BUY', notional: 3.7, qty: 3 });
   assert.equal(E.mnRevPlan(null), null);
   assert.equal(E.mnRevPlan({ amt: 0, entry: 100 }), null);
 });

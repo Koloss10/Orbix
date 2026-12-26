@@ -48,7 +48,7 @@ if(mode==='tp')return k*(p-mark)>0?{tp:p,sl:+pos.sl||0}:{error:L?'Тейк дл�
 if(mode==='sl')return k*(mark-p)>0?{tp:+pos.tp||0,sl:p}:{error:L?'Стоп для Long — нижче ринку.':'Стоп для Short — вище ринку.'};
 return{error:'Невідомий режим.'}}
 /* переворот позиції (клавіша R): протилежна сторона на той самий обсяг, у USDT за ціною входу */
-function mnRevPlan(pos){const amt=+(pos&&pos.amt)||0,e=+(pos&&pos.entry)||0;if(!amt||!(e>0))return null;return{side:amt>0?'SELL':'BUY',notional:+(Math.abs(amt)*e).toFixed(2)}}
+function mnRevPlan(pos){const amt=+(pos&&pos.amt)||0,e=+(pos&&pos.entry)||0;if(!amt||!(e>0))return null;return{side:amt>0?'SELL':'BUY',notional:+(Math.abs(amt)*e).toFixed(2),qty:Math.abs(amt)}}
 /* стоп-заявка (Shift + клік): вище ринку — купівля на пробій угору, нижче — продаж на пробій униз (дзеркально до лімітки) */
 function mnTrigSide(p,V){if(!(V.mid>0)||!(p>0))return'';return p>V.mid?'BUY':p<V.mid?'SELL':''}
 /* трейлінг (клавіша N): увімкнути на tr % від ціни або вимкнути, якщо вже стоїть; ts — відстань у ціні */
