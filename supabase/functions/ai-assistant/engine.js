@@ -1,4 +1,4 @@
-// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-grid.js, 04-gzones.js, 04-msel.js, 05-walkforward.js, 06-lab.js, 06-multi.js, 06-portfolio.js, 06-pset.js, 06-ptrend.js, 06-quality.js — не редагуйте вручну.
+// ЗГЕНЕРОВАНО tools/build.js з src/js/01-config-pairs.js, 02-market-data.js, 03-indicators.js, 04-engine.js, 04-flex.js, 04-grid.js, 04-gzones.js, 04-msel.js, 05-walkforward.js, 06-fine.js, 06-lab.js, 06-multi.js, 06-portfolio.js, 06-pset.js, 06-ptrend.js, 06-quality.js — не редагуйте вручну.
 // Торговий рушій Okavo для сервера (той самий код, що й у браузері).
 
 const VARIANT=2;
@@ -30,7 +30,7 @@ const dk=g=>{if(!g)return g;const b=g.fut&&MD.fut&&MD.fset&&MD.fset.has(g.pair)?
 const mkLbl=k=>isF(k)?'ф\'ючерси '+MD.fsrc:'спот '+(MD.src||'');
 const withMark=(c,m)=>{if(m){c.ml=+m[3];c.mh=+m[2]}return c};
 /* свічки 1г (або 5 хв для ключа '~m5') у порядку зростання; lim до 1000; end — час відкриття останньої потрібної свічки */
-async function kl(k,{end,start,lim=1000}={}){const s=sym(pairOf(k)),by=isM(k)?'5':'60',bn=isM(k)?'5m':'1h',bc=r=>{const c={t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]};if(r.length>9&&isFinite(+r[9]))c.bv=+r[9];if(r.length>9&&isFinite(+r[8]))c.nt=+r[8];return c};
+async function kl(k,{end,start,lim=1000,m1=0}={}){const s=sym(pairOf(k)),by=m1?'1':isM(k)?'5':'60',bn=m1?'1m':isM(k)?'5m':'1h',bc=r=>{const c={t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]};if(r.length>9&&isFinite(+r[9]))c.bv=+r[9];if(r.length>9&&isFinite(+r[8]))c.nt=+r[8];return c};
 if(isF(k)){if(MD.fk==='by'){const q=`category=linear&symbol=${s}&interval=${by}&limit=${lim}${end?'&end='+end:''}${start?'&start='+start:''}`;
 const[j,m]=await Promise.all([jget(`${MD.fbase}/v5/market/kline?${q}`),jget(`${MD.fbase}/v5/market/mark-price-kline?${q}`).catch(()=>null)]);if(j.retCode)throw new Error(j.retMsg||'Bybit');
 const mm=new Map((m&&m.result&&m.result.list||[]).map(r=>[+r[0],r]));return(j.result.list||[]).map(r=>withMark(bc(r),mm.get(+r[0]))).reverse()}
@@ -39,6 +39,13 @@ const[j,m]=await Promise.all([jget(`${MD.fbase}/fapi/v1/klines?${q}`),jget(`${MD
 const mm=new Map((m||[]).map(r=>[+r[0],r]));return j.map(r=>withMark(bc(r),mm.get(+r[0])))}
 if(MD.k==='by'){const j=await jget(`${MD.base}/v5/market/kline?category=spot&symbol=${s}&interval=${by}&limit=${lim}${end?'&end='+end:''}${start?'&start='+start:''}`);if(j.retCode)throw new Error(j.retMsg||'Bybit');return(j.result.list||[]).map(bc).reverse()}
 const j=await jget(`${MD.base}/api/v3/klines?symbol=${s}&interval=${bn}&limit=${lim}${end?'&endTime='+end:''}${start?'&startTime='+start:''}`);return j.map(bc)}
+/* хвилинні свічки для точного бектесту: лише потрібні проміжки (finePlan), кеш на пристрої — до M1CAP хвилин на пару */
+const M1CAP=60000,M1D={};
+const m1Key=k=>'m1:'+(isF(k)?'f'+MD.fk:MD.k)+':'+k.replace(MK,'');
+async function m1Open(k){const id=m1Key(k);if(!M1D[id])M1D[id]=new Map(unpack1(await IDB.get(id)).map(c=>[c.t,c]));return M1D[id]}
+const m1Get=(k,t,W)=>{const M=M1D[m1Key(k)];if(!M)return null;const o=[];for(let x=t;x<t+W;x+=6e4){const c=M.get(x);if(!c)return null;o.push(c)}return o};
+async function m1Load(k,s,e){const M=await m1Open(k);for(const c of await kl(k,{start:s,end:e-6e4,lim:Math.min(1000,Math.round((e-s)/6e4)),m1:1}))if(c.t>=s&&c.t<e)M.set(c.t,c)}
+function m1Save(k){const id=m1Key(k),M=M1D[id];if(M)IDB.set(id,pack1([...M.values()].slice(-M1CAP).sort((a,b)=>a.t-b.t)))}
 /* відкритий інтерес пари (Bybit, 1 год): перше завантаження — 90 днів, далі дозавантаження; {t, v} у базовій монеті */
 const oiOf=p=>MD.oi&&MD.oi[p]||null;
 /* сервер (runner): фандинг і відкритий інтерес пари для умов рушія — ті самі дані, що в браузері дають frLoad/oiLoad */
@@ -363,6 +370,7 @@ const lbT=(F,t)=>{let lo=0,hi=F.length;while(lo<hi){const m=(lo+hi)>>1;if(F[m].t
    ціна пройшла його рівень на тік (без правил біржі — на LPEN від ціни): торкання ще не означає, що черга дійшла до ордера.
    Живий бот на сервері й паперові боти рахують за фактом (торкання — виконання), тому там це вимкнено */
 const LPEN=1e-4;
+/* this.sub — точний бектест (06-fine.js): 1 — крок на хвилинній свічці, 2 — рішення на закритті свічки таймфрейму */
 class Bot{constructor(g,fr,flt){this.g=g;this.bt=0;this.F=flt!==undefined?flt:(typeof fltOf==='function'?fltOf(g):null);this.pos=null;this.tr=[];this.cd=0;this.cum=0;this.nd=0;this.ft=g.ftk!=null?g.ftk:g.fee;this.fmk=g.fmk!=null?g.fmk:g.fee;
 this.fr=fr!==undefined?fr:(g.fut&&typeof frOf==='function'?frOf(g.pair):null)}
 /* реінвест: множник розміру нової угоди — частка g.rv накопиченого прибутку додається до маржі сітки (без зменшення після збитків) */
@@ -376,7 +384,7 @@ eqv(r){const g=this.g,p=this.pos;if(!p)return this.cum;const v=p.q*r.c;return th
 /* найгірший капітал усередині свічки: позиція за low (Long) чи high (Short). Лімітні докупівлі вище low до нього вже виконані,
    тож оцінка чесна. Вхід ринковим на закритті цієї свічки — після екстремуму, його не рахуємо */
 eqw(r){const p=this.pos;if(!p||p.f[0].t===r.t&&p.f[0].lo==null)return this.eqv(r);return this.eqv({c:dOf(this.g,p)>0?r.l:r.h})}
-fund(r){const p=this.pos,F=this.fr;if(!p||!F||!F.length||r.t==null)return;const W=tfMs(this.g.tf||1);let k=lbT(F,r.t);
+fund(r){const p=this.pos,F=this.fr;if(!p||!F||!F.length||r.t==null||this.sub===2)return;const W=this.sub?6e4:tfMs(this.g.tf||1);let k=lbT(F,r.t);
 for(;k<F.length&&F[k].t<r.t+W;k++){const px=F[k].t-r.t<6e4?r.o:r.c,a=dOf(this.g,p)*F[k].r*p.q*px*(this.g.frx!=null?this.g.frx:1);p.real-=a;p.fd+=a}}
 step(i,r,en,h=i,xs=false,oc=null,ss=false){const g=this.g,p=this.pos,d=p?dOf(g,p):g.d||(en<0?-1:1),L=g.lev||1,fv=x=>d>0?r.h>=x:r.l<=x,ad=x=>d>0?r.l<=x:r.h>=x,adm=x=>d>0?(r.ml!=null?r.ml:r.l)<=x:(r.mh!=null?r.mh:r.h)>=x,fvL=x=>d>0?r.h>=x+this.pen(x):r.l<=x-this.pen(x),adL=x=>d>0?r.l<=x-this.pen(x):r.h>=x+this.pen(x);
 /* вхід з відступом (g.eo — частка, g.ew — свічок чекати): сигнал ставить лімітний ордер на eo нижче закриття (Short — вище);
@@ -424,7 +432,7 @@ else if(fvL(t))x=t}
 if(!x&&!stop&&!filled&&!p.t1&&!p.dx&&p.n<g.orders&&ocOf(g,p.n)&&oc&&oc(d,p.n)){const lvl=p.last*(1-d*stepAt(g,p.n)),lqF=lqp&&(d>0?lqp>slp:lqp<slp),lim=lqF?lqp:slp;
 if((d>0?r.c<=lvl:r.c>=lvl)&&(d>0?r.c>lim:r.c<lim)){const pm=this.mkt(r.c,d),qn=this.qty(g.base*L*(p.bf||1)*volAt(g,p.n),pm);if(!qn)p.dx=1;else{const s=qn*pm;p.q+=qn;p.cost+=s;p.real-=this.ft*s;p.fee=(p.fee||0)+this.ft*s;p.n++;p.last=pm;p.f.push({t:r.t,p:pm,k:'e',m:1});if(p.lots)p.lots.push(qn);return}}}
 /* підтяжка сітки: поки виконано лише вхід, сітка йде за ціною — орієнтир докупівель не далі pu від закриття свічки */
-if(!x&&!stop&&!filled&&+g.pu>0&&p.n===1&&!p.t1){const a=r.c*(1-d*g.pu);if(d>0?a>p.last:a<p.last)p.last=a}
+if(!x&&!stop&&!filled&&this.sub!==1&&+g.pu>0&&p.n===1&&!p.t1){const a=r.c*(1-d*g.pu);if(d>0?a>p.last:a<p.last)p.last=a}
 if(!x&&(xs===true||xs===-d)&&this.pos&&d*(r.c-p.cost/p.q)/(p.cost/p.q)>=(g.xmin||0)){x=r.c;tk=1;p.xsig=1}
 /* стоп за сигналом: набір умов g.fsl виконано на закритті свічки, угода в мінусі — закриття ринковим */
 if(!x&&(ss===true||ss===-d)&&this.pos&&d*(r.c-p.cost/p.q)<0){x=r.c;tk=1;p.ssig=1}
@@ -432,11 +440,11 @@ if(x&&tk&&!stop)x=this.mkt(x,d,1); // ринковий вихід (трейлі�
 if(x){let pnl;if(lq&&g.mg!=='c')pnl=p.real-p.cost/L;else{const v=p.q*x,fx=(tk?this.ft:this.fmk)*v;pnl=p.real+d*(v-p.cost)-fx;p.fee=(p.fee||0)+fx}this.cum+=pnl;
 if(stop||p.ssig)this.hs=1;if(lq&&g.mg==='c')this.wp=1; // перехресна маржа: ліквідація з'їдає рахунок — нових угод немає // «зупинити бота після стопу» (g.sls)
 this.tr.push({i:h,ts:r.t,pnl,n:p.n,fee:p.fee||0,...(p.d?{d:p.d}:{}),liq:lq,sl:stop&&!lq,...(p.xsig?{xs:1}:{}),...(p.ssig?{ss:1}:{}),fd:p.fd,f:p.f.concat({t:r.t,p:x,k:'x'})});this.pos=null;this.nd++;this.cd=i+g.cd+1}}}
-function run(A,e,g,off=0,keep=0,dep=0){const b=mkBot(g);b.bt=1;const tf=g.tf||1,M=dep?g.base*ladder(g):0,eq=keep?[]:null,VF=+g.vs?volF(A):null;let pk=0,dd=0,v=0,broke=0;for(let i=0;i<A.length;i++){const ok=!dep||dep+v>=M;if(!ok)broke=1;if(VF)b.vf=VF[i];b.step(i,A[i],ok?e[i]:false,off+i*tf,e.x&&e.x[i],ocAt(e,i),e.s&&e.s[i]);v=b.eqv(A[i]);const w=b.eqw?b.eqw(A[i]):v;if(w-pk<dd)dd=w-pk;if(v>pk)pk=v;if(v-pk<dd)dd=v-pk;if(keep)eq.push(v)}return{b,dd,last:v,eq,broke,pk}}
+function run(A,e,g,off=0,keep=0,dep=0,fine=null){const b=mkBot(g);b.bt=1;const tf=g.tf||1,M=dep?g.base*ladder(g):0,eq=keep?[]:null,VF=+g.vs?volF(A):null;let pk=0,dd=0,v=0,broke=0;for(let i=0;i<A.length;i++){const ok=!dep||dep+v>=M;if(!ok)broke=1;if(VF)b.vf=VF[i];const X=[i,A[i],ok?e[i]:false,off+i*tf,e.x&&e.x[i],ocAt(e,i),e.s&&e.s[i]],fw=fine?fineStep(b,fine,...X):(b.step(...X),null);v=b.eqv(A[i]);const w=fw!=null?Math.min(fw,v):b.eqw?b.eqw(A[i]):v;if(w-pk<dd)dd=w-pk;if(v>pk)pk=v;if(v-pk<dd)dd=v-pk;if(keep)eq.push(v)}return{b,dd,last:v,eq,broke,pk}}
 function summ(R,dep){const tr=R.b.tr;let w=0,gp=0,gl=0,o=0;for(const t of tr){if(t.pnl>0){w++;gp+=t.pnl}else gl-=t.pnl;o+=t.n}const n=tr.length,s=R.eq?Math.ceil(R.eq.length/240):1;
 return{n,wr:n?w/n*100:0,pnl:R.last,real:R.b.cum,unr:R.last-R.b.cum,dd:R.dd,ddp:R.dd/dep*100,roi:R.last/dep*100,pf:gl?gp/gl:gp?Infinity:0,avg:n?R.b.cum/n:0,ao:n?o/n:0,liq:tr.filter(t=>t.liq).length,fund:tr.reduce((a,t)=>a+(t.fd||0),0)+(R.b.pos?R.b.pos.fd||0:0),broke:R.broke,cur:R.eq?R.eq.filter((_,i)=>i%s===0):[]}}
 const ladder=g=>{if(g&&+g.grd)return 1;let u=0;for(let k=0;k<g.orders;k++)u+=volAt(g,k);return u};
-function bt(g,per,dep,keep=1){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf)),e=entry(A,g);return run(A.slice(-k),e.slice(-k),g,(A.length-k)*tf,keep,dep)}
+function bt(g,per,dep,keep=1,fine=null){normG(g);const tf=g.tf||1,A=aggC(hist(dk(g)),tf),k=Math.min(A.length,Math.floor(per/tf)),e=entry(A,g);return run(A.slice(-k),e.slice(-k),g,(A.length-k)*tf,keep,dep,fine)}
 function lv(g,p0,F){if(!g.d)g={...g,d:1};const L=[];let p=p0,q=0,c=0;const B=new Bot(g,null,F===undefined?null:F);for(let k=0;k<g.orders;k++){if(k)p=B.lp(p*(1-g.d*stepAt(g,k)),g.d<0);const qq=B.qty(g.base*(g.lev||1)*volAt(g,k),p);if(!qq)break;const s=qq*p;L.push({p,s});q+=qq;c+=s}const avg=c/q,Lv=g.lev||1;return{L,avg,tp:avg*(1+g.d*g.tp),sl:+g.slb&&L.length?L[L.length-1].p*(1-g.d*g.sl):avg*(1-g.d*g.sl),liq:Lv>1?avg*(1-g.d*Math.max(1/Lv-.005,0)):0}}
 const SC=[{n:'Різкий обвал −20% за годину',d:()=>0,v:.004,j:-.2},{n:'Повільне падіння −35% за 30 днів',d:()=>-.35/720,v:.0004,j:0},{n:'Обвал −40% за добу',d:i=>i<=24?-.4/24:0,v:.001,j:0},{n:'Різкий стрибок +20% за годину',d:()=>0,v:.004,j:.2},{n:'Pump +40% за 30 днів',d:()=>.4/720,v:.0004,j:0},{n:'Бічний ринок, висока волатильність',d:()=>0,v:.02,j:0},{n:'Волатильність ×3',d:()=>0,v:.018,j:0}];
 function stress(g){const tf=g.tf||1,g2={...g,slip:.02};return SC.map(s=>{const R=rng(99);let c=100;const cs=[];for(let i=0;i<tf;i++)cs.push({o:100,h:100,l:100,c:100});for(let i=1;i<=720;i++){const r=(i===1?s.j:0)+s.d(i)+s.v*gs(R),n=c*(1+r),w=Math.abs(s.v*gs(R))*.6;cs.push({o:c,h:Math.max(c,n)*(1+w),l:Math.min(c,n)*(1-w),c:n});c=n}
@@ -1004,6 +1012,35 @@ return{F,n,pos,folds:F.length,oos,wfe,worst,liq,verdict,trH:plan.trH,teH:plan.te
 function wfo(c,o={}){const plan=wfPlan(c,o);if(!plan)return null;return wfSum(plan.P.map(p=>wfFold(c,p,o)),plan)}
 
 
+/* ---------- Точний бектест: рівні угоди за хвилинними свічками ----------
+   Сигнали лишаються на таймфреймі бота. Хвилини потрібні лише для свічок, у яких ціна зачепила рівень угоди (докупівля, TP, SL,
+   трейлінг, ліквідація, лімітний вхід): на решті звичайний розрахунок уже точний. Немає хвилин — свічка рахується як звичайно
+   й потрапляє в F.miss. F = {get(pair, t, W) → масив хвилин | null, miss: Map, hit, all}. Усередині однієї хвилини діють ті самі
+   обережні правила, що й у звичайному бектесті. Час виконань — свічка таймфрейму (t), точна хвилина — mt. */
+const M1=6e4;
+const fineNew=get=>({get,miss:new Map(),hit:0,all:0});
+/* чи зачепила свічка рівень: пробний крок на копії бота, без сигналів закриття свічки */
+function fineTouch(b,i,r,h){const p=b.pos,q=Object.assign(Object.create(Object.getPrototypeOf(b)),b);q.tr=[];if(p)q.pos={...p,f:p.f.slice(),...(p.lots?{lots:p.lots.slice()}:{})};
+q.step(i,r,false,h);const z=q.pos;if(!p)return!!z;if(!z||z.f.length!==p.f.length||!!z.ta!==!!p.ta)return true;
+const d=dOf(b.g,p),T=+b.g.trail;if(p.ta&&T){const pk=d>0?Math.max(p.peak,r.h):Math.min(p.peak,r.l),st=pk*(1-d*T);return d>0?r.l<=st:r.h>=st}return false}
+/* крок бота на свічці r; повертає найгірший капітал усередині свічки (null — рахувати, як завжди, через eqw) */
+function fineStep(b,F,i,r,en,h,xs,oc,ss){const coarse=()=>{b.step(i,r,en,h,xs,oc,ss);return null};
+if(!b.pos&&!b.po||!fineTouch(b,i,r,h))return coarse();
+const g=b.g,W=tfMs(g.tf||1),m=F.get(g.pair,r.t,W);F.all++;if(!m||m.length!==W/M1){F.miss.set(g.pair+'|'+r.t,{pair:g.pair,t:r.t,W});return coarse()}
+F.hit++;const n0=b.pos?b.pos.f.length:0,k0=b.tr.length;let w=Infinity;
+try{b.sub=1;for(const c of m){b.step(i,c,false,h);w=Math.min(w,b.eqw(c));if(b.tr.length>k0)break}
+if(b.pos){b.sub=2;b.step(i,{t:r.t,o:r.c,h:r.c,l:r.c,c:r.c},false,h,xs,oc,ss)}}finally{b.sub=0}
+const fix=f=>f.map((x,j)=>j<n0?x:{...x,t:r.t,mt:x.t});if(b.pos)b.pos.f=fix(b.pos.f);
+for(let j=k0;j<b.tr.length;j++){const t=b.tr[j];b.tr[j]={...t,mt:t.ts,ts:r.t,f:fix(t.f)}}return w}
+/* порівняння звичайного (a) і точного (b) бектестів: L — угоди з іншим результатом або лише в одному з двох; time — той самий результат, але вихід на іншій свічці */
+const fineKind=t=>t.liq?'ліквідація':t.sl?'SL':t.xs||t.ss?'сигнал':t.pnl>=0?'TP':'вихід';
+function fineDiff(a,b){const id=t=>(t.pr||'')+'|'+t.f[0].t,B=new Map(b.map(t=>[id(t),t])),L=[];let same=0,time=0;
+for(const t of a){const u=B.get(id(t));B.delete(id(t));if(!u){L.push({t:t.f[0].t,pr:t.pr,a:t,b:null});continue}
+if(fineKind(t)===fineKind(u)&&Math.abs(t.pnl-u.pnl)<=Math.max(.01,Math.abs(t.pnl)*.02)){if(t.ts===u.ts)same++;else time++}else L.push({t:t.f[0].t,pr:t.pr,a:t,b:u})}
+for(const u of B.values())L.push({t:u.f[0].t,pr:u.pr,a:null,b:u});return{same,time,L:L.sort((x,y)=>x.t-y.t)}}
+/* свічки, яким бракує хвилин → запити до біржі: сусідні свічки однієї пари — одним запитом, не більше lim хвилин */
+function finePlan(miss,lim=480){const o=[];for(const x of[...miss].sort((a,b)=>a.pair<b.pair?-1:a.pair>b.pair?1:a.t-b.t)){const q=o[o.length-1],e=x.t+x.W;
+if(q&&q.pair===x.pair&&e-q.s<=lim*M1)q.e=e;else for(let s=x.t;s<e;s+=1000*M1)o.push({pair:x.pair,s,e:Math.min(e,s+1000*M1)})}return o}
 /* ---------- Лабораторія чесності (v58): чи дає вхід стратегії перевагу над випадковим входом ----------
    Той самий бот (сітка, тейк, стоп, виходи за сигналом, умови докупівель), але вхід — випадковий з тією самою частотою сигналів.
    Якщо результат стратегії не кращий за більшість випадкових прогонів, перевага — від сітки й ринку, а не від індикаторів входу.
@@ -1050,18 +1087,18 @@ const bxLive=g=>g&&g._bx&&g._bx.k===bxSig(g)?g._bx:null;
 const PS_MAX=20;
 const psOf=g=>g&&Array.isArray(g._ps)&&!gridOn(g)?[...new Set([g._ps[0]||g.pair,...g._ps])].filter(p=>typeof p==='string'&&PAIRS[p]).slice(0,PS_MAX):[];
 const psOn=g=>psOf(g).length>1;
-function runMulti(g,pairs,per,dep=0,keep=1){const tf=g.tf||1,W=tfMs(tf),n=Math.floor(per/tf),S=[];
+function runMulti(g,pairs,per,dep=0,keep=1,fine=null){const tf=g.tf||1,W=tfMs(tf),n=Math.floor(per/tf),S=[];
 for(const pair of pairs){const gp=normG({...g,pair});let A;try{A=aggC(hist(dk(gp)),tf)}catch(e){continue}if(!A||!A.length)continue;const e=entry(A,gp);
 S.push({gp,A,e,VF:+g.vs?volF(A):null,B:mkBot(gp),ix:new Map(A.map((c,i)=>[c.t,i]))})}
 if(!S.length)return null;
 const T=[...new Set(S.flatMap(s=>s.A.slice(-n).map(c=>c.t)))].sort((a,b)=>a-b).slice(-n),b=mkBot(S[0].gp),M=dep?g.base*ladder(g):0,eq=keep?[]:null;b.bt=1;
-let cur=S[0],pk=0,dd=0,v=0,broke=0;const use=s=>{cur=s;b.g=s.gp;b.F=s.B.F;b.fr=s.B.fr};
+let cur=S[0],fw=null,pk=0,dd=0,v=0,broke=0;const use=s=>{cur=s;b.g=s.gp;b.F=s.B.F;b.fr=s.B.fr};
 for(const t of T){const i0=Math.floor(t/W),h=i0*tf;
-const step=(s,i,en)=>{if(s.VF)b.vf=s.VF[i];const k=b.tr.length;b.step(i0,s.A[i],en,h,s.e.x&&s.e.x[i],ocAt(s.e,i),s.e.s&&s.e.s[i]);for(let j=k;j<b.tr.length;j++)b.tr[j].pr=s.gp.pair};
-const ok=!dep||dep+v>=M;if(!ok)broke=1;let c=null;
+const step=(s,i,en)=>{if(s.VF)b.vf=s.VF[i];const k=b.tr.length,X=[i0,s.A[i],en,h,s.e.x&&s.e.x[i],ocAt(s.e,i),s.e.s&&s.e.s[i]];fw=fine?fineStep(b,fine,...X):(b.step(...X),null);for(let j=k;j<b.tr.length;j++)b.tr[j].pr=s.gp.pair};
+const ok=!dep||dep+v>=M;if(!ok)broke=1;let c=null;fw=null;
 if(b.pos||b.po){const i=cur.ix.get(t);if(i!=null){c=cur.A[i];step(cur,i,false)}}
 else if(ok)for(const s of S){const i=s.ix.get(t);if(i==null||!s.e[i])continue;use(s);step(s,i,s.e[i]);if(b.pos||b.po){c=s.A[i];break}}
-if(c||!b.pos){v=c?b.eqv(c):b.cum;const w=c&&b.pos?b.eqw(c):v;if(w-pk<dd)dd=w-pk;if(v>pk)pk=v;if(v-pk<dd)dd=v-pk}if(keep)eq.push(v)}
+if(c||!b.pos){v=c?b.eqv(c):b.cum;const w=c&&fw!=null?Math.min(fw,v):c&&b.pos?b.eqw(c):v;if(w-pk<dd)dd=w-pk;if(v>pk)pk=v;if(v-pk<dd)dd=v-pk}if(keep)eq.push(v)}
 return{b,dd,last:v,eq,broke,pk,pair:cur.gp.pair,used:S.map(s=>s.gp.pair)}}
 /* внесок кожної пари: угоди, вінрейт, PnL закритих угод */
 function multiBy(R,pairs){return pairs.map(p=>{const T=R.b.tr.filter(t=>t.pr===p);return{p,n:T.length,w:T.filter(t=>t.pnl>0).length,pnl:T.reduce((a,t)=>a+t.pnl,0),ok:R.used.includes(p)}}).sort((a,b)=>b.pnl-a.pnl||b.n-a.n)}

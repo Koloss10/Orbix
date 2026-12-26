@@ -18,7 +18,7 @@ const dk=g=>{if(!g)return g;const b=g.fut&&MD.fut&&MD.fset&&MD.fset.has(g.pair)?
 const mkLbl=k=>isF(k)?'ф\'ючерси '+MD.fsrc:'спот '+(MD.src||'');
 const withMark=(c,m)=>{if(m){c.ml=+m[3];c.mh=+m[2]}return c};
 /* свічки 1г (або 5 хв для ключа '~m5') у порядку зростання; lim до 1000; end — час відкриття останньої потрібної свічки */
-async function kl(k,{end,start,lim=1000}={}){const s=sym(pairOf(k)),by=isM(k)?'5':'60',bn=isM(k)?'5m':'1h',bc=r=>{const c={t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]};if(r.length>9&&isFinite(+r[9]))c.bv=+r[9];if(r.length>9&&isFinite(+r[8]))c.nt=+r[8];return c};
+async function kl(k,{end,start,lim=1000,m1=0}={}){const s=sym(pairOf(k)),by=m1?'1':isM(k)?'5':'60',bn=m1?'1m':isM(k)?'5m':'1h',bc=r=>{const c={t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]};if(r.length>9&&isFinite(+r[9]))c.bv=+r[9];if(r.length>9&&isFinite(+r[8]))c.nt=+r[8];return c};
 if(isF(k)){if(MD.fk==='by'){const q=`category=linear&symbol=${s}&interval=${by}&limit=${lim}${end?'&end='+end:''}${start?'&start='+start:''}`;
 const[j,m]=await Promise.all([jget(`${MD.fbase}/v5/market/kline?${q}`),jget(`${MD.fbase}/v5/market/mark-price-kline?${q}`).catch(()=>null)]);if(j.retCode)throw new Error(j.retMsg||'Bybit');
 const mm=new Map((m&&m.result&&m.result.list||[]).map(r=>[+r[0],r]));return(j.result.list||[]).map(r=>withMark(bc(r),mm.get(+r[0]))).reverse()}
@@ -27,6 +27,13 @@ const[j,m]=await Promise.all([jget(`${MD.fbase}/fapi/v1/klines?${q}`),jget(`${MD
 const mm=new Map((m||[]).map(r=>[+r[0],r]));return j.map(r=>withMark(bc(r),mm.get(+r[0])))}
 if(MD.k==='by'){const j=await jget(`${MD.base}/v5/market/kline?category=spot&symbol=${s}&interval=${by}&limit=${lim}${end?'&end='+end:''}${start?'&start='+start:''}`);if(j.retCode)throw new Error(j.retMsg||'Bybit');return(j.result.list||[]).map(bc).reverse()}
 const j=await jget(`${MD.base}/api/v3/klines?symbol=${s}&interval=${bn}&limit=${lim}${end?'&endTime='+end:''}${start?'&startTime='+start:''}`);return j.map(bc)}
+/* хвилинні свічки для точного бектесту: лише потрібні проміжки (finePlan), кеш на пристрої — до M1CAP хвилин на пару */
+const M1CAP=60000,M1D={};
+const m1Key=k=>'m1:'+(isF(k)?'f'+MD.fk:MD.k)+':'+k.replace(MK,'');
+async function m1Open(k){const id=m1Key(k);if(!M1D[id])M1D[id]=new Map(unpack1(await IDB.get(id)).map(c=>[c.t,c]));return M1D[id]}
+const m1Get=(k,t,W)=>{const M=M1D[m1Key(k)];if(!M)return null;const o=[];for(let x=t;x<t+W;x+=6e4){const c=M.get(x);if(!c)return null;o.push(c)}return o};
+async function m1Load(k,s,e){const M=await m1Open(k);for(const c of await kl(k,{start:s,end:e-6e4,lim:Math.min(1000,Math.round((e-s)/6e4)),m1:1}))if(c.t>=s&&c.t<e)M.set(c.t,c)}
+function m1Save(k){const id=m1Key(k),M=M1D[id];if(M)IDB.set(id,pack1([...M.values()].slice(-M1CAP).sort((a,b)=>a.t-b.t)))}
 /* відкритий інтерес пари (Bybit, 1 год): перше завантаження — 90 днів, далі дозавантаження; {t, v} у базовій монеті */
 const oiOf=p=>MD.oi&&MD.oi[p]||null;
 /* сервер (runner): фандинг і відкритий інтерес пари для умов рушія — ті самі дані, що в браузері дають frLoad/oiLoad */
