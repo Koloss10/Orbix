@@ -12,7 +12,7 @@ const { list, modText } = require('../tools/modules');
 const mods = list().map((m) => m.name);
 const OB = mods.filter((f) => /^0\d-ob-/.test(f));
 // модулі інтерфейсу, яким дозволено звертатися до логіки стакану
-const OB_UI = ['16-ladder.js', '16-manual.js', '16-minichart.js', '16-ob-tabs.js', '16-ob-siglev.js', '16-orderbook.js', '16-scwall-ui.js'];
+const OB_UI = ['16-ladder.js', '16-manual.js', '16-minichart.js', '16-ob-tabs.js', '16-ob-siglev.js', '16-mstat.js', '16-orderbook.js', '16-scwall-ui.js'];
 
 // глобальні назви, які оголошує блок (лише верхній рівень): кандидати — function/const/let на початку рядка,
 // а що вони справді глобальні, перевіряє виконання модулів в ізольованому контексті (typeof на верхньому рівні)
