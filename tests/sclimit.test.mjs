@@ -1,7 +1,7 @@
 // Скальп-бот (v53): лімітний вхід з тейком і стопом — перевірка сторін і округлення за правилами біржі.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scLimitCheck, mnLimitCheck, mnStopCheck, mnTrailCheck, mnTrigCheck } from '../supabase/functions/exchange/sclimit.js';
+import { scLimitCheck, mnLimitCheck, mnMarketCheck, mnStopCheck, mnTrailCheck, mnTrigCheck } from '../supabase/functions/exchange/sclimit.js';
 const F = { tick: 0.1, step: 0.001, minQty: 0.001, minN: 5 };
 
 test('Купівля: стоп нижче, тейк вище; ціни округлюються до тіку, кількість — вниз до кроку', () => {
@@ -51,4 +51,16 @@ test('Стоп-заявка: купівля вище ринку, продаж н
   assert.equal(mnTrigCheck({ ...F, side: 'BUY', price: 120, notional: 100, mark: 100 }).error, 'price further than 10% from market');
   assert.match(mnTrigCheck({ ...F, side: 'BUY', price: 101, notional: 1, mark: 100 }).error, /order too small/);
   assert.equal(mnTrigCheck({ ...F, side: 'X', price: 101, notional: 100, mark: 100 }).error, 'invalid side');
+});
+
+test('Обсяг у монетах: qty важливіший за суму, вниз до кроку, з тими самими мінімумами й межею', () => {
+  assert.equal(mnLimitCheck({ ...F, side: 'BUY', price: 100, notional: 50, qty: 0.2349, mark: 100 }).qty, 0.234);
+  assert.equal(mnTrigCheck({ ...F, side: 'BUY', price: 101, qty: 0.5, mark: 100 }).qty, 0.5);
+  assert.match(mnLimitCheck({ ...F, side: 'BUY', price: 100, notional: 50, qty: 0.01, mark: 100 }).error, /order too small: min 5.00/);
+  assert.equal(mnLimitCheck({ ...F, side: 'BUY', price: 100, notional: 50, qty: 1001, mark: 100 }).error, 'invalid qty');
+  for (const qty of [0, -1, NaN]) assert.equal(mnLimitCheck({ ...F, side: 'BUY', price: 100, notional: 50, qty, mark: 100 }).error, 'invalid qty');
+  assert.equal(mnLimitCheck({ ...F, side: 'BUY', price: 100, notional: 100001, mark: 100 }).error, 'invalid notional');
+  assert.deepEqual(mnMarketCheck({ ...F, qty: 0.1239, mark: 100 }), { qty: 0.123 });
+  assert.equal(mnMarketCheck({ ...F, qty: 'x', mark: 100 }).error, 'invalid qty');
+  assert.equal(mnMarketCheck({ ...F, qty: 1, mark: 0 }).error, 'invalid mark');
 });

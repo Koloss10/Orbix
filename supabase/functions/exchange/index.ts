@@ -6,7 +6,7 @@
 // POST /functions/v1/exchange { exchange, action: "check" | "balance" | "positions" | "order" | "close" | "flat" | "sclimit" | "scstate" | "sccancel" | "mstate" | "mlimit" | "mcancel" | "mstop" | "mtrig", ... }
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { binance, botPrefix, bybit, cancelPrefix, closePosition, ExErr, marketNotional, MN_PREFIX, SC_PREFIX, SYM } from "./exchanges.ts";
-import { mnLimitCheck, mnStopCheck, mnTrailCheck, mnTrigCheck, scLimitCheck } from "./sclimit.js";
+import { mnLimitCheck, mnMarketCheck, mnStopCheck, mnTrailCheck, mnTrigCheck, scLimitCheck } from "./sclimit.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -15,6 +15,19 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "content-type": "application/json" } });
+
+// ручна торгівля в лотах: ринковий ордер на кількість монет (вниз до кроку біржі)
+async function marketQty(ex: ReturnType<typeof bybit> | ReturnType<typeof binance>, symbol: string, side: "BUY" | "SELL", qty: number, lev = 0, link = "") {
+  const [F, mark] = await Promise.all([ex.filt(symbol), ex.mark(symbol)]);
+  if (!F) throw new ExErr("symbol not on testnet");
+  const c = mnMarketCheck({ qty, step: F.step, minQty: F.minQty, minN: F.minN, mark });
+  if (c.error || !c.qty) throw new ExErr(c.error || "invalid qty");
+  if (lev) await ex.leverage(symbol, lev);
+  const o = await ex.market(symbol, side, c.qty, false, link);
+  return o.price > 0 ? o : { ...o, price: mark, approx: true };
+}
+// мітка ручного ордера зі стакану (body.mn): за нею статистика відрізняє ручні угоди від угод ботів
+const mnLink = (body: { mn?: unknown }) => (body?.mn ? MN_PREFIX + Date.now().toString(36) : "");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -54,7 +67,9 @@ Deno.serve(async (req) => {
       if (action === "order") {
         const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
         const notional = +body?.notional;
-        if (!side || !(notional > 0 && notional <= 100000)) return json({ error: "invalid order" }, 400);
+        // qty — кількість монет (ручна торгівля в лотах); інакше обсяг задає сума notional у USDT
+        const lots = body?.qty !== undefined && body?.qty !== null;
+        if (!side || (!lots && !(notional > 0 && notional <= 100000))) return json({ error: "invalid order" }, 400);
         const lev = Math.round(+body?.leverage || 0);
         if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
         // скальп-бот (v52): вхід із захистом на біржі — TP і SL позиції одразу після виконання (лише Bybit Demo).
@@ -64,7 +79,8 @@ Deno.serve(async (req) => {
           if (!ex.native) return json({ error: "protected order: Bybit only" }, 400);
           if (!(tpP >= 0.0005 && tpP <= 0.2 && slP >= 0.0005 && slP <= 0.2)) return json({ error: "tpPct/slPct 0.0005..0.2" }, 400);
           if ((await ex.positions(symbol)).length) return json({ error: "position exists", code: "busy" }, 409);
-          const o = await marketNotional(ex, symbol, side, notional, lev, "oxsc" + Date.now().toString(36));
+          const link = mnLink(body) || "oxsc" + Date.now().toString(36);
+          const o = lots ? await marketQty(ex, symbol, side, +body.qty, lev, link) : await marketNotional(ex, symbol, side, notional, lev, link);
           const F = await ex.filt(symbol), tick = F && F.tick > 0 ? F.tick : 0, dec = tick ? Math.max(0, -Math.floor(Math.log10(tick) + 1e-9)) : 8;
           const r = (x: number) => +(tick ? Math.round(x / tick) * tick : x).toFixed(dec);
           const k = side === "BUY" ? 1 : -1, tp = r(o.price * (1 + k * tpP)), sl = r(o.price * (1 - k * slP));
@@ -76,7 +92,7 @@ Deno.serve(async (req) => {
           }
           return json({ ok: true, order: o, tp, sl });
         }
-        return json({ ok: true, order: await marketNotional(ex, symbol, side, notional, lev) });
+        return json({ ok: true, order: lots ? await marketQty(ex, symbol, side, +body.qty, lev, mnLink(body)) : await marketNotional(ex, symbol, side, notional, lev, mnLink(body)) });
       }
       // скальп-бот (v53), лише Bybit Demo: лімітний вхід перед плотністю з тейком і стопом на ордері; один такий ордер на пару
       if (action === "sclimit" || action === "scstate" || action === "sccancel") {
@@ -146,7 +162,7 @@ Deno.serve(async (req) => {
           const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
           const lev = Math.round(+body?.leverage || 0);
           if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
-          const c = mnTrigCheck({ side, price: +body?.price, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, mark });
+          const c = mnTrigCheck({ side, price: +body?.price, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, qty: body?.qty == null ? undefined : +body.qty, mark });
           if ("error" in c) return json({ error: c.error }, 400);
           if (lev) await by.leverage(symbol, lev);
           const o = await by.trigMarket(symbol, side as "BUY" | "SELL", c.qty, c.price, c.dir as 1 | 2, MN_PREFIX + Date.now().toString(36));
@@ -155,7 +171,7 @@ Deno.serve(async (req) => {
         const side = body?.side === "SELL" ? "SELL" : body?.side === "BUY" ? "BUY" : "";
         const lev = Math.round(+body?.leverage || 0);
         if (lev && (lev < 1 || lev > 20)) return json({ error: "leverage 1..20" }, 400);
-        const c = mnLimitCheck({ side, price: +body?.price, tp: +body?.tp || 0, sl: +body?.sl || 0, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, mark });
+        const c = mnLimitCheck({ side, price: +body?.price, tp: +body?.tp || 0, sl: +body?.sl || 0, tick: F.tick, step: F.step, minQty: F.minQty, minN: F.minN, notional: +body?.notional, qty: body?.qty == null ? undefined : +body.qty, mark });
         if (c.error) return json({ error: c.error }, 400);
         if (lev) await by.leverage(symbol, lev);
         const o = await by.limitTpsl(symbol, side as "BUY" | "SELL", c.qty, c.price, MN_PREFIX + Date.now().toString(36), c.tp, c.sl);
@@ -170,7 +186,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, closed: !!o, order: o });
       }
       if (action === "close") {
-        const o = await closePosition(ex, symbol);
+        const o = await closePosition(ex, symbol, mnLink(body));
         return json(o ? { ok: true, closed: true, order: o } : { ok: true, closed: false });
       }
       return json({ error: "unknown action" }, 400);
