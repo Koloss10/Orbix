@@ -509,6 +509,7 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .lr.pos{box-shadow:inset 3px 0 0 var(--ac)}
 .lr.obv1 .lv{background:color-mix(in srgb,var(--warn) 18%,transparent)}.lr.obv2 .lv{background:color-mix(in srgb,var(--warn) 38%,transparent)}.lr.obv2 .lv b{font-weight:800}
 .mk{position:relative;flex:none;font-style:normal;font-size:9.5px;font-weight:700;line-height:14px;padding:0 4px;border-radius:4px;border:1px solid currentColor;background:var(--pan)}
+.mk.sg{color:var(--warn)}.lr.sgf{animation:sgf .8s ease-in-out infinite alternate}@keyframes sgf{from{background:color-mix(in srgb,var(--warn) 12%,transparent)}to{background:color-mix(in srgb,var(--warn) 50%,transparent)}}@media (prefers-reduced-motion:reduce){.lr.sgf{animation:none;background:color-mix(in srgb,var(--warn) 40%,transparent)}}
 .mk.up{color:var(--up)}.mk.dn{color:var(--dn)}.mk.cx{cursor:pointer}.mk.cx:hover{background:color-mix(in srgb,currentColor 20%,var(--pan))}
 .dnt{position:relative;flex:none;font-style:normal;font-size:9.5px;padding:0 4px;border-radius:4px;background:var(--ln)}
 .dnt.good{background:color-mix(in srgb,var(--up) 28%,transparent)}.dnt.bad{background:color-mix(in srgb,var(--dn) 30%,transparent)}
@@ -591,7 +592,7 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 </section>
 
 <section id="v-cap" class="s" hidden><div class="card"><h2>Великий капітал</h2><div id="capv"></div></div></section>
-<section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><details id="obset" class="obset"></details><div id="obv" aria-live="off"></div><details id="chset" class="obset"></details><div id="obgrid"></div><div id="obsh" class="obsh2" hidden></div><div id="obdn"></div></div><div class="card"><h2>Ручна торгівля · Bybit Demo</h2><div id="mnv"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
+<section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><details id="obset" class="obset"></details><div id="obv" aria-live="off"></div><details id="chset" class="obset"></details><div id="obgrid"></div><div id="obsh" class="obsh2" hidden></div><div id="obsg"></div><div id="obdn"></div></div><div class="card"><h2>Ручна торгівля · Bybit Demo</h2><div id="mnv"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
 <section id="v-aw" class="s" hidden>
 <div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
@@ -2174,6 +2175,18 @@ why.push(`стоп ${scwF(slp,3)} % за плотністю, вхід ${scwF(ofp
 const b=dnBounce(D);let wq=.6,wa=20;if(b!=null&&b<.4){wq=.7;wa=30;why.push(`відскоків лише ${Math.round(b*100)} % — суворіші вимоги до плотності`)}
 else if(b!=null&&b>.6){wq=.55;wa=15;why.push(`відскоків ${Math.round(b*100)} % — можна входити раніше`)}else why.push('вимоги до плотності — середні');
 return{mn,tp,slp,ofp,wd,wq,wa,eta:20,why}}
+/* ---------- Сигнальні рівні стакану: чиста логіка без мережі й DOM ----------
+   Рівень: {p — ціна, d — звідки чекаємо (1: ціна має піднятись до p, −1: опуститись), h — коли спрацював (0 — чекає)}.
+   Сховище — {пара: рівні}. Рівень спрацьовує один раз. Функції повертають нові списки. */
+const SG_MAX=20,SG_FL=3e4;
+function sgSan(L){return(Array.isArray(L)?L:[]).filter(x=>x&&Number.isFinite(x.p)&&x.p>0&&(x.d===1||x.d===-1)).slice(-SG_MAX).map(x=>({p:x.p,d:x.d,h:x.h>0?+x.h:0}))}
+function sgStore(raw){let j=raw;if(typeof raw==='string'){try{j=JSON.parse(raw||'{}')}catch(e){j={}}}return Object.fromEntries(Object.entries(j&&typeof j==='object'&&!Array.isArray(j)?j:{}).filter(([p])=>obPairOk(p)).map(([p,L])=>[p,sgSan(L)]).filter(([,L])=>L.length))}
+/* поставити рівень на ціну p або зняти, якщо в цьому рядку (±пів кроку) він уже є */
+function sgToggle(L,p,mid,step){if(!(p>0)||!(mid>0))return{L,error:'Немає поточної ціни.'};const near=x=>Math.abs(x.p-p)<=(step||0)/2+p*1e-9;
+if(L.some(near))return{L:L.filter(x=>!near(x)),off:1};if(p===mid)return{L,error:'Ціна вже на цьому рівні.'};
+if(L.length>=SG_MAX)return{L,error:`Не більше ${SG_MAX} рівнів на пару — зніміть зайві.`};return{L:[...L,{p,d:p>mid?1:-1,h:0}],on:1}}
+/* угоди пройшли діапазон lo…hi: які рівні спрацювали */
+function sgCheck(L,lo,hi,now){if(!(lo>0)||!(hi>0))return{L,fired:[]};const hit=x=>!x.h&&(x.d>0?hi>=x.p:lo<=x.p),fired=L.filter(hit);return fired.length?{L:L.map(x=>hit(x)?{...x,h:now}:x),fired}:{L,fired}}
 /* ---------- Вкладки з наборами стаканів і зв'язані групи: чиста логіка без мережі й DOM ----------
    Вкладка — {n: назва, m: головна пара, x: додаткові пари}; T = {c: номер поточної, L: вкладки}. Функції повертають нове T.
    Група (1–4) належить парі: у зв'язаних панелей спільні таймфрейм, стиснення й масштаб. Ордери не зв'язуються ніколи. */
@@ -2240,7 +2253,7 @@ const b=BRANDS[SET.brand]||BRANDS.okavo;$('#logo').innerHTML=b.svg;$('#bname').t
 const TH=()=>{const s=getComputedStyle(document.documentElement),g=k=>s.getPropertyValue(k).trim()||'#888';return{up:g('--up'),dn:g('--dn'),ac:g('--ac'),ac2:g('--ac2'),mu:g('--mu'),ln:g('--ln'),tx:g('--tx'),pan:g('--pan2'),warn:g('--warn')}};
 
 /* ---------- звук, сповіщення, події, месенджери ---------- */
-let AC=null;function beep(kind){if(!SET.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const seq={open:[[660,.08]],dca:[[520,.07],[520,.07]],win:[[660,.08],[880,.12]],loss:[[440,.1],[330,.16]],err:[[220,.2]]}[kind]||[[600,.08]];let t=AC.currentTime;for(const[fr,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d+.04}}catch(e){}}
+let AC=null;function beep(kind){if(!SET.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const seq={open:[[660,.08]],dca:[[520,.07],[520,.07]],win:[[660,.08],[880,.12]],loss:[[440,.1],[330,.16]],err:[[220,.2]],sig:[[880,.12],[880,.12],[1175,.22]]}[kind]||[[600,.08]];let t=AC.currentTime;for(const[fr,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d+.04}}catch(e){}}
 let tt;function toast(m){if(!SET.toast)return;const e=$('#ts');e.textContent=m;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
 let FEED=ld('zfeed',[]);
 function feedR(){const el=$('#feed');if(el)el.innerHTML=FEED.length?FEED.slice(0,12).map(e=>`<div><time>${e.t}</time><span>${esc(e.m)}</span></div>`).join(''):'<p class="mu">Подій ще немає.</p>'}
@@ -3646,6 +3659,7 @@ function obTbR(q=PQ){const pe=obPE(q),el=pe&&pe.querySelector('.obtb2');if(!el)r
 el.innerHTML=`<div class="obtb" role="toolbar" aria-label="Керування стаканом"><button class="b sm" data-obt="up" aria-label="Прокрутити вище">▲</button><button class="b sm" data-obt="dn" aria-label="Прокрутити нижче">▼</button>
 <button class="b sm${+s.auto?' p':''}" data-obt="ctr" aria-pressed="${+s.auto?'true':'false'}" title="Повернути ціну в центр; повторне натискання вмикає або вимикає автоцентр">Центр${+s.auto?' · авто':''}</button>
 <span class="obst"><button class="b sm" data-obt="zm" aria-label="Менше стиснення">−</button><span class="mu">крок ${+s.st===1?'1 тік':s.st+' тіків'}</span><button class="b sm" data-obt="zp" aria-label="Більше стиснення">+</button></span>
+<button class="b sm${SG.md&&q===PQ?' p':''}" data-sgm="1" aria-pressed="${!!(SG.md&&q===PQ)}" title="Сигнальний рівень: натисніть і клацніть ціну (клавіша A)">🔔 Сигнал</button>
 <span class="obru mu" aria-live="polite"></span></div>`;obRu(q)}
 /* лінійка: ціна під курсором чи пальцем і відстань від спреду */
 function obRu(q=PQ){const pe=obPE(q),el=pe&&pe.querySelector('.obru');if(!el)return;const p=q.hv||(q.pin&&q.pin.p);if(!p||!q.V||!q.V.mid){el.textContent=obFine()?'Наведіть на ціну — покажу відстань від спреду':'Торкніться ціни — покажу відстань від спреду';return}
@@ -3656,7 +3670,7 @@ function obMarks(){const M=[];const st=typeof SCB!=='undefined'?SCB.st:null;
 if(st&&PQ===OB&&!(typeof MN!=='undefined'&&MN.on)){const p=st.pos,o=st.ord;
 if(p){M.push({p:p.px,t:(p.d>0?'Long ':'Short ')+obQ(p.q),c:p.d>0?'up':'dn',ps:1});if(p.tp)M.push({p:p.tp,t:'TP',c:'up'});if(p.sl)M.push({p:p.sl,t:'SL',c:'dn'})}
 if(o){M.push({p:o.px,t:'бот '+(o.d>0?'B ':'S ')+obQ(o.q),c:o.d>0?'up':'dn'});if(o.tp)M.push({p:o.tp,t:'TP',c:'up'});if(o.sl)M.push({p:o.sl,t:'SL',c:'dn'})}}
-return typeof mnMarks==='function'?M.concat(mnMarks()):M}
+return M.concat(typeof mnMarks==='function'?mnMarks():[],sgMarks(PQ))}
 /* пороги великого обсягу ($): задані або авто від порогу плотності */
 function obBig(V){const s=PQ.s,auto=Math.max(+s.mn||0,dnOpt().k*dnMed(V));return{b1:+s.b1||auto,b2:+s.b2||auto*2.5}}
 function obLadder(V,now){const s=PQ.s,step=obStep(V),n=+s.n||20;
@@ -3675,7 +3689,7 @@ const tp=(Tp.get(r.p)||[]).map(x=>`<i class="tb ${x.s>0?'up':'dn'}" style="--s:$
 const cl=C.map(c=>{const v=c.M.get(r.p);if(!v)return'<span class="lk"></span>';const t=v.b+v.s,a=Math.min(1,t/cmx);return`<span class="lk ${v.b>=v.s?'up':'dn'}" style="--a:${(.12+.6*a).toFixed(2)}">${fmt(un(r.p,t))}</span>`}).join('');
 const tag=sc?`<i class="dnt${sc.tag==='підставна?'?' bad':sc.q>=.6?' good':''}" title="Плотність: ${esc(sc.tag)}">${sc.tag==='підставна?'?'?':Math.round(sc.q*100)+'%'}</i>`:'';
 const ch=mk.map(m=>`<i class="mk ${m.c}${m.oid?' cx':''}"${m.oid?` data-oid="${esc(m.oid)}" title="Зняти ордер"`:''}>${esc(m.t)}</i>`).join('');
-return`<div class="lr ${side}${bg}${r.p===ka||r.p===kb?' best':''}${r.p===lt?' last':''}${r.p===PQ.hv?' rhv':''}${mk.some(m=>m.ps)?' pos':''}${LV.has(r.p)?' lv'+LV.get(r.p).k:''}" data-p="${r.p}"${LV.has(r.p)?` title="${esc(LV.get(r.p).t)}"`:''}><span class="lt">${tp}</span>${cl}<span class="lv"><span class="obb" style="width:${Math.min(100,u/mx*100).toFixed(1)}%"></span>${ch}${tag}<b>${fmt(un(r.p,q))}</b></span><span class="lp">${n2(r.p,dg)}</span></div>`};
+return`<div class="lr ${side}${bg}${r.p===ka||r.p===kb?' best':''}${r.p===lt?' last':''}${r.p===PQ.hv?' rhv':''}${mk.some(m=>m.ps)?' pos':''}${mk.some(m=>m.f)?' sgf':''}${LV.has(r.p)?' lv'+LV.get(r.p).k:''}" data-p="${r.p}"${LV.has(r.p)?` title="${esc(LV.get(r.p).t)}"`:''}><span class="lt">${tp}</span>${cl}<span class="lv"><span class="obb" style="width:${Math.min(100,u/mx*100).toFixed(1)}%"></span>${ch}${tag}<b>${fmt(un(r.p,q))}</b></span><span class="lp">${n2(r.p,dg)}</span></div>`};
 const hd=C.map((c,j)=>`<span class="lk">${j?new Date(c.t).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'зараз'}</span>`).join('');
 return`<div class="lad" style="--cn:${C.length}" role="table" aria-label="Стакан: угоди, кластери, обсяг, ціна"><div class="lr lh mu"><span class="lt">Угоди</span>${hd}<span class="lv">Обсяг${vu?', $':''}</span><span class="lp">Ціна</span></div>${R.map(row).join('')}</div>`}
 /* список плотностей поруч із ціною: найбільші першими, з оцінкою, часом з'їдання й відскоками */
@@ -3775,7 +3789,7 @@ const am=lo&&mid?mnAmt(mid):null,un=`<span class="obst" role="group" aria-label=
 const pos=p?(()=>{const L=p.amt>0,pn=+p.pnl||0;return`<p>Позиція: <b class="${L?'up':'dn'}">${L?'Long':'Short'} ${obQ(Math.abs(p.amt))}</b> від ${n2(+p.entry,obDg(+p.entry))} · PnL <b class="${pn>=0?'up':'dn'}">${pn>=0?'+':''}${n2(pn,2)} USDT</b> · TP ${+p.tp?n2(+p.tp,obDg(+p.tp)):'—'} · SL ${+p.sl?n2(+p.sl,obDg(+p.sl)):'—'}</p>`})():'<p class="mu">Позиції на цій парі немає.</p>';
 const ord=S.ord.length?`<ul class="pfl">${S.ord.map(o=>{const mine=!String(o.link||'').startsWith('ox');return`<li><b class="${String(o.side).toLowerCase()==='buy'?'up':'dn'}">${esc(String(o.side))}</b> ${obQ(o.qty)} за ${n2(+o.price,obDg(+o.price))}${o.reduceOnly?' <span class="mu">(закриття)</span>':''} ${mine?`<button class="b sm" data-mnx="${esc(String(o.id))}"${dis}>Зняти</button>`:'<span class="mu">ордер бота</span>'}</li>`}).join('')}</ul>`:'';
 const stp=(S.stp||[]).length?`<ul class="pfl">${S.stp.map(o=>{const mine=!String(o.link||'').startsWith('ox');return`<li>Стоп-заявка <b class="${String(o.side).toLowerCase()==='buy'?'up':'dn'}">${esc(String(o.side))}</b> ${obQ(o.qty)} від ${n2(+o.trig,obDg(+o.trig))} ${mine?`<button class="b sm" data-mnx="${esc(String(o.id))}"${dis}>Зняти</button>`:'<span class="mu">ордер бота</span>'}</li>`}).join('')}</ul>`:'';
-el.innerHTML=`<p>Пара: <b>${esc(PQ.pair)}</b>${obPs().length>1?' <span class="mu">— стакан, по якому ви клацнули останнім</span>':''}</p><p class="mu pfh">${fine?'Лівий клік по ціні — лімітка: нижче ціни купівля, вище — продаж. Правий клік — протилежна сторона. Клік по своєму ордеру (×) — зняти. Shift + клік — стоп-заявка (вище ціни купівля, нижче — продаж). Клавіші: B / S — ринком, C — зняти мої ордери, X — закрити позицію, R — переворот, T / L і клік — тейк / стоп позиції, N — трейлінг, Esc — скасувати режим, пробіл — центр, стрілки — прокрутка, + / − — крок, 1–5 — обсяг.':'Торкніться ціни в стакані — знизу з\'явиться панель «Купити / Продати лімітом». Кнопки нижче — ринком.'} Лише Bybit Demo (віртуальні кошти).</p>
+el.innerHTML=`<p>Пара: <b>${esc(PQ.pair)}</b>${obPs().length>1?' <span class="mu">— стакан, по якому ви клацнули останнім</span>':''}</p><p class="mu pfh">${fine?'Лівий клік по ціні — лімітка: нижче ціни купівля, вище — продаж. Правий клік — протилежна сторона. Клік по своєму ордеру (×) — зняти. Shift + клік — стоп-заявка (вище ціни купівля, нижче — продаж). Клавіші: B / S — ринком, C — зняти мої ордери, X — закрити позицію, R — переворот, T / L і клік — тейк / стоп позиції, N — трейлінг, A — сигнальний рівень, Esc — скасувати режим, пробіл — центр, стрілки — прокрутка, + / − — крок, 1–5 — обсяг.':'Торкніться ціни в стакані — знизу з\'явиться панель «Купити / Продати лімітом». Кнопки нижче — ринком.'} Лише Bybit Demo (віртуальні кошти).</p>
 <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0"><span class="mu">Робочий обсяг (з плечем):</span>${un}${vb}</div>${lo?`<p class="${am&&am.error?'dn':'mu'}">${am?am.error?esc(am.error):'Обраний обсяг: '+esc(am.t)+(F?`. Крок біржі ${lotFmt(F.step)} ${cn}, мінімум ${lotFmt(lotMin(mid,F))} ${cn}.`:''):'Чекаю на ціну…'}</p>`:''}
 <div class="scg">${L.map((v,i)=>`<label class="blf"><span class="mu">Обсяг ${i+1}, ${lo?cn:'USDT'}</span><input type="number" min="${lo?0:5}"${lo?'':' max="5000"'} step="any" inputmode="decimal" data-mnc="v${i}" value="${v}"></label>`).join('')}
 <label class="blf"><span class="mu">Плече</span><input type="number" min="1" max="20" step="1" data-mnc="lev" value="${c.lev}"></label>
@@ -3792,7 +3806,7 @@ function mnSheet(){const el=$('#obsh');if(!el)return;const pin=PQ.pin,V=PQ.V;if(
 const p=pin.p,r=ldRuler(p,V)*100,sd=mnSide(p,V),b=mnBlock();el.hidden=false;
 el.innerHTML=`<div class="obshi" role="dialog" aria-label="Ордер за ціною ${n2(p,obDg(p))}"><p><b>${n2(p,obDg(p))}</b> <span class="mu">· ${r>0?'+':''}${n2(r,3)} % від спреду · обсяг ${esc((a=>a.error||a.t)(mnAmt(p)))}</span></p>
 ${!MN.on?`<p class="mu">${b?esc(b):'Щоб ставити ордери, увімкніть «Ручну торгівлю» під стаканом.'}</p>`:''}
-<div class="row" style="gap:8px;flex-wrap:wrap">${MN.on?`<button class="b up${sd==='BUY'?' p':''}" data-mns="BUY">Купити лімітом</button><button class="b dn${sd==='SELL'?' p':''}" data-mns="SELL">Продати лімітом</button>`:''}${MN.on&&mnS().pos?'<button class="b up" data-mns="tp">Тейк сюди</button><button class="b dn" data-mns="sl">Стоп сюди</button>':''}${MN.on?'<button class="b" data-mns="trig">Стоп-заявка</button>':''}<button class="b" data-mns="x">Скасувати</button></div>
+<div class="row" style="gap:8px;flex-wrap:wrap">${MN.on?`<button class="b up${sd==='BUY'?' p':''}" data-mns="BUY">Купити лімітом</button><button class="b dn${sd==='SELL'?' p':''}" data-mns="SELL">Продати лімітом</button>`:''}${MN.on&&mnS().pos?'<button class="b up" data-mns="tp">Тейк сюди</button><button class="b dn" data-mns="sl">Стоп сюди</button>':''}${MN.on?'<button class="b" data-mns="trig">Стоп-заявка</button>':''}<button class="b" data-mns="sig">🔔 Сигнал</button><button class="b" data-mns="x">Скасувати</button></div>
 ${MN.on?`<p class="mu">${mnCross('BUY',p,V)?'Купівля за цією ціною виконається одразу як ринкова.':mnCross('SELL',p,V)?'Продаж за цією ціною виконається одразу як ринковий.':'Лімітка чекатиме, поки ціна дійде.'}</p>`:''}</div>`}
 /* ---------- вказівник: клік, правий клік, перетягування мишею, наведення ---------- */
 let mnPd=null;
@@ -3803,6 +3817,7 @@ mnPd={p:+r.dataset.p,oid:k&&k.dataset.oid||'',x:e.clientX,y:e.clientY,y0:e.clien
 document.addEventListener('pointermove',e=>{const r=mnRowAt(e.target);if(e.pointerType==='mouse'){const q=r?mnPan(r):null;for(const x of obPs()){const hv=x===q?+r.dataset.p:0;if(hv!==x.hv){x.hv=hv;obRu(x)}}}
 if(mnPd&&mnPd.m&&e.buttons===1){const d=e.clientY-mnPd.y;if(Math.abs(d)>=18){mnPd.drag=1;mnPd.y=e.clientY;obScroll(Math.round(d/18))}}});
 document.addEventListener('pointerup',e=>{const d=mnPd;mnPd=null;if(!d||d.drag||Math.hypot(e.clientX-d.x,e.clientY-d.y0)>5)return;
+if(SG.md&&d.b===0)return sgAt(d.p);
 if(!d.m){PQ.pin={p:d.p};MN.pt=Date.now();obRu();mnSheet();return}
 if(MN.on&&MN.md&&d.b===0)return mnStopAt(d.p);if(MN.on&&d.sh&&d.b===0&&!d.oid)return mnTrig(d.p);if(d.oid&&d.b===0)return mnCancel(d.oid);if(!MN.on){PQ.pin={p:d.p};obRu();return}
 const s=mnSide(d.p,PQ.V||{});if(!s)return;mnLimit(d.b===2?(s==='BUY'?'SELL':'BUY'):s,d.p)});
@@ -3812,7 +3827,7 @@ function obBind(){for(const el of document.querySelectorAll('.olad')){if(el.data
 /* гарячі клавіші — лише на екрані «Стакан» і не під час введення в поля */
 document.addEventListener('keydown',e=>{if(typeof CUR==='undefined'||CUR!=='ob'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA'||(t&&t.isContentEditable))return;
 const k=e.code,A={ArrowUp:()=>obScroll(1),ArrowDown:()=>obScroll(-1),PageUp:()=>obScroll(10),PageDown:()=>obScroll(-10),Space:()=>{PQ.free=0;PQ.ci=0;obR()},Equal:()=>obZoom(1),NumpadAdd:()=>obZoom(1),Minus:()=>obZoom(-1),NumpadSubtract:()=>obZoom(-1),
-Digit1:()=>mnPick(0),Digit2:()=>mnPick(1),Digit3:()=>mnPick(2),Digit4:()=>mnPick(3),Digit5:()=>mnPick(4),KeyB:()=>mnMarket('BUY'),KeyS:()=>mnMarket('SELL'),KeyC:()=>mnCancelAll(),KeyX:()=>mnClose(),KeyR:()=>mnReverse(),KeyT:()=>mnMode('tp'),KeyL:()=>mnMode('sl'),KeyN:()=>mnTrail(),Escape:()=>{PQ.pin=null;if(MN.md){MN.md='';MN.msg='Режим скасовано.';mnR()}mnSheet();obRu()}};
+Digit1:()=>mnPick(0),Digit2:()=>mnPick(1),Digit3:()=>mnPick(2),Digit4:()=>mnPick(3),Digit5:()=>mnPick(4),KeyB:()=>mnMarket('BUY'),KeyS:()=>mnMarket('SELL'),KeyC:()=>mnCancelAll(),KeyX:()=>mnClose(),KeyR:()=>mnReverse(),KeyT:()=>mnMode('tp'),KeyL:()=>mnMode('sl'),KeyN:()=>mnTrail(),KeyA:()=>{if(PQ.hv)sgAt(PQ.hv)},Escape:()=>{PQ.pin=null;if(SG.md){SG.md=0;obTbR()}if(MN.md){MN.md='';MN.msg='Режим скасовано.';mnR()}mnSheet();obRu()}};
 const f=A[k];if(!f)return;if(/^Key[BSCXRTLN]$/.test(k)&&!MN.on)return;e.preventDefault();f()});
 function mnPick(i){MN.c.vi=i;mnSave();mnR();mnSheet()}
 /* поля й кнопки картки */
@@ -3823,7 +3838,7 @@ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.datase
 if(k[0]==='v'&&mnLotOn()&&mnRule()){const o=mnLot();MN.lot={...MN.lot,[PQ.pair]:{...o,v:o.v.map(x=>lotFloor(x,mnRule().step))}};mnLotSave()}mnR(1);mnSheet()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-mna],[data-mnv],[data-mnx],[data-mns],[data-mnl]');if(!t)return;const d=t.dataset;
 if(d.mnv!=null)return mnPick(+d.mnv);if(d.mnl!=null)return mnLotSet(+d.mnl);if(d.mnx)return mnCancel(d.mnx);
-if(d.mns){if(Date.now()-(MN.pt||0)<450)return;/* клік, що браузер шле слідом за дотиком, не має натиснути кнопку панелі */const p=PQ.pin&&PQ.pin.p;PQ.pin=null;mnSheet();obRu();if(p&&(d.mns==='tp'||d.mns==='sl'))return mnStopAt(p,d.mns);if(p&&d.mns==='trig')return mnTrig(p);if(d.mns!=='x'&&p)mnLimit(d.mns,p);return}
+if(d.mns){if(Date.now()-(MN.pt||0)<450)return;/* клік, що браузер шле слідом за дотиком, не має натиснути кнопку панелі */const p=PQ.pin&&PQ.pin.p;PQ.pin=null;mnSheet();obRu();if(p&&(d.mns==='tp'||d.mns==='sl'))return mnStopAt(p,d.mns);if(p&&d.mns==='trig')return mnTrig(p);if(p&&d.mns==='sig')return sgAt(p);if(d.mns!=='x'&&p)mnLimit(d.mns,p);return}
 const a=d.mna;if(a==='on'){if(mnBlock())return mnR();if(!MN.arm){MN.arm=1;mnR();setTimeout(()=>{if(MN.arm&&!MN.on){MN.arm=0;mnR()}},8000);return}mnSet(1)}
 else if(a==='off')mnSet(0);else if(a==='buy')mnMarket('BUY');else if(a==='sell')mnMarket('SELL');else if(a==='cancel')mnCancelAll();else if(a==='close')mnClose();else if(a==='be')mnBE();else if(a==='rev')mnReverse();else if(a==='tp'||a==='sl')mnMode(a);else if(a==='trail')mnTrail()});
 /* ---------- ринок ---------- */
@@ -3984,7 +3999,7 @@ if(f.dens){const L=[...q.D.w.values()].filter(r=>r.p>=R.lo&&r.p<=R.hi),mx=Math.m
 /* ліквідації */
 if(f.liq){const ta=K[i0].t-tfm;for(const l of q.LQ){if(l.t<ta||l.p<R.lo||l.p>R.hi)continue;const cx=Math.min(pw-2,X(l.t)),r=Math.min(12,2.5+Math.sqrt(l.u/1e3));x.beginPath();x.arc(cx,Y(l.p),r,0,Math.PI*2);x.fillStyle=chA(l.s>0?C.dn:C.up,.35);x.fill();x.strokeStyle=l.s>0?C.dn:C.up;x.lineWidth=1;x.stroke()}}
 /* мої ордери, позиція, тейк, стоп */
-if(f.mk){const act=PQ;PQ=q;const M=obMarks();PQ=act;for(const m of M)hl(m.p,m.c==='up'?C.up:C.dn,m.ps?2:1,m.ps?null:[2,3],m.t,pw*.55)}
+if(f.mk){const act=PQ;PQ=q;const M=obMarks();PQ=act;for(const m of M)hl(m.p,m.c==='sg'?C.wa:m.c==='up'?C.up:C.dn,m.ps?2:1,m.ps?null:[2,3],m.t,pw*.55)}
 /* малюнки */
 const DR=chDr(q),pv=CH.drag&&CH.drag.i===q.i?[CH.drag]:[];for(const d of [...DR,...pv]){x.strokeStyle=C.ac;x.lineWidth=1.5;
 if(d.k==='h')hl(d.p,C.ac,1.5,null,n2(d.p,dg));else if(d.k==='t'){x.beginPath();x.moveTo(X(d.t1),Y(d.p1));x.lineTo(X(d.t2),Y(d.p2));x.stroke()}
@@ -4058,6 +4073,25 @@ if(d.chc){CH.hide=CH.hide?0:1;chSave();obGrid();obR();return}
 if(d.chall!=null){const on=+d.chall;for(const k in CHF_DEF)CH.f[k]=on||k==='mk'?1:0;if(!on)CH.f.mk=1;chSave();chSetR();obR();return}
 if(d.chclr!=null){const q=obFind(d.chclr);if(!q)return;if(CH.clr!==q.i){CH.clr=q.i;chTbR();setTimeout(()=>{if(CH.clr===q.i){CH.clr=-1;chTbR()}},4000);return}CH.clr=-1;delete CH.dr[q.pair];chDrSave();chTbR();obR()}});
 document.addEventListener('keydown',e=>{if(e.code==='Escape'&&CH.tool&&typeof CUR!=='undefined'&&CUR==='ob'){CH.tool='';CH.drag=null;chTbR();obR()}});
+/* ---------- Сигнальні рівні в стакані (логіка — 07-ob-siglev.js) ----------
+   Клавіша A над ціною, кнопка «Сигнал» і клік або панель на телефоні. Діє, поки відкрито екран «Стакан» (дані йдуть лише тоді).
+   Сховище — localStorage ox_sig. */
+const SG={S:(()=>{try{return sgStore(localStorage.getItem('ox_sig'))}catch(e){return{}}})(),md:0};
+const sgL=pair=>SG.S[pair]||[];
+function sgSet(pair,L){const{[pair]:_x,...rest}=SG.S;SG.S=L.length?{...rest,[pair]:L}:rest;try{localStorage.setItem('ox_sig',JSON.stringify(SG.S))}catch(e){}}
+function sgAt(p,q=PQ){SG.md=0;const V=q.V||{},r=sgToggle(sgL(q.pair),q.tk?mnRound(p,q.tk):p,V.mid,V.mid?obStep(V):0);if(r.error)toast(r.error);else{sgSet(q.pair,r.L);toast(r.off?'Сигнальний рівень знято':`Сигнал на ${n2(p,obDg(p))}: діє, поки відкрито «Стакан»`)}obTbR(q);sgR();obR()}
+/* нові угоди пари (потік publicTrade): без очікування перемальовування, тож працює і в неактивній вкладці браузера */
+function sgFeed(q,D){const L=sgL(q.pair);if(!L.length||!D||!D.length)return;const P=D.map(x=>+x.p).filter(x=>x>0);if(!P.length)return;
+const r=sgCheck(L,Math.min(...P),Math.max(...P),Date.now());if(!r.fired.length)return;sgSet(q.pair,r.L);
+beep('sig');try{if(navigator.vibrate)navigator.vibrate([200,80,200])}catch(e){}toast(`${q.pair}: ціна дійшла до ${r.fired.map(x=>n2(x.p,obDg(x.p))).join(', ')}`);sgR()}
+/* мітки на драбині й графіку; f — щойно спрацював (рядок підсвічено) */
+const sgMarks=q=>sgL(q.pair).map(x=>({p:x.p,t:x.h?'🔔 був':'🔔',c:'sg',f:x.h>0&&Date.now()-x.h<SG_FL}));
+/* список під стаканом: рівні всіх пар, спершу активної */
+function sgR(){const el=$('#obsg');if(!el)return;const P=Object.keys(SG.S).sort((a,b)=>(b===PQ.pair)-(a===PQ.pair)||(a<b?-1:1));
+el.innerHTML=`<h3>Сигнальні рівні</h3>${P.length?`<ul class="pfl">${P.flatMap(p=>[...sgL(p)].sort((a,b)=>b.p-a.p).map(x=>`<li><b>${esc(p)}</b> ${x.d>0?'▲':'▼'} ${n2(x.p,obDg(x.p))} <span class="${x.h?'up':'mu'}">${x.h?'спрацював '+new Date(x.h).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):obPs().some(q=>q.pair===p)?'чекає':'чекає, коли відкриєте цей стакан'}</span> <button class="b sm" data-sgx="${esc(p)}|${x.p}">Зняти</button></li>`)).join('')}</ul>`:''}
+<p class="mu pfh">${obFine()?'Наведіть на ціну й натисніть A або натисніть «Сигнал» і клацніть ціну.':'Торкніться ціни в стакані й натисніть «Сигнал».'} Коли ціна дійде, прозвучить сигнал. Працює лише поки відкрито екран «Стакан»${SET.snd?'':'. Звук зараз вимкнено в налаштуваннях'}.</p>`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-sgx],[data-sgm]');if(!t)return;if(t.dataset.sgm){SG.md=SG.md?0:1;obTbR();if(SG.md)toast('Клацніть ціну в стакані');return}
+const[p,v]=t.dataset.sgx.split('|');sgSet(p,sgL(p).filter(x=>x.p!==+v));sgR();obR()});
 /* ---------- Вкладки й зв'язані стакани на ПК (логіка — 07-ob-tabs.js) ----------
    Вкладки — localStorage ox_obt, групи — ox_lnk. Група повторює лише вигляд: таймфрейм, стиснення, масштаб графіка. */
 const TB={T:null,G:(()=>{try{return lkSan(localStorage.getItem('ox_lnk'))}catch(e){return{}}})(),ed:-1,del:-1};
@@ -4122,7 +4156,7 @@ const args=P.flatMap(q=>{const s=sym(q.pair);return['orderbook.'+obDp(q)+'.'+s,'
 ws.onopen=()=>{OB.rt=0;OB.st='';for(let i=0;i<args.length;i+=10)ws.send(JSON.stringify({op:'subscribe',args:args.slice(i,i+10)}));OB.ping=setInterval(()=>{try{ws.send('{"op":"ping"}')}catch(e){}},20000)};
 ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}if(!m.topic)return;const tp=m.topic.split('.'),sy=tp[tp.length-1],q=P.find(x=>sym(x.pair)===sy);if(!q)return;const n=Date.now();
 if(tp[0]==='orderbook')obApply(q.B,m);
-else if(tp[0]==='publicTrade'){tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
+else if(tp[0]==='publicTrade'){sgFeed(q,m.data);tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
 else if(tp[0]==='kline'){const tf=chTf(q);if(tp[1]===String(tf)&&q.kf===tf)for(const x of m.data||[]){const l=q.K[q.K.length-1];kAdd(q.K,kRow(x),CH_KMAX);const v=q.vw,e=q.K[q.K.length-1];if(v&&v.off>.5&&l&&e&&e.t>l.t)v.off+=1}}
 else if(tp[0]==='allLiquidation')chLiq(q.LQ,Array.isArray(m.data)?m.data:[m.data],n);
 q.at=n;if(q===OB)OB.at=n};
@@ -4137,8 +4171,8 @@ el.innerHTML=`${mob?'':`<div class="obgt">${tbBarH()}<span class="mu">Стака
 ${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}${!mob&&lkOf(q)?' lk'+lkOf(q):''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${!mob&&P.length>1?lkH(q):''}${typeof chHeadH==='function'?chHeadH(q):''}</div>
 <div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}${typeof chCvH==='function'?chCvH(q):''}</div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
 for(const q of P)obTbR(q);obBind()}
-function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();if(typeof mnR==='function'){mnR();mnSheet()}}
-function obOpen(){scR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
+function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();sgR();if(typeof mnR==='function'){mnR();mnSheet()}}
+function obOpen(){SG.md=0;scR();sgR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
 /* головна панель переходить на іншу пару (список «Пара» або вкладка); скальп-бот зупиняється */
 function obSetMain(v){if(SCB.on)scStop('Зупинено: змінено пару');const j=OBX.findIndex(q=>q.pair===v);if(j>=0)OBX.splice(j,1);
 OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obxSave();obGrid();obSetR();mnR();const sel=$('#obp');if(sel&&sel.value!==v)sel.value=v;try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}
