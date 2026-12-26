@@ -105,7 +105,7 @@ if(f.dens){const L=[...q.D.w.values()].filter(r=>r.p>=R.lo&&r.p<=R.hi),mx=Math.m
 /* ліквідації */
 if(f.liq){const ta=K[i0].t-tfm;for(const l of q.LQ){if(l.t<ta||l.p<R.lo||l.p>R.hi)continue;const cx=Math.min(pw-2,X(l.t)),r=Math.min(12,2.5+Math.sqrt(l.u/1e3));x.beginPath();x.arc(cx,Y(l.p),r,0,Math.PI*2);x.fillStyle=chA(l.s>0?C.dn:C.up,.35);x.fill();x.strokeStyle=l.s>0?C.dn:C.up;x.lineWidth=1;x.stroke()}}
 /* мої ордери, позиція, тейк, стоп */
-if(f.mk){const act=PQ;PQ=q;const M=obMarks();PQ=act;for(const m of M)hl(m.p,m.c==='up'?C.up:C.dn,m.ps?2:1,m.ps?null:[2,3],m.t,pw*.55)}
+if(f.mk){const act=PQ;PQ=q;const M=obMarks();PQ=act;for(const m of M)hl(m.p,m.c==='sg'?C.wa:m.c==='up'?C.up:C.dn,m.ps?2:1,m.ps?null:[2,3],m.t,pw*.55)}
 /* малюнки */
 const DR=chDr(q),pv=CH.drag&&CH.drag.i===q.i?[CH.drag]:[];for(const d of [...DR,...pv]){x.strokeStyle=C.ac;x.lineWidth=1.5;
 if(d.k==='h')hl(d.p,C.ac,1.5,null,n2(d.p,dg));else if(d.k==='t'){x.beginPath();x.moveTo(X(d.t1),Y(d.p1));x.lineTo(X(d.t2),Y(d.p2));x.stroke()}

@@ -26,7 +26,7 @@ const args=P.flatMap(q=>{const s=sym(q.pair);return['orderbook.'+obDp(q)+'.'+s,'
 ws.onopen=()=>{OB.rt=0;OB.st='';for(let i=0;i<args.length;i+=10)ws.send(JSON.stringify({op:'subscribe',args:args.slice(i,i+10)}));OB.ping=setInterval(()=>{try{ws.send('{"op":"ping"}')}catch(e){}},20000)};
 ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}if(!m.topic)return;const tp=m.topic.split('.'),sy=tp[tp.length-1],q=P.find(x=>sym(x.pair)===sy);if(!q)return;const n=Date.now();
 if(tp[0]==='orderbook')obApply(q.B,m);
-else if(tp[0]==='publicTrade'){tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
+else if(tp[0]==='publicTrade'){sgFeed(q,m.data);tpAdd(q.T,m.data);tlAdd(q.TL,m.data,n);dnTrades(q.D,(m.data||[]).map(x=>({t:+x.T||n,s:x.S==='Sell'?-1:1,v:+x.v,p:+x.p})))}
 else if(tp[0]==='kline'){const tf=chTf(q);if(tp[1]===String(tf)&&q.kf===tf)for(const x of m.data||[]){const l=q.K[q.K.length-1];kAdd(q.K,kRow(x),CH_KMAX);const v=q.vw,e=q.K[q.K.length-1];if(v&&v.off>.5&&l&&e&&e.t>l.t)v.off+=1}}
 else if(tp[0]==='allLiquidation')chLiq(q.LQ,Array.isArray(m.data)?m.data:[m.data],n);
 q.at=n;if(q===OB)OB.at=n};
@@ -41,8 +41,8 @@ el.innerHTML=`${mob?'':`<div class="obgt">${tbBarH()}<span class="mu">Стака
 ${P.map(q=>`<section class="obpn${q===PQ&&P.length>1?' act':''}${!mob&&lkOf(q)?' lk'+lkOf(q):''}" data-pi="${q.i}" aria-label="Стакан ${esc(q.pair)}"><div class="obph">${head(q)}${!mob&&P.length>1?lkH(q):''}${typeof chHeadH==='function'?chHeadH(q):''}</div>
 <div class="obbody${CH.hide?' nch':''}"><div class="mch">${typeof chTbH==='function'?chTbH(q):''}${typeof chCvH==='function'?chCvH(q):''}</div><div class="obld"><div class="obtb2"></div><div class="olad" aria-live="off"></div></div></div></section>`).join('')}`;
 for(const q of P)obTbR(q);obBind()}
-function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();if(typeof mnR==='function'){mnR();mnSheet()}}
-function obOpen(){scR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
+function obAct(q){if(!q||PQ===q)return;PQ=q;document.querySelectorAll('.obpn').forEach(e=>e.classList.toggle('act',+e.dataset.pi===q.i));obSetR();sgR();if(typeof mnR==='function'){mnR();mnSheet()}}
+function obOpen(){SG.md=0;scR();sgR();obGrid();obSetR();if(typeof chSetR==='function')chSetR();mnR();const sel=$('#obp');if(sel&&!sel.options.length)sel.innerHTML=obPairs().map(p=>`<option${p===OB.pair?' selected':''}>${esc(p)}</option>`).join('');obStart()}
 /* головна панель переходить на іншу пару (список «Пара» або вкладка); скальп-бот зупиняється */
 function obSetMain(v){if(SCB.on)scStop('Зупинено: змінено пару');const j=OBX.findIndex(q=>q.pair===v);if(j>=0)OBX.splice(j,1);
 OB.pair=v;const L=obsLoad(OB.pair);OB.S=L.S;OB.s=L.s;OB.ci=0;OB.free=0;OB.pin=null;OB.fresh=1;PQ=OB;mnSheet();scR();obxSave();obGrid();obSetR();mnR();const sel=$('#obp');if(sel&&sel.value!==v)sel.value=v;try{localStorage.setItem('ox_obp',OB.pair)}catch(er){}obStart()}

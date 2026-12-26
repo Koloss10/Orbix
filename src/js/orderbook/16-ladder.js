@@ -35,6 +35,7 @@ function obTbR(q=PQ){const pe=obPE(q),el=pe&&pe.querySelector('.obtb2');if(!el)r
 el.innerHTML=`<div class="obtb" role="toolbar" aria-label="Керування стаканом"><button class="b sm" data-obt="up" aria-label="Прокрутити вище">▲</button><button class="b sm" data-obt="dn" aria-label="Прокрутити нижче">▼</button>
 <button class="b sm${+s.auto?' p':''}" data-obt="ctr" aria-pressed="${+s.auto?'true':'false'}" title="Повернути ціну в центр; повторне натискання вмикає або вимикає автоцентр">Центр${+s.auto?' · авто':''}</button>
 <span class="obst"><button class="b sm" data-obt="zm" aria-label="Менше стиснення">−</button><span class="mu">крок ${+s.st===1?'1 тік':s.st+' тіків'}</span><button class="b sm" data-obt="zp" aria-label="Більше стиснення">+</button></span>
+<button class="b sm${SG.md&&q===PQ?' p':''}" data-sgm="1" aria-pressed="${!!(SG.md&&q===PQ)}" title="Сигнальний рівень: натисніть і клацніть ціну (клавіша A)">🔔 Сигнал</button>
 <span class="obru mu" aria-live="polite"></span></div>`;obRu(q)}
 /* лінійка: ціна під курсором чи пальцем і відстань від спреду */
 function obRu(q=PQ){const pe=obPE(q),el=pe&&pe.querySelector('.obru');if(!el)return;const p=q.hv||(q.pin&&q.pin.p);if(!p||!q.V||!q.V.mid){el.textContent=obFine()?'Наведіть на ціну — покажу відстань від спреду':'Торкніться ціни — покажу відстань від спреду';return}
@@ -45,7 +46,7 @@ function obMarks(){const M=[];const st=typeof SCB!=='undefined'?SCB.st:null;
 if(st&&PQ===OB&&!(typeof MN!=='undefined'&&MN.on)){const p=st.pos,o=st.ord;
 if(p){M.push({p:p.px,t:(p.d>0?'Long ':'Short ')+obQ(p.q),c:p.d>0?'up':'dn',ps:1});if(p.tp)M.push({p:p.tp,t:'TP',c:'up'});if(p.sl)M.push({p:p.sl,t:'SL',c:'dn'})}
 if(o){M.push({p:o.px,t:'бот '+(o.d>0?'B ':'S ')+obQ(o.q),c:o.d>0?'up':'dn'});if(o.tp)M.push({p:o.tp,t:'TP',c:'up'});if(o.sl)M.push({p:o.sl,t:'SL',c:'dn'})}}
-return typeof mnMarks==='function'?M.concat(mnMarks()):M}
+return M.concat(typeof mnMarks==='function'?mnMarks():[],sgMarks(PQ))}
 /* пороги великого обсягу ($): задані або авто від порогу плотності */
 function obBig(V){const s=PQ.s,auto=Math.max(+s.mn||0,dnOpt().k*dnMed(V));return{b1:+s.b1||auto,b2:+s.b2||auto*2.5}}
 function obLadder(V,now){const s=PQ.s,step=obStep(V),n=+s.n||20;
@@ -64,7 +65,7 @@ const tp=(Tp.get(r.p)||[]).map(x=>`<i class="tb ${x.s>0?'up':'dn'}" style="--s:$
 const cl=C.map(c=>{const v=c.M.get(r.p);if(!v)return'<span class="lk"></span>';const t=v.b+v.s,a=Math.min(1,t/cmx);return`<span class="lk ${v.b>=v.s?'up':'dn'}" style="--a:${(.12+.6*a).toFixed(2)}">${fmt(un(r.p,t))}</span>`}).join('');
 const tag=sc?`<i class="dnt${sc.tag==='підставна?'?' bad':sc.q>=.6?' good':''}" title="Плотність: ${esc(sc.tag)}">${sc.tag==='підставна?'?'?':Math.round(sc.q*100)+'%'}</i>`:'';
 const ch=mk.map(m=>`<i class="mk ${m.c}${m.oid?' cx':''}"${m.oid?` data-oid="${esc(m.oid)}" title="Зняти ордер"`:''}>${esc(m.t)}</i>`).join('');
-return`<div class="lr ${side}${bg}${r.p===ka||r.p===kb?' best':''}${r.p===lt?' last':''}${r.p===PQ.hv?' rhv':''}${mk.some(m=>m.ps)?' pos':''}${LV.has(r.p)?' lv'+LV.get(r.p).k:''}" data-p="${r.p}"${LV.has(r.p)?` title="${esc(LV.get(r.p).t)}"`:''}><span class="lt">${tp}</span>${cl}<span class="lv"><span class="obb" style="width:${Math.min(100,u/mx*100).toFixed(1)}%"></span>${ch}${tag}<b>${fmt(un(r.p,q))}</b></span><span class="lp">${n2(r.p,dg)}</span></div>`};
+return`<div class="lr ${side}${bg}${r.p===ka||r.p===kb?' best':''}${r.p===lt?' last':''}${r.p===PQ.hv?' rhv':''}${mk.some(m=>m.ps)?' pos':''}${mk.some(m=>m.f)?' sgf':''}${LV.has(r.p)?' lv'+LV.get(r.p).k:''}" data-p="${r.p}"${LV.has(r.p)?` title="${esc(LV.get(r.p).t)}"`:''}><span class="lt">${tp}</span>${cl}<span class="lv"><span class="obb" style="width:${Math.min(100,u/mx*100).toFixed(1)}%"></span>${ch}${tag}<b>${fmt(un(r.p,q))}</b></span><span class="lp">${n2(r.p,dg)}</span></div>`};
 const hd=C.map((c,j)=>`<span class="lk">${j?new Date(c.t).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'}):'зараз'}</span>`).join('');
 return`<div class="lad" style="--cn:${C.length}" role="table" aria-label="Стакан: угоди, кластери, обсяг, ціна"><div class="lr lh mu"><span class="lt">Угоди</span>${hd}<span class="lv">Обсяг${vu?', $':''}</span><span class="lp">Ціна</span></div>${R.map(row).join('')}</div>`}
 /* список плотностей поруч із ціною: найбільші першими, з оцінкою, часом з'їдання й відскоками */
