@@ -90,3 +90,10 @@ test('неповний набір хвилин не використовуєть
   const g = cfg({}), ms = [[100, 100], [100, 102, 97, 98]].map((p, i) => hour(T0 + i * H, p)), A = ms.map(agg), F = X.fineNew((p, t) => ms[(t - T0) / H].slice(0, 59));
   assert.equal(X.run(A, [true, false], g, 0, 1, 1000, F).b.tr[0].sl, 1); assert.equal(F.miss.size, 1);
 });
+
+test('кнопка точного бектесту стоїть одразу під головними цифрами, до довгих звітів', () => {
+  const src = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/js/bots', f), 'utf8');
+  const one = src('14-builder-backtests.js'), multi = src('14-multibot.js');
+  assert.ok(one.indexOf('${fineBox(c.g)}') > 0 && one.indexOf('${fineBox(c.g)}') < one.indexOf('btMoreHtml(btMore('));
+  assert.ok(multi.indexOf('${fineBox(c.g)}') > 0 && multi.indexOf('${fineBox(c.g)}') < multi.indexOf('Внесок кожної пари'));
+});

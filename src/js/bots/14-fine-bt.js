@@ -3,7 +3,7 @@
    бо інший вихід змінює й наступні угоди. Невдалі запити не повторюються: така свічка рахується як звичайно. */
 const FNR=8,FNQ=900,FNP=3;
 let FNT=0;
-const fineBox=g=>gridOn(g)?'':`<div class="card" id="fnb" style="margin-top:12px"><h2>Точний бектест</h2><p class="mu">Якщо в одній свічці були й тейк, і стоп, звичайний бектест рахує обережно, бо не знає порядку. Точний перевіряє такі свічки за хвилинами.</p><button class="b sm p" id="fngo">Точний бектест (1 хв)</button><div id="fnr" aria-live="polite"></div></div>`;
+const fineBox=g=>gridOn(g)?'<p class="mu" style="margin-top:10px">Точний бектест за хвилинами працює лише для DCA-ботів, для грід-ботів його немає.</p>':`<div class="card" id="fnb" style="margin-top:12px"><h2>Точний бектест</h2><p class="mu">Якщо в одній свічці були й тейк, і стоп, звичайний бектест рахує обережно, бо не знає порядку. Точний перевіряє такі свічки за хвилинами.</p><button class="b sm p" id="fngo">Точний бектест (1 хв)</button><div id="fnr" aria-live="polite"></div></div>`;
 function fineWire(c,run){const b=$('#fngo');if(b)b.onclick=()=>fineGo(c,run,b)}
 /* біржа обмежила запити (429, 418, 403) — далі не просимо, щоб не заблокувала */
 const fineErr=e=>{const m=e&&e.message||String(e);return/HTTP (429|418|403)/.test(m)?'біржа тимчасово обмежила запити, спробуйте за кілька хвилин':/fetch|network|load failed|abort/i.test(m)?'немає зв’язку з біржею':m};
