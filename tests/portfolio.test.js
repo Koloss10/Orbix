@@ -31,3 +31,21 @@ test('Пари без історії — у miss, без помилки', () => 
   const r = E.pfRisk([{ pair: 'NEW/USDT', v: 100 }], S);
   assert.equal(r.var, 0); assert.equal(JSON.stringify(r.miss), '["NEW/USDT"]');
 });
+
+test('Роки історії: перебираються лише останні свічки, результат той самий, що й на короткій', () => {
+  let old = 0; const N = 26000, keep = 2000;
+  const long = (seed) => walk(seed, N).map((x, i) => (i < N - keep ? { get t() { old++; return x.t; }, c: x.c } : x));
+  const L = { 'BTC/USDT': long(7), 'XRP/USDT': long(12345) }, P = [{ pair: 'BTC/USDT', v: 1000 }, { pair: 'XRP/USDT', v: -700 }];
+  const r = E.pfRisk(P, L);
+  assert.equal(old, 0, 'старі свічки не читаються');
+  const r2 = E.pfRisk(P, Object.fromEntries(Object.entries(L).map(([k, a]) => [k, a.slice(-1000)])));
+  assert.equal(r.n, 720); near(r.var, r2.var, 1e-9, 'VaR'); near(r.beta, r2.beta, 1e-9, 'β');
+});
+
+test('Пропуски у свічках і пара з давно зупиненою історією: спільні години шукаються далі в минулому', () => {
+  const X = walk(7, 5000), Y = walk(12345, 5000), P = [{ pair: 'ETH/USDT', v: 1000 }, { pair: 'XRP/USDT', v: 500 }];
+  const gaps = Y.filter((x, i) => i < 3000 || i % 3 === 0);
+  assert.equal(E.pfRisk(P, { 'ETH/USDT': X, 'XRP/USDT': gaps }).n, 720, 'пропуски');
+  const r = E.pfRisk(P, { 'BTC/USDT': X, 'ETH/USDT': X, 'XRP/USDT': Y.slice(0, 2500) });
+  assert.equal(r.n, 720, 'зупинена пара'); assert.ok(r.var > 0 && Number.isFinite(r.beta));
+});
