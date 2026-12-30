@@ -2,9 +2,11 @@
    Позиції всіх ботів (у браузері й на сервері) зараз і «якщо всі докупівлі виконаються»; кореляції пар — з годинних свічок за 30 днів (pfRisk рушія). */
 const pfSer=p=>D[p+FK]||D[p]||null;
 const pfUsd=x=>Math.round(Math.abs(x)).toLocaleString('uk-UA')+' USDT';
-function pfItems(full){const P=[];for(const x of bots){const g=x.g,pos=x.b&&x.b.pos,dir=pos&&pos.d?pos.d:g.d||1;let px=0;try{px=lastC(g.pair).c}catch(e){}
+function pfItems(full){const P=[];for(const x of bots){const g=x.g,pos=x.b&&x.b.pos,dir=pos&&pos.d?pos.d:g.d||1;
 if(full){const v=gridOn(g)?(+g.base||0)*(+g.lev||1):(+g.base||0)*(+g.lev||1)*ladder(g);if(pos||!x.stop)P.push({pair:g.pair,v:dir*v});continue}
-if(pos&&pos.q>0&&px>0)P.push({pair:g.pair,v:dir*pos.q*px})}return P}
+/* ціна — за ключем даних бота (dk): чужий ключ запускав завантаження років спотової історії на кожну пару */
+let px=0;if(pos&&pos.q>0)try{px=lastC(dk(g)).c}catch(e){}
+if(px>0)P.push({pair:g.pair,v:dir*pos.q*px})}return P}
 function prRisk(){const el=$('#prk');if(!el)return;const S={};for(const x of [...bots.map(b=>b.g.pair),'BTC/USDT']){const a=pfSer(x);if(a)S[x]=a}
 const now=pfRisk(pfItems(0),S),all=pfRisk(pfItems(1),S),tot=P=>P.reduce((a,p)=>a+Math.abs(p.v),0),N=tot(pfItems(0));
 if(!bots.length){el.innerHTML='<p class="mu">Ботів ще немає.</p>';return}

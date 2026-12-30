@@ -3,7 +3,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm');
 const { list, modText } = require('../tools/modules.js');
 const mods = list().map((m) => m.name).filter((f) => /^0[1-6]-/.test(f)).concat('14-grid-calc.js');
-const E = vm.runInContext(mods.map(modText).join('\n') + '\n;({DEF,normG,lv,Bot,gridSimple,gridLogBad,gridOffs,ocAll,ocCount})',
+const E = vm.runInContext(mods.map(modText).join('\n') + '\n;({DEF,normG,lv,Bot,gridSimple,gridLogBad,gridOffs,gtToGrid,gridToRows,ocAll,ocCount})',
   vm.createContext({ console, Math, Date, JSON, Array, Object, Number, String, Set, Map, Promise, Proxy, isFinite, Infinity, NaN, setTimeout, clearTimeout, AbortController, indexedDB: undefined, fetch: undefined }));
 const G = (o) => E.normG({ ...E.DEF, pair: 'BTC/USDT', base: 10, lev: 1, orders: 6, tp: 0.02, sl: 0.9, trail: 0, s1: 0, d: 1, ...o });
 const levels = (s, p0) => s.gs.reduce((a, x) => a.concat(a[a.length - 1] * (1 - x)), [p0]);
@@ -44,4 +44,24 @@ test('Фільтри одного ордера — на всі докупівл�
   assert.deepEqual([...E.ocCount({ orders: 6, oc })], [3, 5]);
   assert.deepEqual([...E.ocCount({ orders: 4, oc: [] })], [0, 3]);
   assert.ok(E.ocAll([[], []], 1, 3).every((x) => x.length === 0));
+});
+
+test('Short: остання докупівля рівно на заданому перекритті (20 % — це 20 %, а не 24 %)', () => {
+  for (const lf of [1, 0.5, 1.5]) {
+    const S = E.gridSimple(6, 20, 5, lf, -1), g = G({ d: -1, gs: S.gs, gv: S.gv, slip: 0, fee: 0 });
+    const off = E.gridOffs(g), long = E.gridOffs(G({ gs: E.gridSimple(6, 20, 5, lf).gs }));
+    off.forEach((x, k) => assert.ok(Math.abs(x - long[k]) < 1e-9, `Short симетричний Long: ${lf}, ${k}`));
+    const L = E.lv(g, 100, null).L.map((x) => x.p);
+    assert.ok(Math.abs(L[L.length - 1] - 120) < 1e-6, `рушій: ${L[L.length - 1]}`);
+  }
+});
+
+test('Своя таблиця: відступ «від ціни входу» точний для Short і Long; «від попереднього» не змінюється', () => {
+  const R = [[0, 25], [5, 25], [10, 25], [20, 25]];
+  for (const d of [1, -1, 0]) {
+    const S = E.gtToGrid(R, true, d), g = G({ d, orders: 4, gs: S.gs, gv: S.gv }), off = E.gridOffs(g);
+    [0.05, 0.1, 0.2].forEach((w, k) => assert.ok(Math.abs(off[k] - w) < 1e-9, `d=${d}: ${off[k]}`));
+    assert.equal(JSON.stringify(E.gridToRows(g, true).map((r) => r[0])), '[0,5,10,20]');
+    const P = E.gtToGrid(R, false, d).gs; [0.05, 0.1, 0.2].forEach((w, k) => assert.ok(Math.abs(P[k] - w) < 1e-9));
+  }
 });
