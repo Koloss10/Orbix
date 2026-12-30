@@ -6,8 +6,8 @@ L.push(row('Сума на бота',n2(g.base*ladder(g),2)+' USDT'));
 if(gridOn(g)){L.push(row('Тип','Грід · '+(g.d>0?'Long':g.d<0?'Short':'нейтральний')));L.push(row('Діапазон від ціни запуску','−'+pc(g.qlo)+' … +'+pc(g.qhi)));L.push(row('Рівні',`${g.qn} · ${+g.qg?'геометричні':'арифметичні'} · крок ≈ ${pc(gridStep(g))}`));
 L.push(row('Стоп за діапазоном',g.qsl>0?pc(g.qsl):'немає'));L.push(row('Вихід з діапазону',+g.qrs?'перезапуск сітки':'зупинка'));return`<details class="bcfg"><summary>Налаштування бота</summary><div class="cfgb">${L.join('')}</div></details>`}
 L.push(row('Вхід',g.flx&&csOn(g.fe)?'гнучкі: '+esc(csName(g.fe))+(g.fe.length>1?` (+${g.fe.length-1} груп «або»)`:''):esc(g.sg.map(k=>SGN[k]).join(', '))+` · мін. ${g.k}`));
-let lvl=1,o='';const sv=Array.from({length:g.orders},(_,k)=>volAt(g,k)),ss=sv.reduce((a,b)=>a+b,0);
-for(let k=0;k<g.orders;k++){if(k)lvl*=1-stepAt(g,k);const C=ocOf(g,k);o+=`<div class="tr"><span>Ордер ${k+1}: ${k?'−'+pc(1-lvl):'вхід'}</span><span>${n2(sv[k]/ss*100,1)} %</span></div>${C?`<div class="chips">${csIsNew(C)?`<span class="chip">${esc(csName(C))}</span>`:C.map(c=>`<span class="chip">${esc((OCI[c.i]||[c.i])[0])} ${c.op} ${c.v}</span>`).join('')}</div>`:''}`}
+const O=gridOffs(g),sg=g.d<0?'+':'−';let o='';const sv=Array.from({length:g.orders},(_,k)=>volAt(g,k)),ss=sv.reduce((a,b)=>a+b,0);
+for(let k=0;k<g.orders;k++){const C=ocOf(g,k);o+=`<div class="tr"><span>Ордер ${k+1}: ${k?sg+pc(O[k-1]):'вхід'}</span><span>${n2(sv[k]/ss*100,1)} %</span></div>${C?`<div class="chips">${csIsNew(C)?`<span class="chip">${esc(csName(C))}</span>`:C.map(c=>`<span class="chip">${esc((OCI[c.i]||[c.i])[0])} ${c.op} ${c.v}</span>`).join('')}</div>`:''}`}
 L.push(`<div class="cfgo"><b>Сітка</b>${o}</div>`);
 L.push(row('Тейк',tpsOn(g)?g.tps.map(([p,s])=>`${pc(p)} → ${pc(s)}`).join(' · '):pc(g.tp)+(g.trail>0?` + трейлінг ${pc(g.trail)}`:'')+(g.s1>0?` · Multi-TP`:'')));
 if(g.flx&&csOn(g.fx))L.push(row('Тейк за сигналом',esc(csName(g.fx))+` (мін. ${pc(g.xmin||0)})`));

@@ -12,5 +12,6 @@ BOOT=1;{const xs=new Set(bots.filter(x=>x.tn).map(x=>x.srvEx||TN.ex||'bybit'));i
 cloudStart();setTimeout(()=>topJob(0),20000); // топ — у фоновому потоці й після завантаження ботівsetInterval(()=>topJob(0),60000);
 if(MD.mode==='live'){setInterval(poll,15000);setInterval(()=>{if(CUR==='mk')tkRefresh().then(mkt)},30000)}else setInterval(tick,1500)}
 /* дані пари довантажились після запиту «наперед» — оновити видимий екран */
-function onData(p){upd();if(CUR==='bd')pv();if(CUR==='mk')mkt()}
+/* кілька відповідей поспіль — одне перемальовування, інакше сторінка зависає */
+let ODT=0;function onData(){if(ODT)return;ODT=setTimeout(()=>{ODT=0;upd();if(CUR==='bd')pv();if(CUR==='mk')mkt()},150)}
 
