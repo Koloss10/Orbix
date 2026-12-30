@@ -4,6 +4,7 @@
 // 1. JWT і 2FA (як у функції exchange). 2. AI_ENABLED і денний ліміт запитів (ai_usage).
 // 3. Історія діалогу. 4. Цикл моделі з інструментами читання (tools.js): дані читаються ВІД ІМЕНІ
 //    користувача, тож RLS і 2FA бази відсікають чуже. 5. Збереження повідомлень і обліку (service_role).
+// Режим { mode: "bot", message }: чернетка налаштувань бота зі слів (draft.js) — без діалогу й без даних акаунта.
 // Секрети (лише в Edge Function Secrets, у браузер не повертаються):
 //   AI_API_KEY (обов'язковий), AI_BASE_URL (за замовчуванням Groq), AI_DEFAULT_MODEL, AI_MAX_OUTPUT_TOKENS,
 //   AI_DAILY_LIMIT, AI_ENABLED ("false" вимикає помічника; торгівля від нього не залежить),
@@ -11,6 +12,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { createProvider, AIError } from "./provider.js";
 import { createTools } from "./tools.js";
+import { draftBot } from "./draft.js";
 import { contextNote, LIMITS, overLimit, parseRequest, runConversation, titleOf, trimHistory } from "./agent.js";
 
 const cors = {
@@ -36,7 +38,8 @@ Deno.serve(async (req) => {
     if (!mfa) return json({ error: "Потрібен вхід із кодом 2FA", code: "mfa" }, 403);
     const uid = u.user.id;
 
-    const p = parseRequest(await req.json().catch(() => null));
+    const body = await req.json().catch(() => null);
+    const p = parseRequest(body), asDraft = body?.mode === "bot";
     if ("error" in p) return json({ error: p.error }, 400);
 
     const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -45,6 +48,27 @@ Deno.serve(async (req) => {
     const { data: used, error: qe } = await admin.rpc("ai_claim_daily_quota", { p_user_id: uid, p_limit: daily });
     if (qe) return json({ error: "Не вдалося перевірити ліміт" }, 503);
     if (used == null || overLimit(used - 1, daily)) return json({ error: `Ліміт Okavo AI: ${daily} запитів на добу (UTC). Спробуйте пізніше.`, code: "limit" }, 429);
+
+    const model = env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b");
+    const logUse = (input: number, output: number, ok: boolean) =>
+      admin.from("ai_usage").insert({ user_id: uid, model, input_tokens: input, output_tokens: output, ok, request_type: asDraft ? "bot_draft" : p.context?.type || "chat" });
+    const makeProvider = (minTokens = 0) => createProvider({
+      baseUrl: env("AI_BASE_URL", "https://api.groq.com/openai/v1"), apiKey: env("AI_API_KEY"), model,
+      maxOutputTokens: Math.max(minTokens, Math.round(+env("AI_MAX_OUTPUT_TOKENS", "900")) || 900), timeoutMs: 30000, retries: 2,
+    });
+    const failed = async (e: unknown) => {
+      await logUse(0, 0, false);
+      const code = e instanceof AIError ? e.code : "unavailable";
+      console.error("ai-assistant:", code, e instanceof Error ? e.message : e);
+      return json({ error: e instanceof AIError ? e.message : "Okavo AI тимчасово недоступний", code }, code === "quota" ? 429 : 503);
+    };
+
+    if (asDraft) {
+      let d;
+      try { d = await draftBot({ provider: makeProvider(2000), message: p.message }); } catch (e) { return await failed(e); }
+      await logUse(d.usage.input, d.usage.output, true);
+      return json({ ok: true, draft: d.draft, text: d.text, usedToday: used, dailyLimit: daily });
+    }
 
     // діалог: власний (перевірка user_id) або новий
     let convId = p.conversationId, history: { role: string; content: string }[] = [];
@@ -88,23 +112,10 @@ Deno.serve(async (req) => {
     const tools = createTools({ reader, stage });
     const alias = p.context?.type === "bot" && p.context.id ? await tools.aliasOf(p.context.id).catch(() => null) : null;
 
-    const model = env("AI_DEFAULT_MODEL", "openai/gpt-oss-120b");
-    const logUse = (input: number, output: number, ok: boolean) =>
-      admin.from("ai_usage").insert({ user_id: uid, model, input_tokens: input, output_tokens: output, ok, request_type: p.context?.type || "chat" });
     let out;
     try {
-      const provider = createProvider({
-        baseUrl: env("AI_BASE_URL", "https://api.groq.com/openai/v1"), apiKey: env("AI_API_KEY"), model,
-        maxOutputTokens: Math.round(+env("AI_MAX_OUTPUT_TOKENS", "900")) || 900, timeoutMs: 30000, retries: 2,
-      });
-      out = await runConversation({ provider, tools, history, message: p.message, note: contextNote(p.context, alias) });
-    } catch (e) {
-      await logUse(0, 0, false);
-      const code = e instanceof AIError ? e.code : "unavailable";
-      console.error("ai-assistant:", code, e instanceof Error ? e.message : e);
-      const msg = e instanceof AIError ? e.message : "Okavo AI тимчасово недоступний";
-      return json({ error: msg, code }, code === "quota" ? 429 : 503);
-    }
+      out = await runConversation({ provider: makeProvider(), tools, history, message: p.message, note: contextNote(p.context, alias) });
+    } catch (e) { return await failed(e); }
 
     if (!convId) {
       const { data: c, error: ie } = await admin.from("ai_conversations")

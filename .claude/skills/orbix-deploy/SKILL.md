@@ -14,7 +14,7 @@ description: Викласти зміни Okavo: тести й збірка, ро
   - `runner`: `verify_jwt: false`, захист через `x-runner-secret`. Файли `index.ts, multi.js, mirror.js, grid.js, core.js, risk.js, signal.js, commands.js, engine.js, exchanges.ts, sign.js` (10).
   - `exchange`: `verify_jwt: true`, потрібна MFA. Файли `index.ts, exchanges.ts, sign.js`.
   - `tg-card`: `verify_jwt: false` (автентифікація в коді). Файли `index.ts, card.js`.
-  - `ai-assistant`: `verify_jwt: true`. Файли `index.ts, agent.js, provider.js, tools.js, docs.js, market.js, monitor.js, risk.js, engine.js` (9).
+  - `ai-assistant`: `verify_jwt: true`. Файли `index.ts, agent.js, draft.js, provider.js, tools.js, docs.js, market.js, monitor.js, risk.js, engine.js` (10).
   - `tg-notify`: `index.ts`. Поточний `verify_jwt` дізнайся через `list_edge_functions` і залиш таким самим.
 - Розклад `orbix-runner` (pg_cron, кожні 5 хв) викликає `runner` через pg_net.
 
