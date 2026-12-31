@@ -19,7 +19,7 @@ function blFilter(list){if(!BLF)return list;const q=($('#bq')&&$('#bq').value||'
 (!BLF.ex||(BLF.ex==='srv'?!!x.srv:BLF.ex==='loc'?!x.srv:String(x.ex).toLowerCase().includes(BLF.ex)))&&(BLF.d===''||String(+x.g.d)===BLF.d));
 if(BLF.so==='pnl')L=[...L].sort((a,b)=>bv(b)-bv(a));else if(BLF.so==='new')L=[...L].sort((a,b)=>(b.t0||0)-(a.t0||0));else if(BLF.so==='pair')L=[...L].sort((a,b)=>a.g.pair.localeCompare(b.g.pair));return L}
 function blfHtml(){const s=(k,t,o)=>`<label class="blf"><span class="mu">${t}</span><select data-f="${k}">${o.map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label>`;
-return s('st','Статус',[['','Усі'],['deal','В угоді'],['end','Очікує зупинки'],['wait','Очікує сигналу'],['stop','Зупинено'],['err','Помилка']])+s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
+return s('ex','Де',[['','Усі'],['srv','Сервер 24/7'],['loc','У браузері'],['bybit','Bybit'],['binance','Binance']])+
 s('d','Напрям',[['','Усі'],['1','Long'],['-1','Short'],['0','Нейтральний']])+s('so','Сортувати',[['','За статусом'],['pnl','За PnL'],['new','Нові спершу'],['pair','За парою']])}
 /* статистика за період: закриті угоди всіх ботів — стовпчики по днях і частка прибутку кожного бота */
 var SPER=[['1','24 год'],['7','7 днів'],['30','Місяць'],['90','3 міс.'],['180','6 міс.'],['365','Рік'],['0','Усе']];var SPD='30';
@@ -40,4 +40,4 @@ const PR=Object.entries(pr).sort((a,b)=>b[1].p-a[1].p),hr=dn?dur/dn/36e5:0,dt=hr
 return`<h3>Детальніше</h3><div class="k">${K('Profit factor',gl?n2(gp/gl,2):gp?'∞':'—')}${K('Середня угода триває',dn?dt:'—')}${K('Найкраща / найгірша угода',`${f(best)} / ${f(low)}`)}${K('Збиткових поспіль, макс.',worst)}${fd?K('Funding (у результаті)',f(-fd),cls(-fd)):''}</div>
 ${PR.length>1?`<div class="rptw"><table><thead><tr><th>Пара</th><th>Угод</th><th>Win rate</th><th>Прибуток, USDT</th></tr></thead><tbody>${PR.map(([k,r])=>`<tr><td>${esc(k)}</td><td>${r.n}</td><td>${n2(r.w/r.n*100,0)} %</td><td class="${cls(r.p)}">${f(r.p)}</td></tr>`).join('')}</tbody></table></div>`:''}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;SPD=b.dataset.sp;staPeriod()});
-{const bl=$('#blfs');if(bl){bl.innerHTML=blfHtml();bl.addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;BLF[k]=e.target.value;lst()})}}
+{const bl=$('#blfs');if(bl){bl.innerHTML=blfHtml();$('#bseg').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;BLF.st=b.dataset.st;lst()});bl.addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;BLF[k]=e.target.value;lst()})}}

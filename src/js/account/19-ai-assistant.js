@@ -34,40 +34,17 @@ AI.busy=0;aiR()}
 function aiInit(){Object.assign(AI,{conv:null,msgs:[],list:null,busy:0,ctx:null,err:'',off:'',left:null});if(CUR==='ai'||AI.pop){aiR();if(CLOUD.u)aiList()}}
 /* відкрити помічника з контекстом (наприклад, з картки бота) */
 function aiOpen(ctx,q){if(AI.pop)aiPop(0,1);AI.conv=null;AI.msgs=[];AI.err='';AI.ctx=ctx||null;go('ai');if(q)aiSend(q)}
-/* ---------- Плаваюча кнопка Okavo AI (на всіх розділах, крім самого «Okavo AI») ----------
-   Натиск — відкрити або закрити вікно помічника. Утримати (або одразу потягнути) — перетягнути кнопку;
-   після відпускання вона «прилипає» до найближчого краю. Місце запам'ятовується в цьому браузері (zaifab).
-   Клавіатура: Enter/Пробіл — відкрити, Alt+↑/↓ — пересунути, Esc — закрити вікно. */
-const FAB={k:'zaifab',s:56,m:12,p:null,drag:0,moved:0,t:0,sx:0,sy:0,ox:0,oy:0};
-const fabLoad=()=>{try{const v=JSON.parse(localStorage.getItem(FAB.k)||'null');return v&&(v.side==='l'||v.side==='r')&&isFinite(v.y)?v:null}catch(e){return null}};
-const fabSave=p=>{try{localStorage.setItem(FAB.k,JSON.stringify(p))}catch(e){}};
-/* межі: не під шапкою і не під нижньою панеллю вкладок */
-function fabBounds(){const t=$('#tab'),tb=t&&!t.hidden?t.getBoundingClientRect().height:0;return{x0:FAB.m,x1:innerWidth-FAB.s-FAB.m,y0:72,y1:Math.max(80,innerHeight-FAB.s-FAB.m-tb)}}
-function fabPut(x,y){const b=$('#aifab');if(b)b.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;FAB.x=x;FAB.y=y}
-function fabPlace(){const B=fabBounds(),p=FAB.p||{side:'r',y:B.y1-24};fabPut(p.side==='l'?B.x0:B.x1,Math.min(Math.max(p.y,B.y0),B.y1))}
-function fabSnap(){const B=fabBounds(),side=FAB.x+FAB.s/2<innerWidth/2?'l':'r';FAB.p={side,y:Math.min(Math.max(FAB.y,B.y0),B.y1)};fabSave(FAB.p);
-const b=$('#aifab');b.classList.add('snap');fabPlace();setTimeout(()=>b.classList.remove('snap'),260)}
-function aiFabSync(){const b=$('#aifab');if(!b)return;const hide=CUR==='ai';b.hidden=hide;if(!hide)fabPlace();if(hide&&AI.pop)aiPop(0,1)}
+/* ---------- Кнопка Okavo AI в шапці (на всіх розділах, крім самого «Okavo AI»): відкрити або закрити вікно помічника ---------- */
+function aiFabSync(){const b=$('#aifab');if(!b)return;const hide=CUR==='ai';b.hidden=hide;if(hide&&AI.pop)aiPop(0,1)}
 /* відкрити/закрити вікно; контекст — розділ, з якого відкрито (якщо діалог новий) */
 function aiPop(o,quiet){const w=$('#aipop'),b=$('#aifab');if(!w)return;AI.pop=o?1:0;w.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');b.classList.toggle('on',!!o);
 if(o){if(!AI.conv&&!AI.msgs.length){const c={mon:'monitor',bs:'backtest',mk:'market',sx:'risk'}[CUR];AI.ctx=c?{type:c,id:null}:AI.ctx&&AI.ctx.type==='bot'?AI.ctx:null}
-w.classList.toggle('l',FAB.p&&FAB.p.side==='l');aiR();if(CLOUD.u&&AI.list===null&&!AI.off)aiList();if(!quiet){const t=$('#aiin')||$('#aipx');t.focus()}}
+aiR();if(CLOUD.u&&AI.list===null&&!AI.off)aiList();if(!quiet){const t=$('#aiin')||$('#aipx');t.focus()}}
 else{$('#aipb').innerHTML='';if(CUR==='ai')aiR();if(!quiet)b.focus()}}
-function fabInit(){const b=$('#aifab');if(!b)return;FAB.p=fabLoad();fabPlace();aiFabSync();
-b.addEventListener('pointerdown',e=>{if(e.button)return;FAB.drag=0;FAB.moved=0;FAB.sx=e.clientX;FAB.sy=e.clientY;FAB.ox=FAB.x;FAB.oy=FAB.y;b.setPointerCapture(e.pointerId);
-clearTimeout(FAB.t);FAB.t=setTimeout(()=>{FAB.drag=1;b.classList.add('drag');if(navigator.vibrate)try{navigator.vibrate(12)}catch(er){}},260)});
-b.addEventListener('pointermove',e=>{if(!b.hasPointerCapture(e.pointerId))return;const dx=e.clientX-FAB.sx,dy=e.clientY-FAB.sy;
-if(!FAB.drag&&Math.hypot(dx,dy)>8){FAB.drag=1;clearTimeout(FAB.t);b.classList.add('drag')}
-if(FAB.drag){FAB.moved=1;const B=fabBounds();fabPut(Math.min(Math.max(FAB.ox+dx,B.x0),B.x1),Math.min(Math.max(FAB.oy+dy,B.y0),B.y1));e.preventDefault()}});
-const up=e=>{clearTimeout(FAB.t);if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);const was=FAB.drag;FAB.drag=0;b.classList.remove('drag');
-if(was){fabSnap();if(AI.pop)$('#aipop').classList.toggle('l',FAB.p.side==='l');FAB.skip=1;setTimeout(()=>FAB.skip=0,50)}};
-b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
-b.addEventListener('click',e=>{if(FAB.skip){e.preventDefault();return}aiPop(!AI.pop)});
-b.addEventListener('keydown',e=>{if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();FAB.y+=e.key==='ArrowUp'?-48:48;fabSnap()}});
-b.addEventListener('contextmenu',e=>e.preventDefault());
+function fabInit(){const b=$('#aifab');if(!b)return;aiFabSync();
+b.addEventListener('click',()=>aiPop(!AI.pop));
 $('#aipx').onclick=()=>aiPop(0);$('#aipo').onclick=()=>{aiPop(0,1);go('ai')};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&AI.pop)aiPop(0)});
-addEventListener('resize',()=>fabPlace())}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&AI.pop)aiPop(0)});}
 fabInit();
 function aiR(){const pop=!!AI.pop,el=$(pop?'#aipb':'#aix');if(!el)return;const oth=$(pop?'#aix':'#aipb');if(oth)oth.innerHTML='';
 /* перемальовування не губить набраний текст і фокус (історія діалогів довантажується у фоні) */
