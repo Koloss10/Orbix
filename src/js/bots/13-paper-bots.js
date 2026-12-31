@@ -58,7 +58,7 @@ ${psLine(x)}${typeof cfgHtml==='function'?cfgHtml(x):''}${srvLine(x)}${p&&p.ta&&
 const BGR=[['err','Потребують уваги'],['deal','В угоді'],['end','Очікують зупинки'],['wait','Очікують сигналу'],['stop','Зупинено']];
 function lstTo(el,list,flat=false){if(!el)return;if(flat&&list.length){el.innerHTML=list.map(bcard).join('');return}const by={};for(const x of list)(by[botSt(x)[0]]||(by[botSt(x)[0]]=[])).push(x);el.innerHTML=list.length?BGR.filter(([k])=>by[k]).map(([k,t])=>`<h3>${t} · ${by[k].length}</h3>`+by[k].map(bcard).join('')).join(''):(BLOAD?'<p class="mu">Завантажую ботів та їхню історію…</p>':'<p class="mu">'+(bots.length?'За цим фільтром ботів немає.':'Ботів ще немає. Запустіть топового бота, скористайтеся Okavo Pilot або створіть свого.')+'</p>')}
 function bseg(){const el=$('#bseg');if(!el)return;const n={};for(const x of bots){const k=botSt(x)[0];n[k]=(n[k]||0)+1}const cur=typeof BLF!=='undefined'&&BLF?BLF.st:'';
-el.innerHTML=[['','Усі',bots.length],['err','Помилка',n.err],['deal','В угоді',n.deal||0],['end','Зупиняються',n.end],['wait','Чекають',n.wait||0],['stop','Стоп',n.stop||0]].filter(([k,,c])=>c!==undefined||cur===k).map(([k,t,c])=>`<button type="button" data-st="${k}" aria-pressed="${cur===k}">${t} ${c||0}</button>`).join('')}
+const had=el.contains(document.activeElement)&&document.activeElement.dataset.st;el.innerHTML=[['','Усі',bots.length],['err','Помилка',n.err],['deal','В угоді',n.deal||0],['end','Зупиняються',n.end],['wait','Чекають',n.wait||0],['stop','Стоп',n.stop||0]].filter(([k,,c])=>c!==undefined||cur===k).map(([k,t,c])=>`<button type="button" data-st="${k}" aria-pressed="${cur===k}">${t} ${c||0}</button>`).join('');if(typeof had==='string'){const b=el.querySelector(`[data-st="${had}"]`);if(b)b.focus()}}
 function lst(){bseg();lstTo($('#bl'),bots);lstTo($('#bl2'),typeof blFilter==='function'?blFilter(bots):bots,!!(typeof BLF!=='undefined'&&BLF&&BLF.so));upd()}
 const jrn=x=>x.b.tr.length?x.b.tr.slice(-10).reverse().map(t=>`<div class="tr"><span>${tm(t.ts)}${psOn(x.g)&&t.pr?', '+esc(t.pr):''}, ордерів ${t.n}${t.man?', вручну':t.cx?', скасовано':t.xs?', сигнал':t.liq?', ліквідація':t.sl?', SL':''}</span><span class="mono ${cls(t.pnl)}">${f(t.pnl)}</span></div>`).join(''):'<p class="mu">Угод ще немає.</p>';
 function upd(){let pnl=0,all=[];
@@ -105,7 +105,8 @@ for(const p of W){if(!DT[p])continue;try{const a=await kl(p,{lim:3}),H=DT[p],now
 if(ch)upd();const mc=$('#mkc');if(CUR==='mk'&&mc._poll)await mc._poll().catch(()=>{})}finally{polling=0}}
 function botClick(e){const t=e.target.closest('button');if(!t||!t.dataset.a)return;const x=bots.find(b=>b.id===+t.dataset.id),a=t.dataset.a;if(!x)return;
 if(a==='o'){const c=t.closest('.bc');botOpen(c,x.id,!c.classList.contains('open'));return}
-if(a==='g'||a==='j')botOpen(t.closest('.bc'),x.id,true);
+/* зі згорнутої картки «Графік» і «Угоди» лише показують, а не перемикають */
+if(a==='g'||a==='j'){const c=t.closest('.bc');if(!c.classList.contains('open'))c.querySelectorAll('.gr')[a==='g'?0:1].hidden=true;botOpen(c,x.id,true)}
 if(a==='m'){const m=t.closest('.bc').querySelector('.bmo');if(m){m.hidden=!m.hidden;t.setAttribute('aria-expanded',!m.hidden)}return}
 if(a==='g'){const g=t.closest('.bc').querySelector('.gr');g.hidden=!g.hidden;if(!g.hidden&&!g._d)lwChart(g,()=>({pair:x.g.pair,key:dk(x.g),tf:x.g.tf,lv:()=>lines(x.g,x.b.pos||(x.b.gs?{L:x.b.gs.L}:null),dk(x.g)),mk:()=>tradeMarks(psOn(x.g)?x.b.tr.filter(t=>t.pr===x.g.pair):x.b.tr,x.b.pos,x.g)}),'mini');else if(!g.hidden)g._d();return}
 if(a==='j'){const j=t.closest('.bc').querySelectorAll('.gr')[1];j.hidden=!j.hidden;j.innerHTML=jrn(x);return}

@@ -41,7 +41,9 @@ svg{width:100%;height:auto;display:block}
 #sh{position:fixed;inset:0;background:rgba(5,7,10,.6);z-index:9}
 #ts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--pan) 96%,transparent);border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);border-radius:12px;padding:10px 14px;z-index:11;max-width:90vw;box-shadow:0 10px 30px -10px rgba(0,0,0,.8)}
 .w.tb~#ts{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
-.bc{border-bottom:1px solid var(--ln);padding:6px 0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bc{position:relative;border:1px solid var(--ln);border-radius:var(--r);padding:14px 14px 12px 16px;background:var(--pan2);margin-top:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bc::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--st)}
+.bc[data-bot]{border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;margin:0;padding:6px 0;box-shadow:none}.bc[data-bot]::before{display:none}.bh b{font-weight:600}.bsum .bhm b,.bsum .bres b{font-weight:500}
 
 .bc.on{--st:var(--up)}.bc.off{--st:var(--mu)}
 .bh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.bh:has(>.bsum){flex-wrap:nowrap;gap:4px}.bsum{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 100px minmax(68px,auto);gap:10px;align-items:center;min-height:52px;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.bhm{display:flex;flex-direction:column;gap:2px;min-width:0}.bhm b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bhm>.mu{font-size:12px}.bst{color:var(--st)}.bstrip{width:100%;height:32px}.bres{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.bres b{font-weight:500;font-size:15px}.bres .mu{font-size:12px}.bmore{flex:none;min-width:36px;padding:0;border-color:transparent;background:none;color:var(--mu)}.bbody{display:flex;flex-direction:column;gap:8px;padding:4px 0 10px}.bbody[hidden]{display:none}.bmeta{font-size:12px}
@@ -266,13 +268,6 @@ td{padding:10px 8px;border-top:1px solid var(--ln);font-size:14px}
 @media (prefers-reduced-motion:reduce){.aiw{animation:none}}
 
 /* ---------- Okavo AI: кнопка в шапці й вікно ---------- */
-color:var(--ac);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 30%,var(--pan2)),var(--pan2) 70%);
-box-shadow:0 10px 28px -10px color-mix(in srgb,var(--ac) 80%,transparent),0 0 0 6px color-mix(in srgb,var(--ac) 8%,transparent),inset 0 1px 0 rgba(255,255,255,.12);
-transition:box-shadow .2s,scale .15s;will-change:transform}
-
-@keyframes aifp{0%,18%,100%{transform:none}30%,46%{transform:translate(-6px,2px)}58%,74%{transform:translate(-2.5px,6px)}}
-@keyframes aifl{0%,86%,100%{transform:none}90%{transform:scaleY(.1)}}
-@keyframes aifs{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.15);opacity:1}}
 #aipop{position:fixed;z-index:12;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(400px,calc(100vw - 32px));height:min(620px,calc(100vh - 110px));display:flex;flex-direction:column;
 background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(--ln);border-radius:18px;box-shadow:0 30px 80px -20px rgba(0,0,0,.65);backdrop-filter:blur(14px);overflow:hidden;animation:aipin .18s ease-out}
 #aipop.l{right:auto;left:16px}
@@ -286,7 +281,7 @@ background:color-mix(in srgb,var(--pan2) 96%,transparent);border:1px solid var(-
 .aig.pop .aic{margin-top:10px;max-height:32%;overflow-y:auto;flex:none}.aig.pop .aic summary{cursor:pointer;color:var(--mu);font-size:13px;min-height:32px}
 .w.tb~#aipop{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:600px){#aipop,#aipop.l{left:8px;right:8px;width:auto;height:min(78vh,640px)}}
-@media (prefers-reduced-motion:reduce){#aifab .aifp,#aifab .aifl,#aifab .aifs,#aipop{animation:none}#aifab.snap{transition:none}}
+@media (prefers-reduced-motion:reduce){#aipop{animation:none}}
 /* конструктор: умови докупівлі — картка на ордер, умова — компактний рядок (індикатор на всю ширину, далі ТФ і знак, значення й ×) */
 .ocb{display:flex;flex-direction:column;gap:8px}
 .ocb>.mu{font-size:12px;line-height:1.45}
