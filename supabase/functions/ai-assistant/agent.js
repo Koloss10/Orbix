@@ -42,6 +42,9 @@ export const SYSTEM_PROMPT = [
   "Якщо є find_bot_issues чи get_market_snapshot — висновки про проблеми й режим ринку бери з них (це правила Okavo), а не роби власних.",
 ].join("\n");
 
+/** сторінка англійською: відповідь теж англійською (дані й назви лишаються як є) */
+export const ENGLISH_NOTE = "Інтерфейс користувача англійською: відповідай англійською (Answer in English).";
+
 /** повідомлення про контекст, з якого відкрито помічника */
 export function contextNote(ctx, alias) {
   if (!ctx) return null;

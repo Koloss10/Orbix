@@ -17,6 +17,8 @@
 <script src="sentry/sentry.min.js"></script>
 <script src="sentry/sentry-core.js"></script>
 <script src="sentry/sentry-init.js"></script>
+<script src="i18n/i18n-core.js"></script>
+<script src="i18n/i18n.js"></script>
 </head>
 <body>
 <canvas id="bgfx" aria-hidden="true"></canvas>
@@ -61,7 +63,7 @@
 <section id="v-cap" class="s" hidden><div class="card"><h2>Великий капітал</h2><div id="capv"></div></div></section>
 <section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><details id="obset" class="obset"></details><div id="obv" aria-live="off"></div><details id="chset" class="obset"></details><div id="obgrid"></div><div id="obsh" class="obsh2" hidden></div><div id="obsg"></div><div id="obdn"></div></div><div class="card"><h2>Ручна торгівля · Demo і Testnet</h2><div id="mnv"></div></div><div class="card"><h2>Статистика ручної торгівлі · Bybit Demo</h2><div id="mstv"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
 <section id="v-aw" class="s" hidden>
-<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
+<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри: таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
 <details class="card" id="psc"><summary><b>Набір ботів</b> <span class="mu">— кілька пар, сума ділиться за ризиком</span></summary><div id="psv" style="margin-top:10px"></div></details>
 <details class="card" id="ptc"><summary><b>Портфельний тренд</b> <span class="mu">— кошик монет, як у трендових фондів</span></summary><div id="ptv" style="margin-top:10px"></div><div id="pts" style="margin-top:14px"></div></details>
@@ -104,6 +106,7 @@
 
 <section id="v-set" class="s" hidden>
 <div class="card"><h2>Вікі</h2><p class="mu" style="margin-bottom:10px">Що означає кожен індикатор, сигнал, фільтр і параметр бота — простими словами, з прикладами. Короткі підказки є й у конструкторі: значок [?] біля поля.</p><button class="b" id="wko">Відкрити Вікі</button></div>
+<div class="card"><h2>Мова</h2><label>Мова інтерфейсу<select id="lngs"><option value="uk">Українська (основна)</option><option value="en">English</option></select></label><p class="mu" style="margin:8px 0 0">Після зміни сторінка перезавантажиться. Сповіщення в Telegram лишаються українською.</p></div>
 <div class="card"><h2>Тема оформлення</h2><div class="th" id="thl"></div><div id="thx"></div></div>
 <div class="card"><h2>Назва та логотип</h2><div class="br" id="brl"></div><p class="mu" style="margin-top:10px">Перед використанням назви перевірте вільність домену й торгової марки.</p></div>
 <div class="card"><h2>Звук і сповіщення</h2><div id="snd"></div></div>

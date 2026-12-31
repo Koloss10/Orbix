@@ -550,10 +550,13 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .psq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pst{min-width:0!important;width:100%}.pst th,.pst td{padding:8px 6px!important}.pst th:first-child,.pst td:first-child{text-align:left}
 .aidc{border:1px solid var(--ln);border-radius:12px;padding:4px 14px;margin-bottom:12px}.aidc summary{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer}.aidc form{display:grid;gap:8px;margin-bottom:10px}.aidc textarea{width:100%;resize:vertical}.aidc p{margin:0 0 10px}.aidc form .b{justify-self:start}
+.i18n-wait body{visibility:hidden}
 </style>
 <script src="sentry/sentry.min.js"></script>
 <script src="sentry/sentry-core.js"></script>
 <script src="sentry/sentry-init.js"></script>
+<script src="i18n/i18n-core.js"></script>
+<script src="i18n/i18n.js"></script>
 </head>
 <body>
 <canvas id="bgfx" aria-hidden="true"></canvas>
@@ -598,7 +601,7 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 <section id="v-cap" class="s" hidden><div class="card"><h2>Великий капітал</h2><div id="capv"></div></div></section>
 <section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><details id="obset" class="obset"></details><div id="obv" aria-live="off"></div><details id="chset" class="obset"></details><div id="obgrid"></div><div id="obsh" class="obsh2" hidden></div><div id="obsg"></div><div id="obdn"></div></div><div class="card"><h2>Ручна торгівля · Demo і Testnet</h2><div id="mnv"></div></div><div class="card"><h2>Статистика ручної торгівлі · Bybit Demo</h2><div id="mstv"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
 <section id="v-aw" class="s" hidden>
-<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри:, таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
+<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри: таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
 <details class="card" id="psc"><summary><b>Набір ботів</b> <span class="mu">— кілька пар, сума ділиться за ризиком</span></summary><div id="psv" style="margin-top:10px"></div></details>
 <details class="card" id="ptc"><summary><b>Портфельний тренд</b> <span class="mu">— кошик монет, як у трендових фондів</span></summary><div id="ptv" style="margin-top:10px"></div><div id="pts" style="margin-top:14px"></div></details>
@@ -641,6 +644,7 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 
 <section id="v-set" class="s" hidden>
 <div class="card"><h2>Вікі</h2><p class="mu" style="margin-bottom:10px">Що означає кожен індикатор, сигнал, фільтр і параметр бота — простими словами, з прикладами. Короткі підказки є й у конструкторі: значок [?] біля поля.</p><button class="b" id="wko">Відкрити Вікі</button></div>
+<div class="card"><h2>Мова</h2><label>Мова інтерфейсу<select id="lngs"><option value="uk">Українська (основна)</option><option value="en">English</option></select></label><p class="mu" style="margin:8px 0 0">Після зміни сторінка перезавантажиться. Сповіщення в Telegram лишаються українською.</p></div>
 <div class="card"><h2>Тема оформлення</h2><div class="th" id="thl"></div><div id="thx"></div></div>
 <div class="card"><h2>Назва та логотип</h2><div class="br" id="brl"></div><p class="mu" style="margin-top:10px">Перед використанням назви перевірте вільність домену й торгової марки.</p></div>
 <div class="card"><h2>Звук і сповіщення</h2><div id="snd"></div></div>
@@ -4370,6 +4374,8 @@ if(!on&&SCB.wl){await SCB.wl.release();SCB.wl=null}}catch(e){SCB.wl=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SCB.on)scWake(1);if(document.hidden&&SCB.on&&SCB.st.ord&&!SCB.busy){SCB.busy=1;scwCheck('вкладку згорнуто').catch(e=>{SCB.why=e.message}).finally(()=>{SCB.busy=0;scR()})}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-scw]');if(!b)return;if(b.dataset.scw==='auto'){scwAutoApply(obView(OB.B,obDp()),Date.now());scR()}});
 /* ---------- налаштування ---------- */
+/* мова (i18n/i18n.js): основна — українська; без файлу перекладу перемикача немає */
+if(window.okavoLang){$('#lngs').value=window.okavoLang.get();$('#lngs').onchange=e=>{if(!window.okavoLang.set(e.target.value)){e.target.value=window.okavoLang.get();toast('Браузер не дозволяє зберегти вибір мови.')}}}else $('#lngs').disabled=true;
 function setR(){$('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${SET.theme===k}"><i style="background:linear-gradient(90deg,${t.v['--bg']} 0 30%,${t.v['--pan']} 30% 55%,${t.v['--ac']} 55% 75%,${t.v['--ac2']} 75% 90%,${t.v['--up']} 90%)"></i>${t.n}</button>`).join('');
 $('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Okavo');
 $('#brl').innerHTML=Object.entries(BRANDS).map(([k,b])=>`<button data-br="${k}" aria-pressed="${SET.brand===k}">${b.svg}<span>${b.n}<div class="mu" style="font:400 12px Inter,sans-serif;letter-spacing:0">${b.t}</div></span></button>`).join('');
@@ -4648,6 +4654,8 @@ const AI_Q=[['Стан усіх ботів','Як зараз почувають�
 ['Найкращі й найгірші','Які мої боти мають найкращі й найгірші результати і чому?'],['Аналіз портфеля','Зроби короткий огляд мого акаунта: скільки ботів працює, загальний результат моделі й біржі.'],
 ['Останні бектести','Поясни результати моїх останніх бектестів: що добре, що слабко.'],['Пошук проблем','Чи є помилки біржі, розбіжності моделі з біржею або боти, які давно не оброблялись сервером?']];
 const aiT=t=>{try{return new Date(t).toLocaleString('uk-UA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+/* мова відповіді AI — як у сторінки (i18n/i18n.js) */
+const aiLang=()=>window.okavoLang?window.okavoLang.get():'uk';
 async function aiErr(r){let d=r.data;if(r.error){try{d=await r.error.context.json()}catch(e){d=null}const s=r.error.context&&r.error.context.status;
 if(s===404||(!d&&/Failed to send|FunctionsFetchError|404/.test(r.error.message||'')))return{off:'Okavo AI ще не підключено на сервері.'};
 if(d&&d.code==='disabled')return{off:'Okavo AI вимкнено адміністратором. Боти й решта Okavo працюють як завжди.'};
@@ -4665,7 +4673,7 @@ if(r.error)return toast('Не вдалося видалити діалоги.');
 async function aiSend(text){text=String(text||'').trim();if(!text||AI.busy)return;if(!SB||!CLOUD.u){AI.err='Увійдіть в акаунт, щоб користуватися Okavo AI.';return aiR()}
 if(text.length>2000){AI.err='Питання задовге: до 2000 символів.';return aiR()}
 const me=CLOUD.u.id;{const ti=$('#aiin');if(ti)ti.value=''}AI.busy=1;AI.err='';AI.msgs=[...AI.msgs,{role:'user',content:text,created_at:new Date().toISOString()}];aiR();
-try{const r=await SB.functions.invoke('ai-assistant',{body:{message:text,conversationId:AI.conv,...(AI.ctx?{context:AI.ctx}:{})}});const e=await aiErr(r);
+try{const r=await SB.functions.invoke('ai-assistant',{body:{message:text,lang:aiLang(),conversationId:AI.conv,...(AI.ctx?{context:AI.ctx}:{})}});const e=await aiErr(r);
 if(!CLOUD.u||CLOUD.u.id!==me)return;/* акаунт змінився, поки чекали відповідь */
 if(e.off)AI.off=e.off;else if(e.err)AI.err=e.err;else{const d=e.d;AI.conv=d.conversationId;AI.ctx=null;AI.msgs=[...AI.msgs,{role:'assistant',content:d.text,metadata:{tools:d.tools,data_at:d.dataAt},created_at:new Date().toISOString()}];AI.left=d.dailyLimit-d.usedToday;aiList()}}
 catch(er){if(!CLOUD.u||CLOUD.u.id!==me)return;AI.err='Немає зв\'язку з Okavo AI. Спробуйте ще раз.'}
@@ -4724,13 +4732,13 @@ ${AI.left!=null?`<p class="mu" style="margin-top:6px">Сьогодні зали�
 <${pop?'details':'div'} class="card aic">${pop?'<summary>Історія діалогів</summary>':'<h3>Історія</h3>'}<div id="aicl"></div><button class="b sm" id="aier2" type="button">Видалити всі діалоги</button></${pop?'details':'div'}></div>`;
 const log=$('#ail');
 if(!AI.msgs.length){const p=document.createElement('p');p.className='mu';p.textContent=AI.ctx&&AI.ctx.type==='bot'?'Питання стосуватиметься вибраного бота.':'Поставте питання або виберіть швидкий запит.';log.append(p)}
-for(const m of AI.msgs){const d=document.createElement('div');d.className='aimg '+(m.role==='user'?'u':'a');const t=document.createElement('div');t.className='aitx';t.textContent=m.content;d.append(t);
+for(const m of AI.msgs){const d=document.createElement('div');d.className='aimg '+(m.role==='user'?'u':'a');const t=document.createElement('div');t.className='aitx';t.translate=false;t.textContent=m.content;d.append(t);
 if(m.role==='assistant'){const md=m.metadata||{},s=document.createElement('p');s.className='mu aimt';s.textContent=(md.data_at?'Дані Okavo на '+aiT(md.data_at):'Без даних акаунта')+(md.tools&&md.tools.length?' · джерел: '+md.tools.length:'');d.append(s)}log.append(d)}
 if(AI.busy){const d=document.createElement('div');d.className='aimg a aiw';d.textContent='Okavo AI читає дані…';log.append(d)}
 log.scrollTop=log.scrollHeight;
 if(AI.err)$('#aier').textContent=AI.err;
 const cl=$('#aicl');if(AI.list===null)cl.innerHTML='<p class="mu">Завантаження…</p>';else if(!AI.list.length)cl.innerHTML='<p class="mu">Ще немає діалогів.</p>';
-else for(const c of AI.list){const r=document.createElement('div');r.className='aici'+(c.id===AI.conv?' on':'');const o=document.createElement('button');o.className='b sm';o.dataset.ac=c.id;o.textContent=c.title;o.title=aiT(c.updated_at);
+else for(const c of AI.list){const r=document.createElement('div');r.className='aici'+(c.id===AI.conv?' on':'');const o=document.createElement('button');o.className='b sm';o.dataset.ac=c.id;o.textContent=c.title;o.translate=false;o.title=aiT(c.updated_at);
 const x=document.createElement('button');x.className='b sm';x.dataset.ad=c.id;x.setAttribute('aria-label','Видалити діалог «'+c.title+'»');x.textContent='×';r.append(o,x);cl.append(r)}
 $('#ainw').onclick=aiNew;$('#aif').onsubmit=e=>{e.preventDefault();const t=$('#aiin');aiSend(t.value)};
 $('#aiin').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiSend(e.target.value)}};
@@ -4743,12 +4751,12 @@ const ti=$('#aiin');if(ti&&keep&&!ti.disabled)ti.value=keep;if(ti&&hadF&&!ti.dis
 const AID={busy:0};
 /* чернетка сервера → g форми: решта полів за замовчуванням, сума на бота розкладається на сітку, як у cfg() */
 function aidG(d){const g={...DEF,...d.config},u=ladder(g);g.base=d.sum/(u>0?u:1);return g}
-function aidShow(d,msg){const e=$('#aidr');e.innerHTML='';const p=(t,c)=>{if(!t)return;const x=document.createElement('p');x.textContent=t;if(c)x.className=c;e.append(x)};
-p(msg,d?'':'dn');if(!d)return;p(d.why);if(d.assumed.length)p('Обрано за вас: '+d.assumed.join('; ')+'.','mu');if(d.fixed.length)p('Виправлено до меж Okavo: '+d.fixed.join('; ')+'.','mu')}
+function aidShow(d,msg){const e=$('#aidr');e.innerHTML='';const p=(t,c,ai)=>{if(!t)return;const x=document.createElement('p');x.append(t);if(ai){const s=document.createElement('span');s.translate=false;s.textContent=ai;x.append(s)}if(c)x.className=c;e.append(x)};
+p(msg,d?'':'dn');if(!d)return;p(' ','',d.why);if(d.assumed.length)p('Обрано за вас: ','mu',d.assumed.join('; ')+'.');if(d.fixed.length)p('Виправлено до меж Okavo: '+d.fixed.join('; ')+'.','mu')}
 async function aidSend(text){text=String(text||'').trim();if(AID.busy)return;if(EDIT)return aidShow(null,'Ви редагуєте бота. Спершу збережіть або скасуйте зміни.');
 if(!SB||!CLOUD.u)return aidShow(null,'Увійдіть в акаунт, щоб користуватися Okavo AI.');if(text.length<5)return aidShow(null,'Опишіть стратегію кількома словами.');
 const b=$('#aidb'),me=CLOUD.u.id;AID.busy=1;b.disabled=true;b.textContent='AI думає…';$('#aidr').innerHTML='';
-try{const r=await aiErr(await SB.functions.invoke('ai-assistant',{body:{mode:'bot',message:text}}));if(!CLOUD.u||CLOUD.u.id!==me)return;
+try{const r=await aiErr(await SB.functions.invoke('ai-assistant',{body:{mode:'bot',message:text,lang:aiLang()}}));if(!CLOUD.u||CLOUD.u.id!==me)return;
 if(r.off||r.err)aidShow(null,r.off||r.err);else if(!r.d.draft)aidShow(null,r.d.text||'AI не зміг скласти налаштування.');
 else if(!PAIRS[r.d.draft.config.pair])aidShow(null,`Пари ${r.d.draft.config.pair} в Okavo немає — назвіть іншу монету.`);
 else if(EDIT)aidShow(null,'Ви почали редагувати бота, тож форму не змінено.');
@@ -4935,13 +4943,13 @@ hqInit();wikiR();
 /* ---------- Пошук (кнопка-лупа у верхній панелі, клавіша «/») ----------
    Шукає одразу: розділи й налаштування, мої боти (пара, напрямок, таймфрейм), пари ринку, записи Вікі
    (індикатори, фільтри, параметри, готові стратегії). Enter — перший результат, Esc — закрити. */
-const SRX=[['Тема оформлення','set'],['Звук і сповіщення','set'],['Telegram-сповіщення','set'],['Назва та логотип','set'],['Дані: експорт і скидання','set'],
+const SRX=[['Мова інтерфейсу · Language','set'],['Тема оформлення','set'],['Звук і сповіщення','set'],['Telegram-сповіщення','set'],['Назва та логотип','set'],['Дані: експорт і скидання','set'],
 ['Ліміти ризику','pf'],['Тестнет: API-ключі біржі','pf'],['Акаунт: вхід і вихід','pf'],['Аварійна зупинка всіх ботів','bots'],['Вікі','wiki']];
 /* інші назви полів для пошуку (укр. і англ. написання) */
 const SRA={fr:'трейлінг трейлинг trailing',ft:'тейк профіт тейк-профіт take profit тп',fl:'стоп лос стоп-лосс stop loss сл',flv:'leverage кредитне плече',fb:'сума маржа ордер',fo:'докупівлі усереднення dca',fm:'мартингейл martingale',fs:'крок сітки step',ftf:'таймфрейм timeframe свічка',fdr:'long short лонг шорт',fmk:'спот ф\'ючерси futures spot',fbe:'беззбиток breakeven',fs1:'частковий тейк multi-tp',fc:'пауза cooldown',fk:'збіг сигналів'};
 const SR={q:'',items:[]};
 const srN=s=>String(s).toLowerCase().replace(/ё/g,'е');
-function srFind(q){const n=srN(q.trim());if(!n)return[];const m=s=>srN(s).includes(n),o=[];
+function srFind(q){const n=srN(q.trim());if(!n)return[];const m=s=>srN(s).includes(n)||(window.okavoLang&&window.okavoLang.get()==='en'&&srN(window.okavoLang.tr(s)).includes(n)),o=[];
 const sec=[...MENU.filter(([k])=>k!=='adm'||CLOUD.adm).map(([k,l])=>[l,k]),...SRX].filter(([l])=>m(l)).slice(0,6);
 if(sec.length)o.push(['Розділи',sec.map(([l,k])=>({t:l,s:'',go:()=>go(k)}))]);
 const B=bots.filter(x=>m(x.g.pair)||m(x.g.pair.replace('/',''))||m(dir(x.g))||m(x.g.name||'')).slice(0,6);

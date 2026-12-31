@@ -2,6 +2,7 @@
 // Модель лише пропонує значення; усі межі тримає cleanDraft. Нічого не створюється й не запускається:
 // відповідь заповнює форму конструктора, а бота створює користувач. Дані акаунта моделі не передаються.
 import { AIError } from "./provider.js";
+import { ENGLISH_NOTE } from "./agent.js";
 
 export const SIGNALS = ["rsi", "bb", "cci", "macd", "stoch", "ema", "pat", "fib", "lvl", "ta", "st", "kc", "psar", "hma", "pc", "mfi", "wr", "srsi", "crsi", "wt", "sqz", "ichi", "don", "roc"];
 const TF = { "5m": 1 / 12, "15m": 0.25, "1h": 1, "4h": 4, "12h": 12, "1d": 24 };
@@ -84,8 +85,8 @@ export function cleanDraft(a) {
 }
 
 /** @returns {Promise<{ draft: object|null, text: string, usage: {input:number, output:number} }>} */
-export async function draftBot({ provider, message }) {
-  const r = await provider.chat({ messages: [{ role: "system", content: DRAFT_PROMPT }, { role: "user", content: message }], tools: [DRAFT_TOOL] });
+export async function draftBot({ provider, message, lang = "uk" }) {
+  const r = await provider.chat({ messages: [{ role: "system", content: lang === "en" ? `${DRAFT_PROMPT}\n${ENGLISH_NOTE} Поля why й assumed — теж англійською.` : DRAFT_PROMPT }, { role: "user", content: message }], tools: [DRAFT_TOOL] });
   const call = r.toolCalls.find((c) => c.name === "propose_bot");
   if (!call) return { draft: null, text: clean(r.text, 400) || "Опишіть стратегію: монета, напрямок, сума, коли входити й виходити.", usage: r.usage };
   const draft = cleanDraft(call.args);

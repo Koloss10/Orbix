@@ -1,13 +1,13 @@
 /* ---------- Пошук (кнопка-лупа у верхній панелі, клавіша «/») ----------
    Шукає одразу: розділи й налаштування, мої боти (пара, напрямок, таймфрейм), пари ринку, записи Вікі
    (індикатори, фільтри, параметри, готові стратегії). Enter — перший результат, Esc — закрити. */
-const SRX=[['Тема оформлення','set'],['Звук і сповіщення','set'],['Telegram-сповіщення','set'],['Назва та логотип','set'],['Дані: експорт і скидання','set'],
+const SRX=[['Мова інтерфейсу · Language','set'],['Тема оформлення','set'],['Звук і сповіщення','set'],['Telegram-сповіщення','set'],['Назва та логотип','set'],['Дані: експорт і скидання','set'],
 ['Ліміти ризику','pf'],['Тестнет: API-ключі біржі','pf'],['Акаунт: вхід і вихід','pf'],['Аварійна зупинка всіх ботів','bots'],['Вікі','wiki']];
 /* інші назви полів для пошуку (укр. і англ. написання) */
 const SRA={fr:'трейлінг трейлинг trailing',ft:'тейк профіт тейк-профіт take profit тп',fl:'стоп лос стоп-лосс stop loss сл',flv:'leverage кредитне плече',fb:'сума маржа ордер',fo:'докупівлі усереднення dca',fm:'мартингейл martingale',fs:'крок сітки step',ftf:'таймфрейм timeframe свічка',fdr:'long short лонг шорт',fmk:'спот ф\'ючерси futures spot',fbe:'беззбиток breakeven',fs1:'частковий тейк multi-tp',fc:'пауза cooldown',fk:'збіг сигналів'};
 const SR={q:'',items:[]};
 const srN=s=>String(s).toLowerCase().replace(/ё/g,'е');
-function srFind(q){const n=srN(q.trim());if(!n)return[];const m=s=>srN(s).includes(n),o=[];
+function srFind(q){const n=srN(q.trim());if(!n)return[];const m=s=>srN(s).includes(n)||(window.okavoLang&&window.okavoLang.get()==='en'&&srN(window.okavoLang.tr(s)).includes(n)),o=[];
 const sec=[...MENU.filter(([k])=>k!=='adm'||CLOUD.adm).map(([k,l])=>[l,k]),...SRX].filter(([l])=>m(l)).slice(0,6);
 if(sec.length)o.push(['Розділи',sec.map(([l,k])=>({t:l,s:'',go:()=>go(k)}))]);
 const B=bots.filter(x=>m(x.g.pair)||m(x.g.pair.replace('/',''))||m(dir(x.g))||m(x.g.name||'')).slice(0,6);

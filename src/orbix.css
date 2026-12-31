@@ -535,3 +535,4 @@ background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--ac) 9%,tra
 .psq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .pst{min-width:0!important;width:100%}.pst th,.pst td{padding:8px 6px!important}.pst th:first-child,.pst td:first-child{text-align:left}
 .aidc{border:1px solid var(--ln);border-radius:12px;padding:4px 14px;margin-bottom:12px}.aidc summary{min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer}.aidc form{display:grid;gap:8px;margin-bottom:10px}.aidc textarea{width:100%;resize:vertical}.aidc p{margin:0 0 10px}.aidc form .b{justify-self:start}
+.i18n-wait body{visibility:hidden}

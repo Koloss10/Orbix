@@ -13,7 +13,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { createProvider, AIError } from "./provider.js";
 import { createTools } from "./tools.js";
 import { draftBot } from "./draft.js";
-import { contextNote, LIMITS, overLimit, parseRequest, runConversation, titleOf, trimHistory } from "./agent.js";
+import { contextNote, ENGLISH_NOTE, LIMITS, overLimit, parseRequest, runConversation, titleOf, trimHistory } from "./agent.js";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     const uid = u.user.id;
 
     const body = await req.json().catch(() => null);
-    const p = parseRequest(body), asDraft = body?.mode === "bot";
+    const p = parseRequest(body), asDraft = body?.mode === "bot", lang = body?.lang === "en" ? "en" : "uk";
     if ("error" in p) return json({ error: p.error }, 400);
 
     const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 
     if (asDraft) {
       let d;
-      try { d = await draftBot({ provider: makeProvider(2000), message: p.message }); } catch (e) { return await failed(e); }
+      try { d = await draftBot({ provider: makeProvider(2000), message: p.message, lang }); } catch (e) { return await failed(e); }
       await logUse(d.usage.input, d.usage.output, true);
       return json({ ok: true, draft: d.draft, text: d.text, usedToday: used, dailyLimit: daily });
     }
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
 
     let out;
     try {
-      out = await runConversation({ provider: makeProvider(), tools, history, message: p.message, note: contextNote(p.context, alias) });
+      out = await runConversation({ provider: makeProvider(), tools, history, message: p.message, note: [contextNote(p.context, alias), lang === "en" && ENGLISH_NOTE].filter(Boolean).join("\n") || null });
     } catch (e) { return await failed(e); }
 
     if (!convId) {

@@ -1,4 +1,6 @@
 /* ---------- налаштування ---------- */
+/* мова (i18n/i18n.js): основна — українська; без файлу перекладу перемикача немає */
+if(window.okavoLang){$('#lngs').value=window.okavoLang.get();$('#lngs').onchange=e=>{if(!window.okavoLang.set(e.target.value)){e.target.value=window.okavoLang.get();toast('Браузер не дозволяє зберегти вибір мови.')}}}else $('#lngs').disabled=true;
 function setR(){$('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${SET.theme===k}"><i style="background:linear-gradient(90deg,${t.v['--bg']} 0 30%,${t.v['--pan']} 30% 55%,${t.v['--ac']} 55% 75%,${t.v['--ac2']} 75% 90%,${t.v['--up']} 90%)"></i>${t.n}</button>`).join('');
 $('#thx').innerHTML=SW('Анімація фону',SET.anim!==0,'anim',fxRM()?'Вимкнено системою: «зменшити рух» у налаштуваннях пристрою':'Своя для кожної теми: код «Матриці», зорі, сяйво, жарини…')+SW('Екран запуску',SET.splash!==0,'splash','Анімована заставка під час відкриття Okavo');
 $('#brl').innerHTML=Object.entries(BRANDS).map(([k,b])=>`<button data-br="${k}" aria-pressed="${SET.brand===k}">${b.svg}<span>${b.n}<div class="mu" style="font:400 12px Inter,sans-serif;letter-spacing:0">${b.t}</div></span></button>`).join('');
