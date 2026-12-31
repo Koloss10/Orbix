@@ -11,9 +11,6 @@ const FXE={
 matrix:{init:(w,h)=>{const f=15,n=Math.ceil(w/f);return{f,y:Array.from({length:n},()=>fxRnd(-h,0)/f),v:Array.from({length:n},()=>fxRnd(.35,1))}},
  draw:(x,s,w,h,T)=>{x.fillStyle=fxA(getComputedStyle(document.documentElement).getPropertyValue('--bg')||'#000',.16);x.fillRect(0,0,w,h);x.font=`${s.f-1}px 'JetBrains Mono',monospace`;const ch='01アイウエオカキクケコサシスセソタチツテトナニ₿$Ξ<>{}=+';
   for(let i=0;i<s.y.length;i++){const y=s.y[i]*s.f;x.fillStyle=fxA(T.ac,.95);x.fillText(ch[Math.random()*ch.length|0],i*s.f,y);x.fillStyle=fxA(T.ac2,.5);x.fillText(ch[Math.random()*ch.length|0],i*s.f,y-s.f);s.y[i]+=s.v[i];if(y>h&&Math.random()>.975)s.y[i]=fxRnd(-20,0)}},trail:1},
-tech:{init:(w,h)=>({p:Array.from({length:Math.min(70,w*h/16000|0)},()=>({x:fxRnd(0,w),y:fxRnd(0,h),vx:fxRnd(-.25,.25),vy:fxRnd(-.4,-.1),r:fxRnd(.6,1.8)}))}),
- draw:(x,s,w,h,T)=>{for(const p of s.p){p.x+=p.vx;p.y+=p.vy;if(p.y<-5){p.y=h+5;p.x=fxRnd(0,w)}if(p.x<-5)p.x=w+5;if(p.x>w+5)p.x=-5;x.fillStyle=fxA(T.ac,.55);x.fillRect(p.x,p.y,p.r*1.6,p.r*1.6)}
-  for(let i=0;i<s.p.length;i+=7){const p=s.p[i];x.strokeStyle=fxA(T.ac2,.25);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x+14,p.y);x.stroke()}}},
 cyber:{init:()=>({y:0,g:[]}),
  draw:(x,s,w,h,T,t)=>{s.y=(s.y+2.2)%h;const gr=x.createLinearGradient(0,s.y-60,0,s.y);gr.addColorStop(0,fxA(T.ac,0));gr.addColorStop(1,fxA(T.ac,.16));x.fillStyle=gr;x.fillRect(0,s.y-60,w,60);
   x.strokeStyle=fxA(T.ac2,.05);for(let y=0;y<h;y+=4){x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}

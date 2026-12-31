@@ -8,11 +8,11 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#0B0D12">
+<meta name="theme-color" content="#101113">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Okavo Pilot">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500;600&amp;display=swap">
 <style>/*@css*/</style>
 <script src="sentry/sentry.min.js"></script>
 <script src="sentry/sentry-core.js"></script>
@@ -23,7 +23,7 @@
 <body>
 <canvas id="bgfx" aria-hidden="true"></canvas>
 <div id="splash" role="presentation" aria-hidden="true">
-<div class="sp-eye"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2)"/></linearGradient></defs><circle class="wave" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="1.2"/><circle class="wave w2" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="1.2"/><circle class="scan" cx="24" cy="25" r="21.5" fill="none" stroke="url(#spg)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="16 84"/><g class="lid"><g class="breath"><circle class="ring" cx="24" cy="25" r="15" fill="none" stroke="url(#spg)" stroke-width="6.6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 25)"/><g class="pop"><circle class="pupil" cx="27.4" cy="21.6" r="5.4" fill="var(--tx)"/></g></g></g></svg></div>
+<div class="sp-eye"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="wave" cx="24" cy="25" r="15" fill="none" stroke="var(--ac)" stroke-width="1.2"/><circle class="wave w2" cx="24" cy="25" r="15" fill="none" stroke="var(--ac)" stroke-width="1.2"/><circle class="scan" cx="24" cy="25" r="21.5" fill="none" stroke="var(--ac)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="16 84"/><g class="lid"><g class="breath"><circle class="ring" cx="24" cy="25" r="15" fill="none" stroke="var(--ac)" stroke-width="6.6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 24 25)"/><g class="pop"><circle class="pupil" cx="27.4" cy="21.6" r="5.4" fill="var(--tx)"/></g></g></g></svg></div>
 <div class="sp-name"><span>O</span><span>K</span><span>A</span><span>V</span><span>O</span></div>
 <div class="sp-tag">Торгові боти · Demo / Testnet</div>
 <div class="sp-bar"><i></i></div>
@@ -34,6 +34,7 @@
 <header>
 <button class="brand" id="brand" aria-label="На головну"><span id="logo"></span><h1 id="bname"></h1></button>
 <span class="chip" id="chip">Демо</span>
+<button id="aifab" class="b" type="button" aria-label="Okavo AI — помічник" title="Okavo AI" aria-haspopup="dialog" aria-expanded="false" aria-controls="aipop"><svg viewBox="0 0 48 48" aria-hidden="true"><g class="aifl"><circle class="aifr" cx="24" cy="25" r="12.5" stroke="var(--ac)"/><circle class="aifp" cx="26.8" cy="22.2" r="4.5"/></g><path class="aifs" d="M37 6.5l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z"/></svg></button>
 <button class="b" id="sbtn" aria-label="Пошук" aria-expanded="false" aria-controls="srp" title="Пошук (/)" style="padding:0 12px"><svg viewBox="0 0 24 24" style="width:22px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
 <button class="b" id="mb" aria-label="Меню" aria-expanded="false" style="padding:0 12px"><svg viewBox="0 0 24 24" style="width:22px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
@@ -52,7 +53,7 @@
 </section>
 
 <section id="v-bots" class="s" hidden>
-<div class="card"><h2>Мої боти</h2><input class="srch" id="bq" placeholder="Пошук за парою або назвою" autocomplete="off"><div class="blfs" id="blfs"></div><div id="bl2"></div><div class="row" style="margin-top:12px"><button class="b p" id="nb2">Новий бот</button><button class="b d" id="ks2">Аварійна зупинка всіх</button></div></div>
+<div class="card"><h2>Мої боти</h2><div class="bsg" id="bseg" role="group" aria-label="Статус ботів"></div><details class="bfil"><summary>Фільтри і пошук</summary><input class="srch" id="bq" placeholder="Пошук за парою або назвою" autocomplete="off"><div class="blfs" id="blfs"></div></details><div id="bl2"></div><div class="row" style="margin-top:12px"><button class="b p" id="nb2">Новий бот</button><button class="b d" id="ks2">Аварійна зупинка всіх</button></div></div>
 </section>
 
 <section id="v-mk" class="s" hidden>
@@ -63,7 +64,7 @@
 <section id="v-cap" class="s" hidden><div class="card"><h2>Великий капітал</h2><div id="capv"></div></div></section>
 <section id="v-ob" class="s" hidden><div class="card"><h2>Стакан</h2><div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><label class="blf"><span class="mu">Пара (ф'ючерси Bybit)</span><select id="obp" aria-label="Пара"></select></label><label class="blf"><span class="mu">Стіна від</span><select id="obk"><option value="3">3×</option><option value="5" selected>5×</option><option value="10">10×</option></select></label></div><details id="obset" class="obset"></details><div id="obv" aria-live="off"></div><details id="chset" class="obset"></details><div id="obgrid"></div><div id="obsh" class="obsh2" hidden></div><div id="obsg"></div><div id="obdn"></div></div><div class="card"><h2>Ручна торгівля · Demo і Testnet</h2><div id="mnv"></div></div><div class="card"><h2>Статистика ручної торгівлі · Bybit Demo</h2><div id="mstv"></div></div><div class="card"><h2>Скальп-бот · Bybit Demo</h2><div id="scv"></div></div></section>
 <section id="v-aw" class="s" hidden>
-<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:12px">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри: таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
+<div class="card"><h2>Okavo Pilot — підбір ботів</h2><p class="mu" style="margin-bottom:4px">Вкажіть біржу, пару й суму. Pilot підбере бота і перевірить його на даних, яких не бачив під час підбору.</p><details class="how"><summary>Як саме він підбирає</summary><p class="mu">Введіть біржу, пару та суму. Pilot спершу порівняє всі стратегії (RSI, Bollinger, CCI, MACD, Stochastic, EMA, патерни, Fibonacci, рівні, TA-рейтинг) на однакових сітках, а для найкращих повністю перебере параметри: таймфрейми, напрямок, плече, сітку DCA, мартингейл, TP та SL, а далі перевірить найкращі варіанти на даних, які не брали участі в підборі.</p></details><div class="fg" id="awf"></div><button class="b p" id="awb">Підібрати й перевірити</button></div>
 <div id="awr" class="s"></div>
 <details class="card" id="psc"><summary><b>Набір ботів</b> <span class="mu">— кілька пар, сума ділиться за ризиком</span></summary><div id="psv" style="margin-top:10px"></div></details>
 <details class="card" id="ptc"><summary><b>Портфельний тренд</b> <span class="mu">— кошик монет, як у трендових фондів</span></summary><div id="ptv" style="margin-top:10px"></div><div id="pts" style="margin-top:14px"></div></details>
@@ -144,7 +145,6 @@
 </div>
 
 <nav id="tab" aria-label="Розділи" hidden></nav>
-<button id="aifab" type="button" aria-label="Okavo AI — помічник. Утримайте, щоб пересунути" aria-haspopup="dialog" aria-expanded="false" aria-controls="aipop"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="aifg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ac)"/><stop offset="1" stop-color="var(--ac2,var(--ac))"/></linearGradient></defs><g class="aifl"><circle class="aifr" cx="24" cy="25" r="12.5" stroke="url(#aifg)"/><circle class="aifp" cx="26.8" cy="22.2" r="4.5"/></g><path class="aifs" d="M37 6.5l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z"/></svg></button>
 <section id="aipop" role="dialog" aria-modal="false" aria-labelledby="aipt" hidden><div class="aiph"><b id="aipt">Okavo AI</b><span class="chip">бета</span><button class="b sm" id="aipo" type="button">На весь екран</button><button class="b sm" id="aipx" type="button" aria-label="Закрити Okavo AI">×</button></div><div id="aipb"></div></section>
 <div id="ts" role="status" hidden></div>
 <div id="lk" hidden role="dialog" aria-modal="true" aria-labelledby="lkt"><div class="lkb"><span class="av" style="width:72px;height:72px"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2 id="lkt" style="margin:14px 0 6px">Okavo заблоковано</h2><p class="mu" style="margin-bottom:16px">Підтвердіть, що це ви: відбиток пальця, Face ID або PIN пристрою.</p><p class="mu" id="lka" style="margin:-8px 0 14px;font-size:13px"></p><button class="b p" id="lkb">Розблокувати</button><p class="dn" id="lkm" style="margin-top:10px"></p><button class="b sm" id="lkr" style="margin-top:18px">Не вдається розблокувати</button></div></div>
