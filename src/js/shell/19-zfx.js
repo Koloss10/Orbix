@@ -40,7 +40,7 @@ light:{init:(w,h)=>({b:Array.from({length:12},()=>({x:fxRnd(0,w),y:fxRnd(0,h),r:
  draw:(x,s,w,h,T)=>{for(const b of s.b){b.x+=b.vx;b.y+=b.vy;if(b.x<-b.r)b.x=w+b.r;if(b.x>w+b.r)b.x=-b.r;if(b.y<-b.r)b.y=h+b.r;if(b.y>h+b.r)b.y=-b.r;const g=x.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);g.addColorStop(0,fxA(b.k?T.ac:T.ac2,.10));g.addColorStop(1,fxA(b.k?T.ac:T.ac2,0));x.fillStyle=g;x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fill()}}}};
 function fxLoop(t){FX.raf=requestAnimationFrame(fxLoop);if(document.hidden||t-FX.last<33)return;FX.last=t;const e=FXE[FX.k];if(!e)return;const x=FX.x,T=TH();if(!FX.st)FX.st=e.init(FX.w,FX.h,T);if(!e.trail)x.clearRect(0,0,FX.w,FX.h);e.draw(x,FX.st,FX.w,FX.h,T,t)}
 /* увімкнути/вимкнути анімацію під поточну тему (викликається з applyTheme і перемикача) */
-function fxApply(){const on=SET.anim!==0&&!fxRM()&&!!FXE[SET.theme],r=document.documentElement;
+function fxApply(){const on=SET.anim!==0&&!fxRM()&&!lookOf()&&!!FXE[SET.theme],r=document.documentElement;
  if(!FX.c){FX.c=document.getElementById('bgfx');if(!FX.c)return;FX.x=FX.c.getContext('2d');if(!FX.x)return;addEventListener('resize',()=>{if(FX.raf)fxSize()})}
  cancelAnimationFrame(FX.raf);FX.raf=0;FX.x.setTransform(1,0,0,1,0,0);FX.x.clearRect(0,0,FX.c.width,FX.c.height);
  r.classList.toggle('fx-on',on);if(!on)return;FX.k=SET.theme;fxSize();FX.raf=requestAnimationFrame(fxLoop)}
