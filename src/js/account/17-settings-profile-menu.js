@@ -1,4 +1,6 @@
 /* ---------- налаштування ---------- */
+/* мова (i18n/i18n.js): основна — українська; без файлу перекладу перемикача немає */
+if(window.okavoLang){$('#lngs').value=window.okavoLang.get();$('#lngs').onchange=e=>{if(!window.okavoLang.set(e.target.value)){e.target.value=window.okavoLang.get();toast('Браузер не дозволяє зберегти вибір мови.')}}}else $('#lngs').disabled=true;
 const swatch=v=>`<i style="background:linear-gradient(90deg,${v['--bg']} 0 30%,${v['--pan']} 30% 55%,${v['--ac']} 55% 75%,${v['--ac2']} 75% 90%,${v['--up']} 90%)"></i>`;
 function setR(){const lk=lookOf();$('#lkl').innerHTML=[['','Прилад (графіт)',(THEMES[SET.theme]||THEMES.tech).v],...Object.entries(LOOKS).map(([k,l])=>[k,l.n,l.v])].map(([k,n,v])=>`<button data-lk="${k}" aria-pressed="${lk===k}">${swatch(v)}${n}</button>`).join('');
 $('#thl').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button data-th="${k}" aria-pressed="${!lk&&SET.theme===k}">${swatch(t.v)}${t.n}</button>`).join('');

@@ -33,6 +33,8 @@ test('Виклик моделі: лише текст користувача, б�
   const run = (toolCalls, text = '') => { const sent = []; return { sent, p: draftBot({ message: 'купуй SOL', provider: { chat: async (q) => { sent.push(q); return { text, toolCalls, usage: { input: 1, output: 1 } }; } } }) }; };
   const ok = run([{ name: 'propose_bot', args: base }]);
   assert.equal((await ok.p).draft.config.pair, 'SOL/USDT'); assert.deepEqual(ok.sent[0].messages.slice(1), [{ role: 'user', content: 'купуй SOL' }]);
+  assert.doesNotMatch(ok.sent[0].messages[0].content, /English/);
+  const en = []; await draftBot({ message: 'buy SOL', lang: 'en', provider: { chat: async (q) => { en.push(q); return { text: 'x', toolCalls: [], usage: {} }; } } }); assert.match(en[0].messages[0].content, /Answer in English/);
   assert.deepEqual(await run([], 'Опишіть стратегію').p, { draft: null, text: 'Опишіть стратегію', usage: { input: 1, output: 1 } });
   await assert.rejects(run([{ name: 'propose_bot', args: {} }]).p, /точніше/);
 });
