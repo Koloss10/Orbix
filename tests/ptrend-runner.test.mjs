@@ -100,3 +100,18 @@ test('Фільтр стейблкоїнів: приплив — Short не ві�
   const ex2 = fakeEx(); await ptStep({ bot: BOT({ sf: false }), S, ex: ex2, now: 1, save: saveOk, stc: up });
   assert.ok(ex2.pos.BUSDT < 0);
 });
+
+test('Періоди тренду бота (hz): 14/28/56 не зважає на 7-денний розворот; без hz — як раніше 7/14/28/56', async () => {
+  // A росла, а останні 7 днів трохи падає: 7-денний сигнал від'ємний, решта — додатні
+  const turn = { ...S, 'A/USDT': S['A/USDT'].map((x, i) => (i < 193 ? x : { t: x.t, c: S['A/USDT'][192].c * (1 - 0.004 * (i - 192)) })) };
+  const w = async (o) => (await ptStep({ bot: BOT({ live: false, sf: false, ...o }), S: turn, ex: null, now: 1, save: saveOk })).state.w;
+  const old = await w({}), std = await w({ hz: '7,14,28,56' }), calm = await w({ hz: '14,28,56' });
+  assert.deepEqual(old, std);
+  assert.ok(calm['A/USDT'] / Math.abs(calm['B/USDT']) > 1.5 * std['A/USDT'] / Math.abs(std['B/USDT']), 'без 7 днів частка A більша');
+});
+
+test('runner читає з бази фільтр стейблкоїнів і періоди тренду бота', async () => {
+  const src = await (await import('node:fs/promises')).readFile(new URL('../supabase/functions/runner/index.ts', import.meta.url), 'utf8');
+  const sel = src.match(/from\("pt_bots"\)\.select\("([^"]+)"\)\.or/)[1].split(',');
+  assert.ok(sel.includes('hz') && sel.includes('sf'));
+});

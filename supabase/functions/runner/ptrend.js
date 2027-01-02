@@ -61,7 +61,8 @@ export async function ptClose({ bot, ex, reserved = new Set(), now }) {
 /* один запуск бота: null — нічого робити (день уже перебудовано); інакше { state, text } для збереження й сповіщення */
 export async function ptStep({ bot, S, ex, reserved = new Set(), now, save, stc = null }) {
   const st = { ...(bot.state || {}) };
-  const tg = ptTarget(S, { tv: +bot.tv || 0.25, lo: bot.lo ? 1 : 0, sf: bot.sf === false ? 0 : 1, stc }); // sf — фільтр стейблкоїнів (v63)
+  const hz = String(bot.hz || "7,14,28,56").split(",").map(Number); // періоди тренду, днів (pt_bots.hz)
+  const tg = ptTarget(S, { hz, tv: +bot.tv || 0.25, lo: bot.lo ? 1 : 0, sf: bot.sf === false ? 0 : 1, stc }); // sf — фільтр стейблкоїнів (v63)
   if (!tg) { if (st.err !== "history") { st.err = "history"; evAdd(st, now, "Замало денної історії монет кошика (потрібно понад 62 дні) — чекаю"); return { state: st, text: null }; } return null; }
   if (st.day >= tg.t) return null;
   // модельний капітал оновлюється один раз за день (повтор того самого дня його не чіпає)

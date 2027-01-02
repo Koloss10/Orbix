@@ -390,7 +390,7 @@ Deno.serve(async (req) => {
   // «Портфельний тренд» (v61, runner/ptrend.js): раз на добу після закриття денної свічки; команда «Закрити все» — одразу
   let ptDone = 0;
   if (!only) {
-    const { data: pts, error: pte } = await admin.from("pt_bots").select("id,user_id,status,live,pairs,dep,tv,lo,cmd,state,updated_at").or("status.eq.running,cmd.eq.close");
+    const { data: pts, error: pte } = await admin.from("pt_bots").select("id,user_id,status,live,pairs,dep,tv,lo,sf,hz,cmd,state,updated_at").or("status.eq.running,cmd.eq.close");
     if (pte) console.warn("runner: pt_bots", pte.message);
     const dcache = new Map<string, Promise<any>>();
     // випуск стейблкоїнів за останні 30 днів (функція intel, public.mkt_intel) — для фільтра стейблкоїнів портфельного бота
